@@ -1,0 +1,168 @@
+name: chatbotx
+
+networks:
+  chatbotx-network:
+    driver: bridge
+  dokploy-network:
+    external: true
+
+volumes:
+  db-data:
+  cache-data:
+  filesystem-data:
+
+services:
+  postgres:
+    image: timescale/timescaledb-ha:pg18-all
+    restart: unless-stopped
+    command: ["postgres", "-c", "log_statement=${POSTGRES_LOG_STATEMENT:-none}"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-chatbotx}
+      POSTGRES_USER: ${POSTGRES_USER:-chatbotx}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/home/postgres/pgdata
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - chatbotx-network
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - cache-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - chatbotx-network
+
+  filesystem:
+    image: rustfs/rustfs:latest
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-chatbotx}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+      RUSTFS_API_CORS_ALLOW_ORIGIN: ${RUSTFS_API_CORS_ALLOW_ORIGIN:-*}
+    volumes:
+      - filesystem-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "sh",
+          "-c",
+          "curl -f http://127.0.0.1:9000/health && curl -f http://127.0.0.1:9001/rustfs/console/health",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - chatbotx-network
+      - dokploy-network
+
+  filesystem-init:
+    image: rustfs/rc:latest
+    restart: "no"
+    depends_on:
+      filesystem:
+        condition: service_healthy
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-chatbotx}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+      S3_BUCKET: ${S3_BUCKET:-chatbotx}
+    entrypoint:
+      [
+        "/bin/sh",
+        "-c",
+        "rc alias set local http://filesystem:9000 \"$$RUSTFS_ACCESS_KEY\" \"$$RUSTFS_SECRET_KEY\" && rc mb \"local/$$S3_BUCKET\" --ignore-existing && touch /tmp/empty && rc cp /tmp/empty \"local/$$S3_BUCKET/public/\" && rc anonymous set public \"local/$$S3_BUCKET/public\"",
+      ]
+    networks:
+      - chatbotx-network
+
+  builder:
+    build:
+      context: .
+      dockerfile: apps/builder/docker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "3000"
+      HOSTNAME: "0.0.0.0"
+      RUN_DB_MIGRATE: ${RUN_DB_MIGRATE:-true}
+      RUN_DB_SEED: ${RUN_DB_SEED:-false}
+      NODE_OPTIONS: ${BUILDER_NODE_OPTIONS:---max-old-space-size=2048}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      filesystem:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    networks:
+      - chatbotx-network
+      - dokploy-network
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/worker/docker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      NODE_OPTIONS: ${WORKER_NODE_OPTIONS:---max-old-space-size=2048}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      filesystem:
+        condition: service_healthy
+      builder:
+        condition: service_healthy
+    networks:
+      - chatbotx-network
+
+  realtime:
+    build:
+      context: .
+      dockerfile: apps/realtime/docker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "1999"
+      HOSTNAME: "0.0.0.0"
+    depends_on:
+      builder:
+        condition: service_healthy
+    networks:
+      - chatbotx-network
+      - dokploy-network
