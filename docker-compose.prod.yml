@@ -91,9 +91,7 @@ services:
       - chatbotx-network
 
   builder:
-    build:
-      context: .
-      dockerfile: apps/builder/docker/Dockerfile
+    image: ${BUILDER_IMAGE:-ghcr.io/chatbotxio/chatbotx-builder:main}
     restart: unless-stopped
     env_file:
       - path: .env
@@ -128,9 +126,7 @@ services:
       - dokploy-network
 
   worker:
-    build:
-      context: .
-      dockerfile: apps/worker/docker/Dockerfile
+    image: ${WORKER_IMAGE:-ghcr.io/chatbotxio/chatbotx-worker:main}
     restart: unless-stopped
     env_file:
       - path: .env
@@ -150,9 +146,7 @@ services:
       - chatbotx-network
 
   realtime:
-    build:
-      context: .
-      dockerfile: apps/realtime/docker/Dockerfile
+    image: ${REALTIME_IMAGE:-ghcr.io/chatbotxio/chatbotx-realtime:main}
     restart: unless-stopped
     env_file:
       - path: .env
