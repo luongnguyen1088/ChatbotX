@@ -18,7 +18,7 @@ import {
 } from "@chatbotx.io/ui/components/ui/dialog"
 import { Input } from "@chatbotx.io/ui/components/ui/input"
 import { useTranslations } from "next-intl"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import type { GetContactResponse } from "@/features/contacts/schemas/query"
 import { createMessageAction } from "@/features/messages/actions/create-message.action"
@@ -41,6 +41,8 @@ export function InboxOrdersPanel({
   onContactRefresh: () => void
 }) {
   const t = useTranslations("smartSales")
+  const activeContact = useRef(contact.id)
+  activeContact.current = contact.id
   const [status, setStatus] = useState<Awaited<
     ReturnType<typeof client.integrationSmartSalesAPIs.getIntegrationStatus>
   > | null>(null)
@@ -71,21 +73,52 @@ export function InboxOrdersPanel({
   const [prepaid, setPrepaid] = useState(0)
   const [note, setNote] = useState("")
   const [sendConfirmation, setSendConfirmation] = useState(true)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Reset customer edits on contact changes and dialog transitions.
+  useEffect(() => {
+    setName(contact.fullName ?? "")
+    setPhone(contact.phoneNumber ?? "")
+    setAddress(
+      contact.customFields.find((f) => f.name === "address")?.value ?? "",
+    )
+  }, [
+    contact.id,
+    contact.fullName,
+    contact.phoneNumber,
+    contact.customFields,
+    open,
+  ])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Conversation identity determines when order state must be cleared.
+  useEffect(() => {
+    setRemoteOrders(null)
+    setOrders([])
+    setCancelId(null)
+    setOpen(false)
+  }, [contact.id, conversationId])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Start a clean form on dialog transitions and conversation changes.
+  useEffect(() => {
+    setCart([])
+    setQuery("")
+    setProducts([])
+    setShippingFee(0)
+    setDiscount(0)
+    setPrepaid(0)
+    setNote("")
+    setSendConfirmation(true)
+  }, [contact.id, conversationId, open])
   const money = (value: number | string) =>
     new Intl.NumberFormat(undefined, {
       style: "currency",
       currency: "VND",
     }).format(Number(value))
-  const refresh = useCallback(
-    async () =>
-      setOrders(
-        await client.inboxOrdersAPIs.list({
-          workspaceId,
-          contactId: contact.id,
-        }),
-      ),
-    [workspaceId, contact.id],
-  )
+  const refresh = useCallback(async () => {
+    const rows = await client.inboxOrdersAPIs.list({
+      workspaceId,
+      contactId: contact.id,
+    })
+    if (activeContact.current === contact.id) {
+      setOrders(rows)
+    }
+  }, [workspaceId, contact.id])
   useEffect(() => {
     let live = true
     client.integrationSmartSalesAPIs
@@ -327,7 +360,9 @@ export function InboxOrdersPanel({
                     workspaceId,
                     phone: contact.phoneNumber ?? "",
                   })
-                setRemoteOrders(result.orders)
+                if (activeContact.current === contact.id) {
+                  setRemoteOrders(result.orders)
+                }
               })
             }
             size="sm"

@@ -42,6 +42,7 @@ export const inboxOrdersAPIs = {
           ...input,
           userId: context.user.id,
           sellerName: context.user.name,
+          sellerEmail: context.user.email,
         }),
       ),
     ),

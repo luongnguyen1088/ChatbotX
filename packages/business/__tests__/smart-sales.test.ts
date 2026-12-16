@@ -107,6 +107,7 @@ function respond(value: unknown, status = 200) {
 }
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(smartSalesRepository.listOrders).mockResolvedValue([])
   vi.mocked(smartSalesRepository.findConfig).mockResolvedValue(config as never)
   vi.mocked(smartSalesRepository.findOrder).mockResolvedValue(row as never)
   vi.mocked(smartSalesRepository.insertOrder).mockImplementation(
@@ -208,6 +209,31 @@ describe("Smart Sales connection", () => {
     expect(url.searchParams.get("q")).toBe("box & bag")
     expect(url.searchParams.get("limit")).toBe("50")
   })
+  it("fetches product IDs in a batch without truncating the requested limit", async () => {
+    respond({
+      ok: true,
+      warehouseId: "w",
+      warehouses: [warehouse],
+      products: [product],
+    })
+    const productIds = Array.from({ length: 60 }, (_, i) => `p${i}`)
+    await new IntegrationSmartSalesService().fetchCatalog("1", { productIds })
+    const url = vi.mocked(fetch).mock.calls[0]?.[0] as URL
+    expect(url.searchParams.get("productIds")).toBe(productIds.join(","))
+    expect(url.searchParams.get("limit")).toBe("60")
+  })
+  it("fetches order IDs in a batch and supports object phone queries", async () => {
+    respond({ ok: true, customer: null, orders: [] })
+    const service = new IntegrationSmartSalesService()
+    await service.fetchCustomerOrdersFromSsm("1", { orderIds: ["a", "b"] })
+    const url = vi.mocked(fetch).mock.calls[0]?.[0] as URL
+    expect(url.searchParams.get("orderIds")).toBe("a,b")
+    expect(url.searchParams.has("phone")).toBe(false)
+    await service.fetchCustomerOrdersFromSsm("1", { phone: "0901" })
+    expect(
+      (vi.mocked(fetch).mock.calls[1]?.[0] as URL).searchParams.get("phone"),
+    ).toBe("0901")
+  })
   it("surfaces remote errors without leaking the token", async () => {
     respond({ ok: false, error: "invalid secret" }, 401)
     await expect(
@@ -272,6 +298,7 @@ describe("Inbox order lifecycle", () => {
       workspaceId: "1",
       contactId: "2",
       userId: "3",
+      sellerEmail: "seller@example.com",
       input,
     })
     expect(smartSalesRepository.insertOrder).toHaveBeenCalledWith(
@@ -282,12 +309,92 @@ describe("Inbox order lifecycle", () => {
         syncPayload: expect.objectContaining({
           action: "create-order",
           moneyToCollect: 185,
+          sellerEmail: "seller@example.com",
         }),
       }),
     )
     expect(result.synced).toBe(true)
     expect(s.syncContact).toHaveBeenCalled()
     expect(smartSalesRepository.findOrder).toHaveBeenCalledWith("1", "10", tx)
+  })
+  it("validates multiple cart products with one catalog request", async () => {
+    vi.mocked(integrationSmartSalesService.fetchCatalog).mockResolvedValueOnce({
+      warehouseId: "w",
+      warehouses: [warehouse],
+      products: [product, { ...product, id: "p2" }],
+    })
+    const s = service()
+    vi.spyOn(s, "retryOrderSync").mockResolvedValue({
+      order: row,
+      synced: true,
+    } as never)
+    await s.createOrderFromInbox({
+      workspaceId: "1",
+      contactId: "2",
+      userId: "3",
+      input: {
+        ...input,
+        items: [firstItem, { ...firstItem, productId: "p2" }],
+      },
+    })
+    expect(integrationSmartSalesService.fetchCatalog).toHaveBeenCalledTimes(1)
+    expect(integrationSmartSalesService.fetchCatalog).toHaveBeenCalledWith(
+      "1",
+      { warehouseId: "w", productIds: ["p", "p2"] },
+    )
+  })
+  it("pulls cancelled statuses for synced external orders only", async () => {
+    const synced = { ...row, status: "synced", externalOrderId: "remote" }
+    vi.mocked(smartSalesRepository.listOrders).mockResolvedValueOnce([
+      synced,
+      { ...row, id: "11" },
+    ] as never)
+    vi.mocked(smartSalesRepository.findOrder).mockResolvedValueOnce(
+      synced as never,
+    )
+    respond({
+      ok: true,
+      customer: null,
+      orders: [
+        {
+          id: "remote",
+          code: "SO1",
+          status: "cancelled",
+          warehouseId: "w",
+          total: 205,
+          shippingFee: 10,
+          totalDiscount: 5,
+          prepaid: 20,
+          moneyToCollect: 185,
+          createdAt: "2026-12-17",
+          items: [],
+        },
+      ],
+    })
+    vi.mocked(smartSalesRepository.listOrders).mockResolvedValueOnce([
+      { ...synced, status: "cancelled" },
+    ] as never)
+    expect(await service().listContactOrders("1", "2")).toMatchObject([
+      { id: "10", status: "cancelled" },
+    ])
+    expect(
+      (vi.mocked(fetch).mock.calls[0]?.[0] as URL).searchParams.get("orderIds"),
+    ).toBe("remote")
+    expect(smartSalesRepository.updateOrder).toHaveBeenCalledExactlyOnceWith(
+      "1",
+      "10",
+      { status: "cancelled", cancelledAt: expect.any(Date), syncError: null },
+      tx,
+    )
+  })
+  it("returns local orders when remote status refresh fails", async () => {
+    const orders = [{ ...row, status: "synced", externalOrderId: "remote" }]
+    vi.mocked(smartSalesRepository.listOrders).mockResolvedValue(
+      orders as never,
+    )
+    respond({ ok: false, error: "unavailable" }, 503)
+    expect(await service().listContactOrders("1", "2")).toEqual(orders)
+    expect(smartSalesRepository.updateOrder).not.toHaveBeenCalled()
   })
   it("retains failed orders and reuses exact payload and key on retry", async () => {
     respond({ ok: false, error: "out of stock" }, 409)

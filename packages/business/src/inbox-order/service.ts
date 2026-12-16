@@ -19,14 +19,63 @@ import { contactService } from "../contact/service"
 import { integrationSmartSalesService } from "../integration-smart-sales/service"
 import { type CreateInboxOrderInput, createInboxOrderSchema } from "./schema"
 export class InboxOrderService extends BaseService {
-  listContactOrders(workspaceId: string, contactId: string) {
+  async listContactOrders(workspaceId: string, contactId: string) {
+    try {
+      await this.syncContactOrderStatuses(workspaceId, contactId)
+    } catch {
+      // Remote availability must never prevent reading local Inbox orders.
+    }
     return smartSalesRepository.listOrders(workspaceId, contactId)
+  }
+  async syncContactOrderStatuses(workspaceId: string, contactId: string) {
+    const orders = await smartSalesRepository.listOrders(workspaceId, contactId)
+    const candidates = orders.filter(
+      (order) => order.status === "synced" && order.externalOrderId,
+    )
+    if (!candidates.length) {
+      return
+    }
+    const remote =
+      await integrationSmartSalesService.fetchCustomerOrdersFromSsm(
+        workspaceId,
+        {
+          orderIds: candidates.map((order) => order.externalOrderId ?? ""),
+        },
+      )
+    const cancelled = new Set(
+      remote.orders
+        .filter((order) => order.status === "cancelled")
+        .map((order) => order.id),
+    )
+    for (const order of candidates) {
+      if (cancelled.has(order.externalOrderId ?? "")) {
+        await this.locked(workspaceId, order.id, async (tx) => {
+          const current = await smartSalesRepository.findOrder(
+            workspaceId,
+            order.id,
+            tx,
+          )
+          if (
+            current?.status === "synced" &&
+            current.externalOrderId === order.externalOrderId
+          ) {
+            await smartSalesRepository.updateOrder(
+              workspaceId,
+              order.id,
+              { status: "cancelled", cancelledAt: new Date(), syncError: null },
+              tx,
+            )
+          }
+        })
+      }
+    }
   }
   async createOrderFromInbox(props: {
     workspaceId: string
     contactId: string
     conversationId?: string
     userId: string
+    sellerEmail?: string
     sellerName?: string
     input: CreateInboxOrderInput
   }) {
@@ -46,34 +95,34 @@ export class InboxOrderService extends BaseService {
       where: { contactId },
       orderBy: { lastMessageAt: "desc" },
     })
-    let warehouseName: string | undefined
-    const items = await Promise.all(
-      input.items.map(async (item) => {
-        const catalog = await integrationSmartSalesService.fetchCatalog(
-          workspaceId,
-          { warehouseId: input.warehouseId, query: item.productName },
-        )
-        if (catalog.warehouseId !== input.warehouseId) {
-          throw new Error("Invalid warehouse")
-        }
-        warehouseName = catalog.warehouses.find(
-          (w) => w.id === input.warehouseId,
-        )?.name
-        const product = catalog.products.find((p) => p.id === item.productId)
-        if (!product) {
-          throw new Error("Product unavailable")
-        }
-        if (item.quantity > product.stock) {
-          throw new Error("Insufficient stock")
-        }
-        return {
-          ...item,
-          productName: product.name,
-          sku: product.sku,
-          unit: product.unit,
-        }
-      }),
+    const catalog = await integrationSmartSalesService.fetchCatalog(
+      workspaceId,
+      {
+        warehouseId: input.warehouseId,
+        productIds: input.items.map((item) => item.productId),
+      },
     )
+    if (catalog.warehouseId !== input.warehouseId) {
+      throw new Error("Invalid warehouse")
+    }
+    const warehouseName = catalog.warehouses.find(
+      (w) => w.id === input.warehouseId,
+    )?.name
+    const items = input.items.map((item) => {
+      const product = catalog.products.find((p) => p.id === item.productId)
+      if (!product) {
+        throw new Error("Product unavailable")
+      }
+      if (item.quantity > product.stock) {
+        throw new Error("Insufficient stock")
+      }
+      return {
+        ...item,
+        productName: product.name,
+        sku: product.sku,
+        unit: product.unit,
+      }
+    })
     const subtotal = items.reduce((sum, i) => sum + i.quantity * i.price, 0)
     const total = subtotal + input.shippingFee - input.discount
     const idempotencyKey = `cbx_${workspaceId}_${randomUUID()}`
@@ -99,6 +148,7 @@ export class InboxOrderService extends BaseService {
       contactId,
       conversationId,
       sellerName: props.sellerName,
+      sellerEmail: props.sellerEmail,
       channel: contactInbox?.channel,
       note: input.note,
     }

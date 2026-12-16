@@ -38,6 +38,7 @@ export type InboxOrderPayload = {
   moneyToCollect: number
   conversationId?: string
   contactId: string
+  sellerEmail?: string
   sellerName?: string
   channel?: string
   note?: string

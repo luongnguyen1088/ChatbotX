@@ -185,7 +185,12 @@ export class IntegrationSmartSalesService extends BaseService {
   }
   async fetchCatalog(
     workspaceId: string,
-    input: { warehouseId?: string; query?: string; limit?: number },
+    input: {
+      warehouseId?: string
+      query?: string
+      limit?: number
+      productIds?: string[]
+    } = {},
   ) {
     const config = await this.credentials(workspaceId)
     return z
@@ -199,11 +204,22 @@ export class IntegrationSmartSalesService extends BaseService {
           action: "products",
           warehouseId: input.warehouseId || config.defaultWarehouseId || "",
           q: input.query ?? "",
-          limit: String(Math.min(50, Math.max(1, input.limit ?? 50))),
+          ...(input.productIds?.length
+            ? {
+                productIds: input.productIds.join(","),
+                limit: String(
+                  Math.max(input.limit ?? 50, input.productIds.length),
+                ),
+              }
+            : { limit: String(Math.min(50, Math.max(1, input.limit ?? 50))) }),
         }),
       )
   }
-  async fetchCustomerOrdersFromSsm(workspaceId: string, phone: string) {
+  async fetchCustomerOrdersFromSsm(
+    workspaceId: string,
+    query: string | { phone?: string; orderIds?: string[] },
+  ) {
+    const input = typeof query === "string" ? { phone: query } : query
     const config = await this.credentials(workspaceId)
     return z
       .object({
@@ -220,7 +236,9 @@ export class IntegrationSmartSalesService extends BaseService {
       .parse(
         await this.request(config.baseUrl, config.apiToken, {
           action: "customer-orders",
-          phone,
+          ...(input.orderIds?.length
+            ? { orderIds: input.orderIds.join(",") }
+            : { phone: input.phone ?? "" }),
         }),
       )
   }
