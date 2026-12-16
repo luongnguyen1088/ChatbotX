@@ -52,6 +52,7 @@ import { folderRelations } from "./folder"
 import { importRelations } from "./import"
 import { inboxRelations } from "./inbox"
 import { inboxContactStatsRelations } from "./inbox-contact-stats"
+import { inboxOrderRelations } from "./inbox-order"
 import { inboxTeamRelations } from "./inbox-team"
 import { inboxTeamMemberRelations } from "./inbox-team-member"
 import { integrationRelations } from "./integration"
@@ -71,6 +72,7 @@ import { integrationMoosendRelations } from "./integration-moosend"
 import { integrationOpenaiRelations } from "./integration-openai"
 import { integrationOpenrouterRelations } from "./integration-openrouter"
 import { integrationSendGridRelations } from "./integration-sendgrid"
+import { integrationSmartSalesRelations } from "./integration-smart-sales"
 import { integrationSmtpRelations } from "./integration-smtp"
 import { integrationTelegramRelations } from "./integration-telegram"
 import { integrationTiktokRelations } from "./integration-tiktok"
@@ -103,6 +105,8 @@ import { workspaceRelations } from "./workspace"
 import { workspaceMemberRelations } from "./workspace-member"
 
 export const relations = {
+  ...inboxOrderRelations,
+  ...integrationSmartSalesRelations,
   ...aiTriggerRelations,
   ...integrationOpenaiRelations,
   ...contactRelations,

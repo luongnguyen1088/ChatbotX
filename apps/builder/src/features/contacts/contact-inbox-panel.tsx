@@ -13,6 +13,7 @@ import { useChatStore } from "../chat/store/chat-store-provider"
 import { ContactNotesManage } from "../contact-notes/contact-notes-manage"
 import type { ContactOnSequenceWithRelations } from "../contact-sequences/schema"
 import UpdateContactSequenceField from "../contact-sequences/update-contact-sequence-field"
+import { InboxOrdersPanel } from "../inbox-orders/components/orders-panel"
 import { SequenceStoreProvider } from "../sequences/provider/sequence-store-context"
 import { TagStoreProvider } from "../tags/provider/tag-store-context"
 import type { TagResource } from "../tags/schema/resource"
@@ -34,7 +35,7 @@ export const ContactInboxPanel = ({
 }) => {
   const t = useTranslations()
 
-  const { conversations } = useChatStore((state) => state)
+  const { conversations, updateContact } = useChatStore((state) => state)
 
   const storeContact = useMemo(
     () =>
@@ -59,14 +60,23 @@ export const ContactInboxPanel = ({
       return
     }
 
+    let live = true
+    setContactData(null)
     client.contactsAPIs
       .getContactAuthenticatedAPI({ workspaceId, contactId })
       .then((data) => {
-        setContactData(data)
+        if (live) {
+          setContactData(data)
+        }
       })
       .catch(() => {
-        setContactData(null)
+        if (live) {
+          setContactData(null)
+        }
       })
+    return () => {
+      live = false
+    }
   }, [activeConversationId, storeContact?.id, workspaceId])
 
   const accordionModules: AccordionModule[] = useMemo(() => {
@@ -126,6 +136,31 @@ export const ContactInboxPanel = ({
         activeConversationId={activeConversationId}
         contact={contactData}
       />
+
+      {contactData && contactData.id === storeContact.id && (
+        <InboxOrdersPanel
+          contact={contactData}
+          conversationId={activeConversationId}
+          key={`${workspaceId}:${contactData.id}:${activeConversationId}`}
+          onContactRefresh={() => {
+            client.contactsAPIs
+              .getContactAuthenticatedAPI({
+                workspaceId,
+                contactId: contactData.id,
+              })
+              .then((data) => {
+                setContactData((previous) =>
+                  previous?.id === data.id ? data : previous,
+                )
+                updateContact(data.id, data)
+              })
+              .catch(() => {
+                /* The saved order remains available if refreshing contact fails. */
+              })
+          }}
+          workspaceId={workspaceId}
+        />
+      )}
 
       <ContactNotesManage contactNotes={contactData?.contactNotes ?? []} />
 

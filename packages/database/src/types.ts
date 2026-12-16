@@ -154,3 +154,8 @@ export type ProductAddonModel = typeof schema.productAddonModel.$inferSelect
 export type WorkspaceMacModel = typeof schema.workspaceMacModel.$inferSelect
 export type ContactActiveHourlyModel =
   typeof schema.contactActiveHourlyModel.$inferSelect
+
+export type IntegrationSmartSalesModel =
+  typeof schema.integrationSmartSalesModel.$inferSelect
+
+export type InboxOrderModel = typeof schema.inboxOrderModel.$inferSelect

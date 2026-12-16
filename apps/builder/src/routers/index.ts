@@ -14,6 +14,7 @@ import { emailTopicsAPI } from "@/features/email-topics/api"
 import { errorLogsAPI } from "@/features/error-logs/api"
 import { flowsAPI } from "@/features/flows/api"
 import { foldersAPI } from "@/features/folders/api"
+import { inboxOrdersAPIs } from "@/features/inbox-orders/api"
 import { inboxesAPI } from "@/features/inboxes/api"
 import { integrationActiveCampaignAPI } from "@/features/integration-active-campaign/api"
 import { integrationDripAPI } from "@/features/integration-drip/api"
@@ -25,6 +26,7 @@ import { integrationMessengerAPIs } from "@/features/integration-messenger/api"
 import { messengerMessageTemplateAPIs } from "@/features/integration-messenger/message-templates/api"
 import { integrationMoosendAPI } from "@/features/integration-moosend/api"
 import { integrationSendGridAPI } from "@/features/integration-sendgrid/api"
+import { integrationSmartSalesAPIs } from "@/features/integration-smart-sales/api"
 import { integrationSmtpAPI } from "@/features/integration-smtp/api"
 import { integrationWhatsappAPIs } from "@/features/integration-whatsapp/api"
 import { whatsappFlowAPIs } from "@/features/integration-whatsapp/flows/api"
@@ -46,6 +48,8 @@ import { workspaceAuthorizedMidddleware } from "@/middlewares/auth"
 import { authorizedAPI } from "@/orpc"
 
 export const router = {
+  integrationSmartSalesAPIs,
+  inboxOrdersAPIs,
   aiMcpServerAPIs,
   aiAgentsAPI,
   broadcastAPIs,

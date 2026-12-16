@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl"
 import type { ReactNode } from "react"
 
 type SettingIntegrationLayoutProps = {
+  smartSales?: ReactNode
   workspaceToken?: ReactNode
   openAI?: ReactNode
   gemini?: ReactNode
@@ -29,6 +30,7 @@ type SettingIntegrationLayoutProps = {
 }
 
 export default function SettingIntegrationLayout({
+  smartSales,
   workspaceToken,
   openAI,
   gemini,
@@ -48,6 +50,7 @@ export default function SettingIntegrationLayout({
   const t = useTranslations()
 
   const integrationItems = [
+    { keyName: t("smartSales.title"), icon: TableIcon, content: smartSales },
     {
       keyName: t("workspaceToken.title"),
       icon: CodeIcon,
