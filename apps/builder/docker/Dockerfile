@@ -16,8 +16,7 @@ RUN turbo prune builder --docker
 
 # Install dependencies
 FROM base AS deps
-ARG BUILD_NODE_OPTIONS=--max-old-space-size=3072
-ENV NODE_OPTIONS="${BUILD_NODE_OPTIONS}"
+ENV NODE_OPTIONS="--max-old-space-size=4096"
 
 WORKDIR /app
 COPY --from=pre /app/out/json/ .
