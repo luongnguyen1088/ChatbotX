@@ -7,7 +7,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@chatbotx.io/ui/components/ui/chart"
-import { Cell, PieChart as PC, Pie, ResponsiveContainer } from "recharts"
+import { Cell, PieChart as PC, Pie } from "recharts"
 import ChartHeader from "./chart-header"
 import { COLORS } from "./constants"
 
@@ -31,32 +31,33 @@ export function DonutChart({
     <Card className="flex-1">
       <ChartHeader helpText={helpText} title={title} />
       <CardContent>
-        <ChartContainer config={{ value: { label: valueLabel } }}>
-          <ResponsiveContainer height={300} width="100%">
-            <PC>
-              <Pie
-                cx="50%"
-                cy="50%"
-                data={chartData}
-                dataKey="value"
-                innerRadius={60}
-                nameKey="name"
-                outerRadius={100}
-              >
-                {chartData.map((entry, index) => (
-                  <Cell
-                    fill={entry.color || COLORS[index % COLORS.length]}
-                    key={`cell-${
-                      // biome-ignore lint/suspicious/noArrayIndexKey: wip
-                      index
-                    }`}
-                  />
-                ))}
-              </Pie>
-              <ChartTooltip content={<ChartTooltipContent />} />
-              <ChartLegend />
-            </PC>
-          </ResponsiveContainer>
+        <ChartContainer
+          className="aspect-auto h-[300px] w-full"
+          config={{ value: { label: valueLabel } }}
+        >
+          <PC>
+            <Pie
+              cx="50%"
+              cy="50%"
+              data={chartData}
+              dataKey="value"
+              innerRadius={60}
+              nameKey="name"
+              outerRadius={100}
+            >
+              {chartData.map((entry, index) => (
+                <Cell
+                  fill={entry.color || COLORS[index % COLORS.length]}
+                  key={`cell-${
+                    // biome-ignore lint/suspicious/noArrayIndexKey: wip
+                    index
+                  }`}
+                />
+              ))}
+            </Pie>
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <ChartLegend />
+          </PC>
         </ChartContainer>
       </CardContent>
     </Card>
