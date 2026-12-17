@@ -1,24 +1,67 @@
+import { createHmac, timingSafeEqual } from "node:crypto"
 import { DEFAULT_API_VERSION } from "../constants"
 import { rescue } from "../exception"
 import { facebookGraphClient } from "../lib/http-client"
 import type { FacebookPage } from "../schema"
 
+const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/
+
 const FACEBOOK_OAUTH_BASE = "https://www.facebook.com"
 
 const MESSENGER_SCOPES = [
-  "email",
   "public_profile",
-  "pages_manage_ads",
-  "pages_manage_metadata",
-  "pages_read_engagement",
-  "pages_read_user_content",
-  "pages_manage_posts",
-  "pages_manage_engagement",
+  "email",
   "pages_messaging",
+  "pages_manage_metadata",
   "pages_show_list",
-  "business_management",
-  "pages_utility_messaging",
+  "pages_read_engagement",
 ]
+
+export interface MetaSignedRequest {
+  algorithm: string
+  issued_at?: number
+  user_id?: string
+  [key: string]: unknown
+}
+
+export function parseAndVerifySignedRequest(
+  signedRequest: string,
+  appSecret: string,
+): MetaSignedRequest {
+  const parts = signedRequest.split(".")
+  const [signature, payload] = parts
+  if (
+    !appSecret ||
+    parts.length !== 2 ||
+    !signature ||
+    !payload ||
+    !BASE64URL_PATTERN.test(signature) ||
+    !BASE64URL_PATTERN.test(payload)
+  ) {
+    throw new Error("Malformed signed request")
+  }
+  const actual = Buffer.from(signature, "base64url")
+  const expected = createHmac("sha256", appSecret).update(payload).digest()
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+    throw new Error("Invalid signed request signature")
+  }
+  const data: unknown = JSON.parse(
+    Buffer.from(payload, "base64url").toString("utf8"),
+  )
+  if (
+    !data ||
+    typeof data !== "object" ||
+    Array.isArray(data) ||
+    !("algorithm" in data) ||
+    data.algorithm !== "HMAC-SHA256" ||
+    ("user_id" in data && typeof data.user_id !== "string") ||
+    ("issued_at" in data &&
+      (typeof data.issued_at !== "number" || !Number.isFinite(data.issued_at)))
+  ) {
+    throw new Error("Invalid signed request payload or algorithm")
+  }
+  return data as MetaSignedRequest
+}
 
 export function generateAuthUrl({
   clientId,

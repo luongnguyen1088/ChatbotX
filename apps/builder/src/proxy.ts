@@ -10,6 +10,9 @@ import { auth } from "@/lib/auth/auth"
 import { httpLogger } from "./lib/log"
 
 const publicRoutes = [
+  "/privacy",
+  "/terms",
+  "/data-deletion",
   "/integrations",
   "/r",
   "/l",

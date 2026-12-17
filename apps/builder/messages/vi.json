@@ -3104,5 +3104,47 @@
     "paidInFull": "Đã trả đủ",
     "createWithCod": "Tạo đơn hàng • {cod}",
     "reorderMissing": "Một số sản phẩm không còn bán đã được bỏ qua. Số lượng giới hạn theo tồn kho."
+  },
+  "legalPages": {
+    "brand": "Claro Chat",
+    "contact": "Liên hệ support@claro.vn",
+    "navigation": "Thông tin pháp lý",
+    "privacy": {
+      "title": "Chính sách quyền riêng tư",
+      "intro": "Claro Chat (https://chat.claro.vn) xử lý dữ liệu cá nhân để cung cấp hộp thư hỗ trợ khách hàng và CRM hợp nhất.",
+      "collectionTitle": "Thông tin thu thập",
+      "collection": "Chúng tôi nhận hồ sơ công khai và email Facebook nếu có, thông tin Trang, mã khách hàng theo Trang (PSID), tên, ảnh đại diện nếu có, tin nhắn và tệp đính kèm của Trang đã kết nối.",
+      "permissionsTitle": "Quyền và mục đích",
+      "permissions": "pages_show_list liệt kê Trang bạn quản lý; pages_read_engagement đọc thông tin và tương tác cần cho đồng bộ Trang; pages_manage_metadata đăng ký webhook; pages_messaging nhận và gửi tin nhắn hỗ trợ. Dữ liệu phục vụ đồng bộ Trang, quản lý hội thoại và CRM. Chúng tôi không bán dữ liệu Facebook hoặc dùng nội dung Messenger để quảng cáo.",
+      "securityTitle": "Bảo mật và lưu giữ",
+      "security": "Chỉ thành viên được cấp quyền và nhà cung cấp hạ tầng phục vụ dịch vụ được xử lý dữ liệu cho mục đích trên. Chúng tôi kiểm soát truy cập và áp dụng biện pháp kỹ thuật phù hợp. Dữ liệu được giữ khi cần cung cấp dịch vụ hoặc tuân thủ pháp luật, sau đó xóa hoặc ẩn danh. Bản sao lưu có thể tồn tại đến hết chu kỳ lưu giữ.",
+      "rightsTitle": "Quyền của bạn",
+      "rights": "Bạn có thể ngắt kết nối Trang, gỡ Claro Chat trong Tích hợp kinh doanh của Facebook hoặc yêu cầu truy cập, sửa và xóa dữ liệu qua support@claro.vn. Gỡ quyền truy cập không tự xóa dữ liệu đã lưu. Xem Hướng dẫn xóa dữ liệu để gửi yêu cầu. Chúng tôi có thể xác minh danh tính và giữ dữ liệu theo luật; mọi giới hạn sẽ được giải thích."
+    },
+    "terms": {
+      "title": "Điều khoản dịch vụ",
+      "intro": "Khi sử dụng Claro Chat tại https://chat.claro.vn, bạn đồng ý với các điều khoản này.",
+      "serviceTitle": "Dịch vụ và tài khoản",
+      "service": "Claro Chat cung cấp hộp thư hỗ trợ và CRM kết nối Trang Facebook và Messenger. Bạn phải có quyền kết nối Trang và truy cập hội thoại. Bảo vệ tài khoản và báo truy cập trái phép qua support@claro.vn.",
+      "useTitle": "Sử dụng hợp lệ",
+      "use": "Tuân thủ pháp luật và chính sách Meta. Không gửi thư rác, quấy rối, vi phạm quyền riêng tư, sở hữu trí tuệ hoặc truy cập trái phép. Bạn chịu trách nhiệm về nội dung và việc thông báo, xin chấp thuận cần thiết khi liên hệ khách hàng.",
+      "dataTitle": "Dữ liệu và bên thứ ba",
+      "data": "Bạn giữ quyền đối với nội dung và cho phép Claro Chat xử lý để cung cấp dịch vụ. Chính sách quyền riêng tư mô tả xử lý dữ liệu cá nhân. Meta và bên thứ ba áp dụng điều khoản riêng, có thể thay đổi hoặc hạn chế truy cập.",
+      "availabilityTitle": "Khả dụng và chấm dứt",
+      "availability": "Chúng tôi có thể cập nhật hoặc tạm ngừng dịch vụ vì bảo mật, lạm dụng hoặc pháp luật. Khả dụng phụ thuộc một phần vào nền tảng bên thứ ba. Bạn có thể ngừng sử dụng, ngắt kết nối và yêu cầu xóa dữ liệu. Trong phạm vi luật cho phép, dịch vụ được cung cấp theo khả năng sẵn có, không bảo đảm liên tục; quyền bắt buộc của người tiêu dùng vẫn được bảo vệ.",
+      "contactTitle": "Liên hệ và cập nhật",
+      "contact": "Liên hệ support@claro.vn về điều khoản hoặc sự cố. Cập nhật được đăng tại đây; thay đổi quan trọng được thông báo qua dịch vụ khi phù hợp."
+    },
+    "deletion": {
+      "title": "Hướng dẫn xóa dữ liệu",
+      "intro": "Bạn có thể thu hồi quyền Facebook và yêu cầu xóa dữ liệu Facebook đã lưu tại Claro Chat.",
+      "stepsTitle": "Gửi yêu cầu xóa",
+      "step1": "Mở Facebook: Cài đặt & quyền riêng tư → Cài đặt → Tích hợp kinh doanh.",
+      "step2": "Tìm Claro Chat, chọn Gỡ và xác nhận. Nếu Facebook cung cấp tùy chọn gửi yêu cầu xóa thông tin, hãy chọn. Gỡ quyền truy cập không tự xóa dữ liệu đã lưu.",
+      "step3": "Gửi email đến support@claro.vn với tiêu đề “Yêu cầu xóa dữ liệu Claro Chat”, tên hoặc ID Trang và email tài khoản để tìm dữ liệu. Không gửi mật khẩu hay mã truy cập.",
+      "step4": "Bộ phận hỗ trợ xác minh quyền, xử lý yêu cầu và xác nhận kết quả. Dữ liệu bắt buộc theo luật có thể được giữ lại và sẽ được giải thích. Liên hệ kèm mã xác nhận để nhận cập nhật.",
+      "statusTitle": "Mã tham chiếu yêu cầu xóa",
+      "status": "Mã tham chiếu: {code}. Mã trong liên kết không phải bằng chứng đã xóa xong. Yêu cầu callback được ghi nhận để hỗ trợ xử lý. Liên hệ support@claro.vn kèm mã để xác nhận tiếp nhận và biết trạng thái hiện tại."
+    }
   }
 }

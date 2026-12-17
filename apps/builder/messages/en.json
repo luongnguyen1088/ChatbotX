@@ -3104,5 +3104,47 @@
     "disconnect": {
       "description": "Are you sure you want to disconnect {feature}?"
     }
+  },
+  "legalPages": {
+    "brand": "Claro Chat",
+    "contact": "Contact support@claro.vn",
+    "navigation": "Legal information",
+    "privacy": {
+      "title": "Privacy Policy",
+      "intro": "This policy explains how Claro Chat (https://chat.claro.vn) processes personal data when you use our unified customer support and CRM inbox.",
+      "collectionTitle": "Information we collect",
+      "collection": "When you connect Facebook, we receive basic account information, including your public profile and email when available, Facebook Page metadata, Page-scoped customer IDs (PSIDs), customer names and profile photos when available, and messages and attachments exchanged with connected Pages.",
+      "permissionsTitle": "Messenger permissions and purpose",
+      "permissions": "We use pages_show_list to list Pages you manage, pages_read_engagement to read Page metadata and engagement needed for connection and synchronization, pages_manage_metadata to subscribe connected Pages to webhooks, and pages_messaging to receive and send customer support messages. We use this data to synchronize Pages, route conversations, maintain CRM records, and help your team respond to customers. We do not sell Facebook data or use Messenger content for advertising.",
+      "securityTitle": "Sharing, security and retention",
+      "security": "Authorized workspace members and service providers supporting hosting and operations may process data for these purposes. We restrict access to authorized personnel and protect credentials and stored information through access controls and appropriate technical safeguards. We retain information while needed to provide the service or meet legal obligations, then delete or anonymize it. Backup copies may remain until their normal expiry.",
+      "rightsTitle": "Your choices and rights",
+      "rights": "You may disconnect a Page, remove Claro Chat in Facebook Business Integrations, or request access, correction, or deletion by contacting support@claro.vn. Removing the integration stops future access but does not by itself erase previously stored conversations. See our Data Deletion Instructions to request removal. We may verify your identity and retain information required by law; we will explain any applicable limits."
+    },
+    "terms": {
+      "title": "Terms of Service",
+      "intro": "These terms govern your use of Claro Chat at https://chat.claro.vn. By using the service, you agree to these terms.",
+      "serviceTitle": "Service and accounts",
+      "service": "Claro Chat provides a unified customer support and CRM inbox, including connections to Facebook Pages and Messenger. You must have authority to connect each Page and access its conversations. Keep your account credentials secure and notify support@claro.vn of unauthorized access.",
+      "useTitle": "Acceptable use",
+      "use": "Use the service lawfully and comply with applicable Meta policies and permissions. Do not send spam, abuse others, violate privacy or intellectual property rights, or attempt unauthorized access. You are responsible for the content you send and for providing any notices or obtaining consent required for your customer communications.",
+      "dataTitle": "Your data and third-party services",
+      "data": "You retain your rights in your content and authorize Claro Chat to process it to provide the service. Our Privacy Policy describes personal data processing. Meta and other third-party services operate under their own terms and may change or restrict access.",
+      "availabilityTitle": "Availability and termination",
+      "availability": "We may update the service or suspend access for security, misuse, or legal reasons. Availability depends in part on third-party platforms. You may stop using the service, disconnect integrations, and request deletion at any time. To the extent permitted by law, the service is provided as available without a guarantee of uninterrupted operation; mandatory consumer rights remain unaffected.",
+      "contactTitle": "Questions and changes",
+      "contact": "Contact support@claro.vn about these terms or service issues. Updates will be published on this page. Material changes will be communicated through the service when appropriate."
+    },
+    "deletion": {
+      "title": "Data Deletion Instructions",
+      "intro": "You can revoke Claro Chat access to Facebook and request deletion of the Facebook data stored by Claro Chat.",
+      "stepsTitle": "Request deletion",
+      "step1": "Open Facebook Settings & privacy → Settings → Business Integrations.",
+      "step2": "Find Claro Chat, choose Remove, and confirm. If Facebook offers a request to delete information or send a deletion request, select it. Removing access alone does not erase data already stored by Claro Chat.",
+      "step3": "Email support@claro.vn with the subject “Claro Chat data deletion”. Include the connected Facebook Page name or ID and the account email so we can locate your data. Do not send passwords or access tokens.",
+      "step4": "Our support team will verify your authority, process the request, and confirm the outcome. Data required by law may be retained; we will explain any limits. You may contact support with your confirmation code for an update.",
+      "statusTitle": "Deletion request reference",
+      "status": "Reference code: {code}. A code in this link is a request reference, not proof that deletion is complete. Callback requests are recorded for support processing. Contact support@claro.vn with this code to confirm receipt and obtain the current status."
+    }
   }
 }
