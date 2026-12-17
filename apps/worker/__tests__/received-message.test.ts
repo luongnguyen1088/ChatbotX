@@ -74,6 +74,12 @@ const {
 // Module mocks
 // ---------------------------------------------------------------------------
 
+vi.mock("@chatbotx.io/redis", () => ({
+  distributedLock: {
+    runExclusive: vi.fn(({ fn }: { fn: () => Promise<unknown> }) => fn()),
+  },
+}))
+
 vi.mock("@chatbotx.io/database/repositories", () => ({
   createMessageRepository: mockCreateMessageRepository,
 }))
@@ -447,6 +453,58 @@ describe("receiveMessage — new contact MAC gate", () => {
       message: fakeCreatedMessage,
       isNew: true,
     })
+  })
+
+  test("reuses the contact found inside the lock without profile or quota work", async () => {
+    mockFindContactInbox
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(fakeContactInbox)
+    await expect(receiveMessage(baseProps)).resolves.toMatchObject({
+      conversation: fakeConversation,
+    })
+    expect(mockRunChannelHandler).not.toHaveBeenCalledWith(
+      "contact",
+      "getProfile",
+      expect.anything(),
+    )
+    expect(mockCreateNewContactWithMac).not.toHaveBeenCalled()
+    expect(mockFindOrFail).toHaveBeenCalledWith({
+      workspaceId: "ws-1",
+      contactId: "contact-1",
+      sourceId: null,
+    })
+  })
+
+  test.each([
+    false,
+    true,
+  ])("recovers a duplicate contact race (wrapped=%s)", async (wrapped) => {
+    const duplicate = {
+      code: "23505",
+      constraint: "ContactInbox_inboxId_sourceId_key",
+    }
+    mockFindContactInbox
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(fakeContactInbox)
+    mockCreateNewContactWithMac.mockRejectedValueOnce(
+      wrapped ? { cause: duplicate } : duplicate,
+    )
+    await expect(receiveMessage(baseProps)).resolves.toMatchObject({
+      conversation: fakeConversation,
+    })
+    expect(mockCreateOrUpdate).toHaveBeenCalledTimes(1)
+    expect(mockQuotaIncrement).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    "23505",
+    "08006",
+  ])("rethrows %s when no matching contact exists", async (code) => {
+    const error = Object.assign(new Error("database failure"), { code })
+    mockCreateNewContactWithMac.mockRejectedValueOnce(error)
+    await expect(receiveMessage(baseProps)).rejects.toBe(error)
+    expect(mockCreateOrUpdate).not.toHaveBeenCalled()
   })
 
   test("rejects with a non-retryable error and creates no message when the MAC limit is reached", async () => {

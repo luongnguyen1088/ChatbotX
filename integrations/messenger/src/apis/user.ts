@@ -111,6 +111,7 @@ export const getUserProfile: ContactHandlers<MessengerAuthValue>["getProfile"] =
       response = await facebookGraphClient.get<FacebookUserProfile>(
         `${ctx.auth.metadata.version}/${sourceId}`,
         {
+          suppressErrorLog: true,
           headers: {
             Authorization: `Bearer ${ctx.auth.tokens.accessToken}`,
           },
@@ -118,6 +119,9 @@ export const getUserProfile: ContactHandlers<MessengerAuthValue>["getProfile"] =
       )
     } catch {
       try {
+        if (!ctx.auth.metadata.pageId) {
+          throw new Error("Messenger page ID unavailable")
+        }
         const res = await facebookGraphClient.get<{
           data?: { participants?: { data?: { id: string; name?: string }[] } }[]
         }>(
@@ -143,8 +147,9 @@ export const getUserProfile: ContactHandlers<MessengerAuthValue>["getProfile"] =
           }
         }
       } catch {
-        logger.warn("Failed to fetch Messenger contact profile fallback")
+        // Both lookup paths are exhausted; report once below.
       }
+      logger.warn({ sourceId }, "Unable to resolve Messenger contact profile")
       return { sourceId }
     }
 

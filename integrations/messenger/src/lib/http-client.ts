@@ -11,6 +11,7 @@ type HttpClientConfig = {
 }
 
 type GetOptions = {
+  suppressErrorLog?: boolean
   headers?: Record<string, string>
   searchParams?: Record<string, string>
 }
@@ -28,9 +29,10 @@ type DeleteOptions = {
 
 class MessengerHttpClient {
   private readonly client: KyInstance
+  private readonly silentClient: KyInstance
 
   constructor(config: HttpClientConfig) {
-    this.client = ky.create({
+    this.silentClient = ky.create({
       baseUrl: config.baseUrl,
       timeout: config.timeout ?? 30_000,
       retry: {
@@ -39,6 +41,8 @@ class MessengerHttpClient {
         statusCodes: [408, 413, 429, 500, 502, 503, 504],
         backoffLimit: config.retryDelay ?? 1000,
       },
+    })
+    this.client = this.silentClient.extend({
       hooks: {
         beforeError: [
           ({ error, request }) => {
@@ -80,7 +84,9 @@ class MessengerHttpClient {
   }
 
   get<T>(url: string, options?: GetOptions): Promise<T> {
-    return this.request(() => this.client.get(url, options).json<T>())
+    const { suppressErrorLog, ...requestOptions } = options ?? {}
+    const client = suppressErrorLog ? this.silentClient : this.client
+    return this.request(() => client.get(url, requestOptions).json<T>())
   }
 
   /**
@@ -92,8 +98,10 @@ class MessengerHttpClient {
     url: string,
     options?: GetOptions,
   ): Promise<{ data: T; headers: Headers }> {
+    const { suppressErrorLog, ...requestOptions } = options ?? {}
+    const client = suppressErrorLog ? this.silentClient : this.client
     return this.request(async () => {
-      const response = await this.client.get(url, options)
+      const response = await client.get(url, requestOptions)
       const data = await response.json<T>()
       return { data, headers: response.headers }
     })

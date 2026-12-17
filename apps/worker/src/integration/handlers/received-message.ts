@@ -28,6 +28,7 @@ import {
 } from "@chatbotx.io/events"
 import { messageEventTypeSchema } from "@chatbotx.io/flow-config"
 import { RealtimeEventType } from "@chatbotx.io/partysocket-config"
+import { distributedLock } from "@chatbotx.io/redis"
 import type { IncomingAttachment } from "@chatbotx.io/sdk"
 import {
   type AuthValue,
@@ -486,159 +487,204 @@ const detectContactAndConversation = async (props: {
   // not the contactInbox (see f0cc49d).
   const conversationSourceId = incomingContact.sourceConversationId ?? null
 
-  // Returning contact: no quota gate (MAC only counts brand-new contacts).
-  // `findOrCreate` resolves the existing conversation or opens a fresh one when
-  // the source id is new (e.g. a comment on a different post).
-  if (existingContactInbox) {
+  const resolveExistingContact = async (contactInbox: ContactInboxModel) => {
     const conversation = await conversationService.findOrCreate({
       workspaceId: inbox.workspaceId,
-      contactId: existingContactInbox.contactId,
+      contactId: contactInbox.contactId,
       sourceId: conversationSourceId,
     })
-    return { contactInbox: existingContactInbox, conversation }
+    return { contactInbox, conversation }
   }
 
-  let contactData: typeof contactModel.$inferInsert = {
-    ...incomingContact,
-    workspaceId: inbox.workspaceId,
+  if (existingContactInbox) {
+    return resolveExistingContact(existingContactInbox)
   }
-  if (canGetUserProfileIfNeeded(inbox.channel)) {
-    const profileIntegration = allIntegrations[inbox.channel]
-    if (profileIntegration) {
-      const profileCtx = await buildContext({
-        workspaceId: inbox.workspaceId,
-        integrationType: inbox.channel,
-        integration: integrationRow,
-      })
-      try {
-        const userProfile = await profileIntegration.runChannelHandler(
-          "contact",
-          "getProfile",
-          {
-            ctx: profileCtx,
-            data: { sourceId: incomingContact.sourceId },
-          },
-        )
-        contactData = {
-          ...contactData,
-          ...userProfile,
-        }
-      } catch (error) {
-        logger.warn(
-          {
-            error,
-            channel: inbox.channel,
+
+  // Always acquire the contact lock before the owner's MAC lock; never reverse
+  // this order. Allow time for profile retries and the nested 30-second lock.
+  return distributedLock.runExclusive({
+    key: `contact-inbox:${inbox.id}:${inbox.channel}:${incomingContact.sourceId}`,
+    timeoutInSeconds: 180,
+    fn: async () => {
+      const findContactInbox = () =>
+        db.query.contactInboxModel.findFirst({
+          where: {
             inboxId: inbox.id,
+            channel: inbox.channel,
             sourceId: incomingContact.sourceId,
           },
-          "Failed to fetch contact profile; falling back to basic contact info",
-        )
-      }
-    }
-  }
-
-  const ws = await workspaceService.find({ where: { id: inbox.workspaceId } })
-  if (!ws) {
-    throw new Error("Workspace not found")
-  }
-
-  // MAC (monthly active contacts) is the billing hard gate. Gate + insert +
-  // consume run atomically so concurrent inbound messages for new contacts
-  // cannot overrun the limit; the `ContactActiveMonthly` presence row written
-  // inside the transaction makes the `message:received` event emitted later a
-  // dedup no-op (no double count). `contacts` stays the info-only metric.
-  const result = await quotaEnforcementService.createNewContactWithMac({
-    ownerId: ws.ownerId,
-    workspaceId: inbox.workspaceId,
-    create: async (tx) => {
-      const newContact = await tx
-        .insert(contactModel)
-        .values({
-          id: createId(),
-          ...contactData,
         })
-        .returning()
-        .then((rows) => rows[0])
-      if (!newContact) {
-        throw new Error("Contact not found")
+      const rechecked = await findContactInbox()
+      if (rechecked) {
+        return resolveExistingContact(rechecked)
       }
 
-      const contactInbox = await tx
-        .insert(contactInboxModel)
-        .values({
-          id: createId(),
-          inboxId: inbox.id,
-          contactId: newContact.id,
-          originalContactId: newContact.id,
-          source: inbox.channel,
-          sourceId: incomingContact.sourceId,
-          channel: inbox.channel,
-        })
-        .returning()
-        .then((rows) => rows[0])
-      if (!contactInbox) {
-        throw new Error("Contact inbox not found")
-      }
-
-      const conversation = await conversationService.findOrCreate({
+      let contactData: typeof contactModel.$inferInsert = {
+        ...incomingContact,
         workspaceId: inbox.workspaceId,
-        contactId: newContact.id,
-        sourceId: conversationSourceId,
-        tx,
-      })
-
-      return {
-        value: { newContact, contactInbox, conversation },
-        contactId: newContact.id,
-        contactInboxId: contactInbox.id,
-        inboxId: inbox.id,
       }
+      if (canGetUserProfileIfNeeded(inbox.channel)) {
+        const profileIntegration = allIntegrations[inbox.channel]
+        if (profileIntegration) {
+          const profileCtx = await buildContext({
+            workspaceId: inbox.workspaceId,
+            integrationType: inbox.channel,
+            integration: integrationRow,
+          })
+          try {
+            const userProfile = await profileIntegration.runChannelHandler(
+              "contact",
+              "getProfile",
+              {
+                ctx: profileCtx,
+                data: { sourceId: incomingContact.sourceId },
+              },
+            )
+            contactData = {
+              ...contactData,
+              ...userProfile,
+            }
+          } catch (error) {
+            logger.warn(
+              {
+                error,
+                channel: inbox.channel,
+                inboxId: inbox.id,
+                sourceId: incomingContact.sourceId,
+              },
+              "Failed to fetch contact profile; falling back to basic contact info",
+            )
+          }
+        }
+      }
+
+      const ws = await workspaceService.find({
+        where: { id: inbox.workspaceId },
+      })
+      if (!ws) {
+        throw new Error("Workspace not found")
+      }
+
+      // MAC (monthly active contacts) is the billing hard gate. Gate + insert +
+      // consume run atomically so concurrent inbound messages for new contacts
+      // cannot overrun the limit; the `ContactActiveMonthly` presence row written
+      // inside the transaction makes the `message:received` event emitted later a
+      // dedup no-op (no double count). `contacts` stays the info-only metric.
+      const createContact = () =>
+        quotaEnforcementService.createNewContactWithMac({
+          ownerId: ws.ownerId,
+          workspaceId: inbox.workspaceId,
+          create: async (tx) => {
+            const newContact = await tx
+              .insert(contactModel)
+              .values({
+                id: createId(),
+                ...contactData,
+              })
+              .returning()
+              .then((rows) => rows[0])
+            if (!newContact) {
+              throw new Error("Contact not found")
+            }
+
+            const contactInbox = await tx
+              .insert(contactInboxModel)
+              .values({
+                id: createId(),
+                inboxId: inbox.id,
+                contactId: newContact.id,
+                originalContactId: newContact.id,
+                source: inbox.channel,
+                sourceId: incomingContact.sourceId,
+                channel: inbox.channel,
+              })
+              .returning()
+              .then((rows) => rows[0])
+            if (!contactInbox) {
+              throw new Error("Contact inbox not found")
+            }
+
+            const conversation = await conversationService.findOrCreate({
+              workspaceId: inbox.workspaceId,
+              contactId: newContact.id,
+              sourceId: conversationSourceId,
+              tx,
+            })
+
+            return {
+              value: { newContact, contactInbox, conversation },
+              contactId: newContact.id,
+              contactInboxId: contactInbox.id,
+              inboxId: inbox.id,
+            }
+          },
+        })
+      let result: Awaited<ReturnType<typeof createContact>>
+      try {
+        result = await createContact()
+      } catch (error) {
+        const pgError = error as {
+          code?: string
+          cause?: { code?: string }
+        } | null
+        if (pgError?.code === "23505" || pgError?.cause?.code === "23505") {
+          const racedContactInbox = await findContactInbox()
+          if (racedContactInbox) {
+            logger.info(
+              { inboxId: inbox.id, sourceId: incomingContact.sourceId },
+              "Recovered concurrent contact creation",
+            )
+            return resolveExistingContact(racedContactInbox)
+          }
+        }
+        throw error
+      }
+
+      if (!result.ok) {
+        // The MAC (billing) cap is a deterministic business outcome, not a
+        // transient failure: retrying never succeeds. Throw UnrecoverableError so
+        // BullMQ fails the job once without retry/backoff instead of dead-lettering
+        // the inbound message after exhausting attempts. Logged at `warn` so the
+        // cap is observable without paging on expected behavior.
+        logger.warn(
+          { workspaceId: inbox.workspaceId, ownerId: ws.ownerId },
+          "Inbound new-contact rejected: MAC limit reached",
+        )
+        throw new UnrecoverableError("contact_mac_limit_reached")
+      }
+
+      const { newContact, contactInbox, conversation } = result.value
+
+      await emitContactCreated(
+        newContact.workspaceId,
+        newContact.id,
+        newContact.firstName || undefined,
+        newContact.phoneNumber || undefined,
+        newContact.email || undefined,
+      )
+
+      if (contactInbox.sourceId) {
+        emit("analytics:dashboard", {
+          eventType: "contact:created",
+          workspaceId: newContact.workspaceId,
+          contactId: contactInbox.id,
+          occurredAt: newContact.createdAt,
+          source: contactInbox.source,
+          sourceId: contactInbox.sourceId,
+          channel: contactInbox.channel,
+          metadata: {
+            triggerContext: {
+              triggerSource: "worker",
+              triggerHandler: "receiveMessage",
+              triggerType: "contact_created",
+            },
+          },
+        })
+      }
+
+      return { contactInbox, conversation }
     },
   })
-
-  if (!result.ok) {
-    // The MAC (billing) cap is a deterministic business outcome, not a
-    // transient failure: retrying never succeeds. Throw UnrecoverableError so
-    // BullMQ fails the job once without retry/backoff instead of dead-lettering
-    // the inbound message after exhausting attempts. Logged at `warn` so the
-    // cap is observable without paging on expected behavior.
-    logger.warn(
-      { workspaceId: inbox.workspaceId, ownerId: ws.ownerId },
-      "Inbound new-contact rejected: MAC limit reached",
-    )
-    throw new UnrecoverableError("contact_mac_limit_reached")
-  }
-
-  const { newContact, contactInbox, conversation } = result.value
-
-  await emitContactCreated(
-    newContact.workspaceId,
-    newContact.id,
-    newContact.firstName || undefined,
-    newContact.phoneNumber || undefined,
-    newContact.email || undefined,
-  )
-
-  if (contactInbox.sourceId) {
-    emit("analytics:dashboard", {
-      eventType: "contact:created",
-      workspaceId: newContact.workspaceId,
-      contactId: contactInbox.id,
-      occurredAt: newContact.createdAt,
-      source: contactInbox.source,
-      sourceId: contactInbox.sourceId,
-      channel: contactInbox.channel,
-      metadata: {
-        triggerContext: {
-          triggerSource: "worker",
-          triggerHandler: "receiveMessage",
-          triggerType: "contact_created",
-        },
-      },
-    })
-  }
-
-  return { contactInbox, conversation }
 }
 
 const canGetUserProfileIfNeeded = (integrationType: string) =>
