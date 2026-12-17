@@ -47,7 +47,7 @@ const assignedIcon = (conversation: ListConversationItemResource) => {
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <Avatar className="size-4">
+          <Avatar className="size-4 shrink-0">
             <AvatarImage src={conversation.assignedUser?.image ?? ""} />
 
             <AvatarFallback className="text-[0.5rem]">
@@ -58,7 +58,7 @@ const assignedIcon = (conversation: ListConversationItemResource) => {
         <TooltipContent align="center" side="bottom">
           {conversation.assignedUser?.name ||
             conversation.assignedUser?.email ||
-            "User"}
+            conversation.assignedUserId}
         </TooltipContent>
       </Tooltip>
     )
@@ -221,6 +221,24 @@ export default function ConversationItem({
               {conversation.messages?.[0]?.text ?? " "}
             </span>
           </div>
+          {(conversation.assignedUserId ||
+            conversation.assignedInboxTeamId) && (
+            <div
+              className="mt-1 max-w-full truncate rounded bg-muted px-1 text-xs"
+              title={
+                conversation.assignedUser?.name ||
+                conversation.assignedUser?.email ||
+                conversation.assignedInboxTeam?.name ||
+                ""
+              }
+            >
+              {conversation.assignedUser?.name ||
+                conversation.assignedUser?.email ||
+                conversation.assignedInboxTeam?.name ||
+                conversation.assignedUserId ||
+                conversation.assignedInboxTeamId}
+            </div>
+          )}
           <div className="mt-1 flex min-w-0 items-center gap-1">
             <div className="flex min-w-0 flex-1 gap-1 overflow-hidden">
               {tags.slice(0, 3).map((tag) => (

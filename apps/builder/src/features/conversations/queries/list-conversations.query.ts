@@ -31,7 +31,10 @@ export const listConversations = async (
   data: ListConversationsRequest,
 ): Promise<ListConversationsResponse> => {
   const { workspaceId, ...input } = data
-  await assertCurrentUserCanAccessChatbot(workspaceId)
+  const { user } = await assertCurrentUserCanAccessChatbot(workspaceId)
+  if (input.assignedId === "mine") {
+    input.assignedId = `u_${user.id}`
+  }
 
   const limit = input.perPage ?? DEFAULT_PER_PAGE
   const cursor = input.cursor

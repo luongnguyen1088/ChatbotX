@@ -3039,7 +3039,9 @@
     "refreshToken": "Làm mới Token"
   },
   "inboxOrders": {
-    "inStockOnly": "Chỉ còn hàng"
+    "inStockOnly": "Chỉ còn hàng",
+    "seller": "NV chốt đơn",
+    "assignedStaff": "Nhân viên phụ trách"
   },
   "smartSales": {
     "title": "Smart Sales Manager",
@@ -3170,6 +3172,13 @@
     "outgoing": "Tin trả lời của bạn",
     "replyFrom": "Trả lời từ {pageName}",
     "details": "Chi tiết",
-    "quickNote": "Nhập ghi chú (Enter để gửi)..."
+    "quickNote": "Nhập ghi chú (Enter để gửi)...",
+    "mine": "Của tôi",
+    "unassigned": "Chưa phân công",
+    "assignmentWarning": "Hội thoại này đang do {name} phụ trách",
+    "collisionTitle": "Hội thoại đã có nhân viên phụ trách",
+    "collisionCancel": "Hủy",
+    "sendAnyway": "Vẫn gửi",
+    "createAnyway": "Tiếp tục tạo đơn"
   }
 }

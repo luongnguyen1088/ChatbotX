@@ -21,6 +21,12 @@ vi.mock("@chatbotx.io/redis", () => ({
   withCache: vi.fn((_key: string, fn: () => unknown) => fn()),
 }))
 
+vi.mock("@chatbotx.io/events", () => ({ emitConversationAssigned: vi.fn() }))
+vi.mock("../src/platform/realtime-broadcast", () => ({
+  broadcastToWorkspaceParty: vi.fn().mockResolvedValue(undefined),
+}))
+vi.mock("@chatbotx.io/event-bus", () => ({ emit: vi.fn() }))
+
 const { conversationService } = await import("../src/conversation/service")
 
 // Recursively collect bound parameter values from a Drizzle SQL object.
@@ -93,5 +99,72 @@ describe("conversationService.updateAIContextLastMessageId", () => {
     const whereValues = collectSqlValues(where.mock.calls[0][0])
     expect(whereValues).toContain("conv-2")
     expect(whereValues).toContain("ws-2")
+  })
+})
+
+describe("conversationService.claimIfUnassigned", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+  test("claims atomically using workspace and both null assignment predicates", async () => {
+    const claimed = {
+      id: "12",
+      workspaceId: "1",
+      contactId: "2",
+      assignedUserId: "3",
+    }
+    const returning = vi.fn().mockResolvedValue([claimed])
+    where.mockReturnValueOnce({ returning } as never)
+    const result = await conversationService.claimIfUnassigned({
+      workspaceId: "1",
+      conversationId: "12",
+      userId: "3",
+    })
+    expect(result).toEqual(claimed)
+    const { broadcastToWorkspaceParty } = await import(
+      "../src/platform/realtime-broadcast"
+    )
+    expect(broadcastToWorkspaceParty).toHaveBeenCalledWith("1", {
+      eventType: "conversationAssigned",
+      data: {
+        conversationIds: ["12"],
+        assignedUserId: "3",
+        assignedInboxTeamId: null,
+      },
+    })
+    expect(set).toHaveBeenCalledWith({ assignedUserId: "3" })
+    const predicate = where.mock.calls[0][0]
+    expect(collectSqlValues(predicate)).toEqual(
+      expect.arrayContaining(["1", "12"]),
+    )
+    const { PgDialect } = await import("drizzle-orm/pg-core")
+    const query = new PgDialect().sqlToQuery(predicate)
+    expect(query.sql).toContain('"assignedUserId" is null')
+    expect(query.sql).toContain('"assignedInboxTeamId" is null')
+    expect(invalidateCacheByTags).toHaveBeenCalledTimes(1)
+    const { emitConversationAssigned } = await import("@chatbotx.io/events")
+    expect(emitConversationAssigned).toHaveBeenCalledWith(
+      "1",
+      "2",
+      "12",
+      "3",
+      "3",
+    )
+  })
+  test.each([
+    "user-assigned",
+    "team-assigned",
+  ])("no side effects when %s row cannot be claimed", async () => {
+    where.mockReturnValueOnce({
+      returning: vi.fn().mockResolvedValue([]),
+    } as never)
+    expect(
+      await conversationService.claimIfUnassigned({
+        workspaceId: "1",
+        conversationId: "12",
+        userId: "3",
+      }),
+    ).toBeUndefined()
+    expect(invalidateCacheByTags).not.toHaveBeenCalled()
   })
 })

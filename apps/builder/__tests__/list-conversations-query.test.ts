@@ -28,6 +28,7 @@ const { listConversations } = await import(
 describe("conversation inbox query filters", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    assertAccess.mockResolvedValue({ user: { id: "42" } })
     findManyQuery.mockResolvedValue([])
   })
 
@@ -49,4 +50,26 @@ describe("conversation inbox query filters", () => {
       expect(where).not.toHaveProperty("contactInboxes")
     }
   })
+})
+
+test.each([
+  ["mine", "42", undefined],
+  ["unassigned", { isNull: true }, { isNull: true }],
+  ["all", undefined, undefined],
+])("normalizes assignee filter %s within authorized workspace", async (assignedId, assignedUserId, assignedInboxTeamId) => {
+  assertAccess.mockResolvedValue({ user: { id: "42" } })
+  findManyQuery.mockResolvedValue([])
+  await listConversations({
+    workspaceId: "1",
+    assignedId: assignedId as string,
+  })
+  expect(findManyQuery.mock.lastCall?.[0].where).toMatchObject({
+    workspaceId: "1",
+  })
+  expect(findManyQuery.mock.lastCall?.[0].where.assignedUserId).toEqual(
+    assignedUserId,
+  )
+  expect(findManyQuery.mock.lastCall?.[0].where.assignedInboxTeamId).toEqual(
+    assignedInboxTeamId,
+  )
 })

@@ -5,8 +5,10 @@ import {
   RealtimeEventType,
 } from "@chatbotx.io/partysocket-config"
 import usePartySocket from "partysocket/react"
+import { useRef } from "react"
 import { useWorkspaceId } from "@/hooks/routing"
 import { authClient } from "@/lib/auth/auth-client"
+import { client } from "@/lib/orpc/orpc"
 import type { MessageResourceWithRelations } from "../messages/schema/resource"
 import { useTenantSettings } from "../tenant"
 import { useChatStore } from "./store/chat-store-provider"
@@ -14,6 +16,7 @@ import { useChatStore } from "./store/chat-store-provider"
 export function ChatRealtime() {
   const workspaceId = useWorkspaceId()
   const { wsUrl } = useTenantSettings()
+  const assignmentVersions = useRef(new Map<string, number>())
 
   const {
     handleNewMessage,
@@ -22,6 +25,7 @@ export function ChatRealtime() {
     updateMessageText,
     updateContact,
     updateConversations,
+    updateConversation,
   } = useChatStore((state) => state)
 
   usePartySocket({
@@ -76,7 +80,30 @@ export function ChatRealtime() {
             updateConversations(data.conversationIds, {
               assignedUserId: data.assignedUserId,
               assignedInboxTeamId: data.assignedInboxTeamId,
+              assignedUser: null,
+              assignedInboxTeam: null,
             })
+            for (const id of data.conversationIds) {
+              const key = `${workspaceId}:${id}`
+              const version = (assignmentVersions.current.get(key) ?? 0) + 1
+              assignmentVersions.current.set(key, version)
+              client.conversationsAPI
+                .findConversationAuthenticatedAPI({ id, workspaceId })
+                .then(({ data: conversation }) => {
+                  if (assignmentVersions.current.get(key) !== version) {
+                    return
+                  }
+                  updateConversation(id, {
+                    assignedUserId: conversation.assignedUserId,
+                    assignedInboxTeamId: conversation.assignedInboxTeamId,
+                    assignedUser: conversation.assignedUser,
+                    assignedInboxTeam: conversation.assignedInboxTeam,
+                  })
+                })
+                .catch(() => {
+                  /* IDs already reflect the realtime assignment. */
+                })
+            }
             break
           default:
             break

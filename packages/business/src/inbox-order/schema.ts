@@ -1,8 +1,10 @@
+import { zodBigintAsString } from "@chatbotx.io/utils"
 import { z } from "zod"
 
 const money = z.number().int().min(0).max(2_147_483_647)
 export const createInboxOrderSchema = z
   .object({
+    sellerUserId: zodBigintAsString().optional(),
     warehouseId: z.string().min(1),
     customerName: z.string().trim().min(1).max(200),
     customerPhone: z.string().trim().min(1).max(40),

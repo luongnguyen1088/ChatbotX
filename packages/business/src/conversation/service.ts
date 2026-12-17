@@ -4,6 +4,7 @@ import {
   db,
   eq,
   inArray,
+  isNull,
 } from "@chatbotx.io/database/client"
 import { conversationModel } from "@chatbotx.io/database/schema"
 import type {
@@ -29,10 +30,12 @@ import {
   emitConversationTransferredToHuman,
   emitConversationUnassigned,
 } from "@chatbotx.io/events"
+import { RealtimeEventType } from "@chatbotx.io/partysocket-config"
 import { withCache } from "@chatbotx.io/redis"
 import { createId } from "@chatbotx.io/utils"
 import { BaseService } from "../base.service"
 import { notFoundException } from "../errors"
+import { broadcastToWorkspaceParty } from "../platform/realtime-broadcast"
 
 const BOT_DISABLE_DURATION_MS = 24 * 60 * 60 * 1000
 
@@ -347,6 +350,62 @@ class ConversationService extends BaseService {
     }
   }
 
+  async claimIfUnassigned(props: {
+    workspaceId: string
+    conversationId: string
+    userId: string
+    tx?: DatabaseClient
+  }): Promise<ConversationModel | undefined> {
+    const { workspaceId, conversationId, userId, tx = db } = props
+    const [claimed] = await tx
+      .update(conversationModel)
+      .set({ assignedUserId: userId })
+      .where(
+        and(
+          eq(conversationModel.id, conversationId),
+          eq(conversationModel.workspaceId, workspaceId),
+          isNull(conversationModel.assignedUserId),
+          isNull(conversationModel.assignedInboxTeamId),
+        ),
+      )
+      .returning()
+    if (claimed) {
+      await this.invalidate({ workspaceId, ids: [conversationId] })
+      await broadcastToWorkspaceParty(workspaceId, {
+        eventType: RealtimeEventType.conversationAssigned,
+        data: {
+          conversationIds: [conversationId],
+          assignedUserId: userId,
+          assignedInboxTeamId: null,
+        },
+      }).catch(() => {
+        /* Assignment persists even if realtime is unavailable. */
+      })
+      await emitConversationAssigned(
+        workspaceId,
+        claimed.contactId,
+        conversationId,
+        userId,
+        userId,
+      )
+      emit("analytics:dashboard", {
+        eventType: "conversation:assigned",
+        workspaceId,
+        conversationId,
+        toAssignee: userId,
+        occurredAt: new Date(),
+        metadata: {
+          triggerContext: {
+            triggerSource: "inbox",
+            triggerHandler: "claimIfUnassigned",
+            triggerType: "human_auto_claim",
+          },
+        },
+      })
+    }
+    return claimed
+  }
+
   async updateAssignment(props: {
     workspaceId: string
     conversations: { id: string; contactId: string }[]
@@ -368,9 +427,20 @@ class ConversationService extends BaseService {
     const updated = await tx
       .update(conversationModel)
       .set({ assignedUserId, assignedInboxTeamId })
-      .where(inArray(conversationModel.id, ids))
+      .where(
+        and(
+          eq(conversationModel.workspaceId, workspaceId),
+          inArray(conversationModel.id, ids),
+        ),
+      )
       .returning()
     await this.invalidate({ workspaceId, ids })
+    await broadcastToWorkspaceParty(workspaceId, {
+      eventType: RealtimeEventType.conversationAssigned,
+      data: { conversationIds: ids, assignedUserId, assignedInboxTeamId },
+    }).catch(() => {
+      /* Assignment persists even if realtime is unavailable. */
+    })
 
     const assignedTo = assignedUserId || assignedInboxTeamId
     for (const conv of conversations) {

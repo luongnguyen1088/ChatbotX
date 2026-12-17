@@ -249,3 +249,19 @@ test("color picker selects a preset, accepts hex and clears to automatic", async
   )
   expect(container.querySelector("output")?.textContent).toBe("automatic")
 })
+
+test("assignee rail toggles mine and unassigned and All clears assignment", async () => {
+  await render(<ConversationQuickRail />)
+  await click(container.querySelector('[aria-label="mine"]'))
+  expect(store.getState().filters.assignedId).toBe("mine")
+  expect(
+    container.querySelector('[aria-label="all"]')?.getAttribute("aria-pressed"),
+  ).toBe("false")
+  await click(container.querySelector('[aria-label="unassigned"]'))
+  expect(store.getState().filters.assignedId).toBe("unassigned")
+  await click(container.querySelector('[aria-label="unassigned"]'))
+  expect(store.getState().filters.assignedId).toBe("all")
+  await click(container.querySelector('[aria-label="mine"]'))
+  await click(container.querySelector('[aria-label="all"]'))
+  expect(store.getState().filters.assignedId).toBe("all")
+})

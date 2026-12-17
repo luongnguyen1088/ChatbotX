@@ -47,6 +47,7 @@ export const assertCurrentUserCanAccessChatbot = async (
   if (!userAndWorkspaces) {
     throw new ChatbotXException("User is not associated with this workspace")
   }
+  return userAndWorkspaces
 }
 
 export const getCurrentUserAndAllLinkedWorkspaces = async (): Promise<{

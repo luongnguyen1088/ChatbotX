@@ -3,6 +3,7 @@ import { smartSalesRepository } from "@chatbotx.io/database/repositories"
 import { encryptUtils } from "@chatbotx.io/encryption"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { contactService } from "../src/contact/service"
+import { conversationService } from "../src/conversation/service"
 import { createInboxOrderSchema } from "../src/inbox-order/schema"
 import { InboxOrderService } from "../src/inbox-order/service"
 import {
@@ -10,6 +11,9 @@ import {
   integrationSmartSalesService,
 } from "../src/integration-smart-sales/service"
 
+vi.mock("../src/conversation/service", () => ({
+  conversationService: { claimIfUnassigned: vi.fn() },
+}))
 vi.mock("@chatbotx.io/database/repositories", () => ({
   smartSalesRepository: {
     findConfig: vi.fn(),
@@ -35,6 +39,7 @@ vi.mock("@chatbotx.io/database/client", () => ({
   db: {
     transaction: vi.fn(),
     query: {
+      workspaceMemberModel: { findFirst: vi.fn() },
       conversationModel: { findFirst: vi.fn() },
       contactInboxModel: { findFirst: vi.fn() },
     },
@@ -107,6 +112,11 @@ function respond(value: unknown, status = 200) {
 }
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.mocked(conversationService.claimIfUnassigned).mockReset()
+  vi.mocked(db.query.workspaceMemberModel.findFirst).mockResolvedValue({
+    user: { id: "3", name: "Seller", email: "seller@example.com" },
+  } as never)
+  vi.mocked(db.query.conversationModel.findFirst).mockResolvedValue(undefined)
   vi.mocked(smartSalesRepository.listOrders).mockResolvedValue([])
   vi.mocked(smartSalesRepository.findConfig).mockResolvedValue(config as never)
   vi.mocked(smartSalesRepository.findOrder).mockResolvedValue(row as never)
@@ -290,6 +300,77 @@ describe("Inbox order lifecycle", () => {
       ...config,
       apiToken: "secret",
     } as never)
+  })
+  it.each([
+    { assignedUserId: "4", explicit: undefined, expected: "4", claim: false },
+    { assignedUserId: null, explicit: "4", expected: "4", claim: true },
+    { assignedUserId: null, explicit: undefined, expected: "3", claim: true },
+    { assignedUserId: "3", explicit: "4", expected: "4", claim: false },
+  ])("resolves verified seller and claims only unassigned conversations: %j", async ({
+    assignedUserId,
+    explicit,
+    expected,
+    claim,
+  }) => {
+    vi.mocked(db.query.conversationModel.findFirst).mockResolvedValueOnce({
+      id: "5",
+      assignedUserId,
+      assignedInboxTeamId: null,
+    } as never)
+    vi.mocked(db.query.workspaceMemberModel.findFirst).mockResolvedValueOnce({
+      user: {
+        id: expected,
+        name: "Verified seller",
+        email: "verified@example.com",
+      },
+    } as never)
+    vi.mocked(conversationService.claimIfUnassigned).mockResolvedValue({
+      assignedUserId: expected,
+    } as never)
+    const s = service()
+    vi.spyOn(s, "retryOrderSync").mockResolvedValue({
+      order: row,
+      synced: true,
+    } as never)
+    const result = await s.createOrderFromInbox({
+      workspaceId: "1",
+      contactId: "2",
+      conversationId: "5",
+      userId: "3",
+      sellerEmail: "untrusted@example.com",
+      input: { ...input, sellerUserId: explicit },
+    })
+    expect(db.query.workspaceMemberModel.findFirst).toHaveBeenCalledWith({
+      where: { workspaceId: "1", userId: expected },
+      with: { user: true },
+    })
+    expect(smartSalesRepository.insertOrder).toHaveBeenCalledWith(
+      expect.objectContaining({
+        syncPayload: expect.objectContaining({
+          sellerName: "Verified seller",
+          sellerEmail: "verified@example.com",
+        }),
+      }),
+    )
+    expect(conversationService.claimIfUnassigned).toHaveBeenCalledTimes(
+      claim ? 1 : 0,
+    )
+    expect(result.claimedAssigneeUserId).toBe(claim ? expected : null)
+  })
+  it("rejects explicit cross-workspace seller before persisting or claiming", async () => {
+    vi.mocked(db.query.workspaceMemberModel.findFirst).mockResolvedValueOnce(
+      undefined,
+    )
+    await expect(
+      service().createOrderFromInbox({
+        workspaceId: "1",
+        contactId: "2",
+        userId: "3",
+        input: { ...input, sellerUserId: "99" },
+      }),
+    ).rejects.toThrow("Seller is not a member of this workspace")
+    expect(smartSalesRepository.insertOrder).not.toHaveBeenCalled()
+    expect(conversationService.claimIfUnassigned).not.toHaveBeenCalled()
   })
   it("persists pending form before sync and computes payment amounts", async () => {
     respond({ ok: true, order: { id: "remote", code: "SO1" } })

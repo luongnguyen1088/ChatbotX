@@ -3033,7 +3033,9 @@
     "refreshToken": "Refresh Token"
   },
   "inboxOrders": {
-    "inStockOnly": "In stock only"
+    "inStockOnly": "In stock only",
+    "seller": "Order seller",
+    "assignedStaff": "Assigned agent"
   },
   "smartSales": {
     "title": "Smart Sales Manager",
@@ -3170,6 +3172,13 @@
     "outgoing": "Your reply",
     "replyFrom": "Reply from {pageName}",
     "details": "Details",
-    "quickNote": "Add a note (Enter to send)..."
+    "quickNote": "Add a note (Enter to send)...",
+    "mine": "Assigned to me",
+    "unassigned": "Unassigned",
+    "assignmentWarning": "This conversation is handled by {name}",
+    "collisionTitle": "Another agent is assigned",
+    "collisionCancel": "Cancel",
+    "sendAnyway": "Send anyway",
+    "createAnyway": "Continue creating order"
   }
 }

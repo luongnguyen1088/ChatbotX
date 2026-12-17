@@ -1,6 +1,9 @@
 "use server"
 
-import { resolveTenantSettings } from "@chatbotx.io/business"
+import {
+  conversationService,
+  resolveTenantSettings,
+} from "@chatbotx.io/business"
 import { ChatbotXException } from "@chatbotx.io/business/errors"
 import { getPublicFileUrl } from "@chatbotx.io/business/utils"
 import { db, eq, findOrFail } from "@chatbotx.io/database/client"
@@ -193,5 +196,28 @@ export const createMessage = async (props: {
 
   await Promise.allSettled(promises)
 
-  return messageWithAttachments
+  const claimed = user
+    ? await conversationService.claimIfUnassigned({
+        workspaceId: conversation.workspaceId,
+        conversationId: conversation.id,
+        userId: user.id,
+      })
+    : undefined
+  const assignment = user
+    ? await conversationService.findWithFullRelations({
+        where: { id: conversation.id, workspaceId: conversation.workspaceId },
+      })
+    : undefined
+  return {
+    ...messageWithAttachments,
+    claimedAssigneeUserId: claimed?.assignedUserId ?? null,
+    assignment: assignment
+      ? {
+          assignedUserId: assignment.assignedUserId,
+          assignedInboxTeamId: assignment.assignedInboxTeamId,
+          assignedUser: assignment.assignedUser,
+          assignedInboxTeam: assignment.assignedInboxTeam,
+        }
+      : undefined,
+  }
 }

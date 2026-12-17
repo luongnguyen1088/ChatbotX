@@ -16,6 +16,7 @@ import {
 import { z } from "zod"
 import { BaseService } from "../base.service"
 import { contactService } from "../contact/service"
+import { conversationService } from "../conversation/service"
 import { integrationSmartSalesService } from "../integration-smart-sales/service"
 import { type CreateInboxOrderInput, createInboxOrderSchema } from "./schema"
 export class InboxOrderService extends BaseService {
@@ -91,6 +92,15 @@ export class InboxOrderService extends BaseService {
     if (conversationId && !conversation) {
       throw new Error("Conversation does not belong to contact")
     }
+    const targetSellerUserId =
+      input.sellerUserId ?? conversation?.assignedUserId ?? props.userId
+    const seller = await db.query.workspaceMemberModel.findFirst({
+      where: { workspaceId, userId: targetSellerUserId },
+      with: { user: true },
+    })
+    if (!seller?.user) {
+      throw new Error("Seller is not a member of this workspace")
+    }
     const contactInbox = await db.query.contactInboxModel.findFirst({
       where: { contactId },
       orderBy: { lastMessageAt: "desc" },
@@ -147,8 +157,12 @@ export class InboxOrderService extends BaseService {
       moneyToCollect: total - input.prepaid,
       contactId,
       conversationId,
-      sellerName: props.sellerName,
-      sellerEmail: props.sellerEmail,
+      sellerName:
+        seller.user.name ||
+        (targetSellerUserId === props.userId ? props.sellerName : undefined),
+      sellerEmail:
+        seller.user.email ||
+        (targetSellerUserId === props.userId ? props.sellerEmail : undefined),
       channel: contactInbox?.channel,
       note: input.note,
     }
@@ -175,7 +189,28 @@ export class InboxOrderService extends BaseService {
       createdByUserId: props.userId,
       syncPayload: payload,
     })
-    return this.retryOrderSync(workspaceId, order.id)
+    const claimed =
+      conversation &&
+      !conversation.assignedUserId &&
+      !conversation.assignedInboxTeamId
+        ? await conversationService.claimIfUnassigned({
+            workspaceId,
+            conversationId: conversation.id,
+            userId: targetSellerUserId,
+          })
+        : undefined
+    return {
+      ...(await this.retryOrderSync(workspaceId, order.id)),
+      claimedAssigneeUserId: claimed?.assignedUserId ?? null,
+      claimedAssigneeUser: claimed
+        ? {
+            id: seller.user.id,
+            name: seller.user.name,
+            email: seller.user.email,
+            image: seller.user.image,
+          }
+        : null,
+    }
   }
   locked<T>(
     workspaceId: string,

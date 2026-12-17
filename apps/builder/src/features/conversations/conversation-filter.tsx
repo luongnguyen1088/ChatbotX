@@ -120,7 +120,14 @@ export function ConversationFilter() {
           <ComboboxField
             label={t("fields.assignedId.label")}
             name="assignedId"
-            options={contactAssigneeOptions}
+            options={[
+              { value: "mine", label: t("inboxUpgrade.mine") },
+              ...contactAssigneeOptions.map((option) =>
+                option.value === "unassigned"
+                  ? { ...option, label: t("inboxUpgrade.unassigned") }
+                  : option,
+              ),
+            ]}
             required
           />
 

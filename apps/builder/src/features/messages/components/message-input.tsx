@@ -37,6 +37,7 @@ import {
 import { Controller, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import { disableBotAction } from "@/features/conversations/actions/disable-bot.action"
+import { useAssignmentCollision } from "@/features/conversations/assignment-collision"
 import {
   BOT_DISABLE_DURATION_MS,
   isConversationActive,
@@ -104,6 +105,12 @@ export const MessageInput = () => {
     [conversations, activeConversationId],
   )
 
+  const collision = useAssignmentCollision(
+    conversation,
+    session.data?.user.id,
+    "send",
+  )
+
   const { execute: disableBot } = useAction(
     disableBotAction.bind(null, conversation?.workspaceId ?? ""),
     {
@@ -167,7 +174,10 @@ export const MessageInput = () => {
             form.reset()
             textareaRef.current?.focus()
           },
-          onSuccess: () => {
+          onSuccess: ({ data }) => {
+            if (conversation && data?.assignment) {
+              updateConversation(conversation.id, data.assignment)
+            }
             if (conversation && isConversationActive(conversation)) {
               disableBot({ ids: [conversation.id] })
             }
@@ -244,8 +254,16 @@ export const MessageInput = () => {
         lastContactComment.createdAt ?? undefined,
       )
     }
-    handleSubmitWithAction()
-  }, [replyToMessage, lastContactComment, form, handleSubmitWithAction])
+    collision.guard(() => {
+      handleSubmitWithAction()
+    })
+  }, [
+    replyToMessage,
+    lastContactComment,
+    form,
+    handleSubmitWithAction,
+    collision,
+  ])
 
   // Memoize keyboard handler
   const onKeyDown = useCallback(
@@ -436,6 +454,7 @@ export const MessageInput = () => {
 
   return (
     <div className="m-3 rounded-xl border pt-2">
+      {collision.banner}
       <Form {...form}>
         <form
           aria-label="Message input form"

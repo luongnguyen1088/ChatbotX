@@ -43,6 +43,10 @@ vi.mock("@/lib/safe-action", () => ({
 }))
 
 vi.mock("@chatbotx.io/business", () => ({
+  conversationService: {
+    claimIfUnassigned: vi.fn(),
+    findWithFullRelations: vi.fn(),
+  },
   resolveTenantSettings: vi
     .fn()
     .mockResolvedValue({ storageUrl: "https://storage.example.com" }),
@@ -167,4 +171,35 @@ describe("createMessage", () => {
       lastMessageAt: messageInput.createdAt,
     })
   })
+})
+
+test("only human non-flow replies attempt atomic assignment and expose authoritative assignment", async () => {
+  const { conversationService } = await import("@chatbotx.io/business")
+  mockRepositoryCreate.mockResolvedValue({ id: "msg", createdAt: new Date() })
+  vi.mocked(conversationService.findWithFullRelations).mockResolvedValue({
+    assignedUserId: "winner",
+    assignedInboxTeamId: null,
+    assignedUser: { id: "winner", name: "Winner" },
+    assignedInboxTeam: null,
+  } as never)
+  const props = { conversation, contactInbox, parsedInput: { text: "Hello" } }
+  await createMessage(props as never)
+  expect(conversationService.claimIfUnassigned).not.toHaveBeenCalled()
+  const result = await createMessage({
+    ...props,
+    user: { id: "agent" },
+  } as never)
+  expect(conversationService.claimIfUnassigned).toHaveBeenCalledWith({
+    workspaceId: "ws-1",
+    conversationId: "conv-1",
+    userId: "agent",
+  })
+  expect(result?.assignment?.assignedUserId).toBe("winner")
+  vi.mocked(conversationService.claimIfUnassigned).mockClear()
+  await createMessage({
+    ...props,
+    user: { id: "agent" },
+    parsedInput: { flowId: "flow", nodeId: "node" },
+  } as never)
+  expect(conversationService.claimIfUnassigned).not.toHaveBeenCalled()
 })

@@ -3,6 +3,14 @@ import { createRoot, type Root } from "react-dom/client"
 import { useForm } from "react-hook-form"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
+vi.mock("@/lib/auth/auth-client", () => ({
+  authClient: { useSession: () => ({ data: { user: { id: "3" } } }) },
+}))
+vi.mock("@/features/users/provider/user-store-context", () => ({
+  useUserStore: (selector: (state: unknown) => unknown) =>
+    selector({ workspaceMembers: [] }),
+}))
+
 const mocks = vi.hoisted(() => ({
   createNote: vi.fn(),
   sendMessage: vi.fn(),
@@ -152,6 +160,7 @@ test("inline notes submit on Enter and leave Shift+Enter, IME and empty input al
 test("Information contains order cards and confirmation with exactly two tabs", async () => {
   const order = {
     id: "o1",
+    sellerName: "Verified Seller",
     externalOrderCode: "ORDER-1",
     externalOrderId: "r1",
     customerName: "Alice",
@@ -200,6 +209,7 @@ test("Information contains order cards and confirmation with exactly two tabs", 
   expect(mocks.sendMessage).toHaveBeenCalledWith("1", "conv1", {
     text: "confirmation",
   })
+  expect(container.textContent).toContain("seller: Verified Seller")
 })
 
 test("deduplicates synced remote orders by ID and code in the Information count", async () => {

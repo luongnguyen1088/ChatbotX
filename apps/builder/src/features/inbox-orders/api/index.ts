@@ -9,11 +9,16 @@ import { authorizedAPI } from "@/orpc"
 
 function publicOrder<T extends { syncPayload: unknown }>(order: T) {
   const { syncPayload: _payload, ...resource } = order
-  return resource
+  return {
+    ...resource,
+    sellerName:
+      (order.syncPayload as { sellerName?: string | null } | null)
+        ?.sellerName ?? null,
+  }
 }
-function publicSync(
-  result: ReturnType<typeof inboxOrderService.retryOrderSync>,
-) {
+function publicSync<
+  T extends Awaited<ReturnType<typeof inboxOrderService.retryOrderSync>>,
+>(result: Promise<T>) {
   return result.then((value) => ({ ...value, order: publicOrder(value.order) }))
 }
 const workspace = z.object({ workspaceId: zodBigintAsString() })

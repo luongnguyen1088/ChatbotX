@@ -15,6 +15,8 @@ import {
   PhoneIcon,
   PhoneOffIcon,
   StarIcon,
+  UserCheckIcon,
+  UserXIcon,
 } from "lucide-react"
 import { useTranslations } from "next-intl"
 import type { ConversationFilters } from "../chat/store/chat-store"
@@ -22,6 +24,8 @@ import { useChatStore } from "../chat/store/chat-store-provider"
 
 const quickFilters = [
   { key: "all", icon: InboxIcon },
+  { key: "mine", icon: UserCheckIcon },
+  { key: "unassigned", icon: UserXIcon },
   { key: "unread", icon: MailIcon },
   { key: "message", icon: MessageSquareIcon },
   { key: "comment", icon: MessageCircleIcon },
@@ -39,10 +43,12 @@ export function ConversationQuickRail({
   const { filters, setFilters } = useChatStore((state) => state)
   const active = (key: string) =>
     key === "all"
-      ? !filters.tags?.length &&
+      ? (!filters.assignedId || filters.assignedId === "all") &&
+        !filters.tags?.length &&
         (!filters.kind || filters.kind === "all") &&
         (!filters.hasPhone || filters.hasPhone === "all")
-      : filters.kind === key ||
+      : filters.assignedId === key ||
+        filters.kind === key ||
         filters.hasPhone === key ||
         !!filters.tags?.includes(
           key as NonNullable<ConversationFilters["tags"]>[number],
@@ -50,9 +56,12 @@ export function ConversationQuickRail({
   function toggle(key: (typeof quickFilters)[number]["key"]) {
     const next = { ...filters }
     if (key === "all") {
+      next.assignedId = "all"
       next.kind = "all"
       next.hasPhone = "all"
       next.tags = []
+    } else if (key === "mine" || key === "unassigned") {
+      next.assignedId = filters.assignedId === key ? "all" : key
     } else if (key === "message" || key === "comment") {
       next.kind = filters.kind === key ? "all" : key
     } else if (key === "with_phone" || key === "without_phone") {

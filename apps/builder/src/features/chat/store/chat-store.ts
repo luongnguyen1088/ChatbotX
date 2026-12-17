@@ -8,7 +8,6 @@ import { createStore } from "zustand/vanilla"
 import type { ContactFilterRequest } from "@/features/contacts/schemas/contact-filter"
 import type { PostDetails } from "@/features/conversations/schema/query"
 import type {
-  ConversationResource,
   ListConversationItemResource,
   ListConversationsResponse,
 } from "@/features/conversations/schema/resource"
@@ -55,6 +54,18 @@ export type ChatState = {
   activePost: PostDetails | null
 }
 
+export type ConversationAssignmentPatch = Partial<
+  Omit<ListConversationItemResource, "assignedUser">
+> & {
+  assignedUser?:
+    | (Pick<
+        NonNullable<ListConversationItemResource["assignedUser"]>,
+        "id" | "name" | "image"
+      > &
+        Partial<NonNullable<ListConversationItemResource["assignedUser"]>>)
+    | null
+}
+
 export type ChatActions = {
   // Conversation actions
   prependConversation: (newConversation: ListConversationItemResource) => void
@@ -62,11 +73,11 @@ export type ChatActions = {
   setActiveConversationId: (activeConversationId: string | null) => void
   updateConversation: (
     conversationId: string,
-    data: Partial<ConversationResource>,
+    data: ConversationAssignmentPatch,
   ) => void
   updateConversations: (
     conversationIds: string[],
-    data: Partial<ConversationResource>,
+    data: ConversationAssignmentPatch,
   ) => void
   updateConversationViaMessage: (message: MessageResource) => void
 
@@ -520,7 +531,7 @@ export const createChatStore = () => {
 
     updateConversation: (
       conversationId: string,
-      data: Partial<ConversationResource>,
+      data: ConversationAssignmentPatch,
     ) => {
       const { conversations } = get()
       const conversationIndex = conversations.findIndex(
@@ -531,7 +542,7 @@ export const createChatStore = () => {
         updatedConversations[conversationIndex] = {
           ...updatedConversations[conversationIndex],
           ...data,
-        }
+        } as ListConversationItemResource
 
         set({ conversations: updatedConversations })
       }
@@ -539,7 +550,7 @@ export const createChatStore = () => {
 
     updateConversations: (
       conversationIds: string[],
-      data: Partial<ConversationResource>,
+      data: ConversationAssignmentPatch,
     ) => {
       if (conversationIds.length === 0) {
         return
@@ -556,7 +567,7 @@ export const createChatStore = () => {
           updatedConversations[conversationIndex] = {
             ...updatedConversations[conversationIndex],
             ...data,
-          }
+          } as ListConversationItemResource
         }
       }
       set({ conversations: updatedConversations })

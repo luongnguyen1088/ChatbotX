@@ -44,7 +44,11 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { useChatStore } from "@/features/chat/store/chat-store-provider"
 import type { GetContactResponse } from "@/features/contacts/schemas/query"
+import { useAssignmentCollision } from "@/features/conversations/assignment-collision"
+import { assigneeDisplayName } from "@/features/conversations/utils/assignee"
 import { createMessageAction } from "@/features/messages/actions/create-message.action"
+import { useUserStore } from "@/features/users/provider/user-store-context"
+import { authClient } from "@/lib/auth/auth-client"
 import { client } from "@/lib/orpc/orpc"
 import { extractChatOrderHints } from "../utils/chat-hints"
 
@@ -83,6 +87,26 @@ export function InboxOrdersPanel({
 }) {
   const t = useTranslations("smartSales")
   const ordersT = useTranslations("inboxOrders")
+  const session = authClient.useSession()
+  const members = useUserStore((state) => state.workspaceMembers)
+  const conversation = useChatStore((state) =>
+    state.conversations.find((item) => item.id === conversationId),
+  )
+  const updateConversation = useChatStore((state) => state.updateConversation)
+  const collision = useAssignmentCollision(
+    conversation,
+    session.data?.user.id,
+    "order",
+  )
+  const [sellerSelection, setSellerSelection] = useState<{
+    key: string
+    userId: string
+  } | null>(null)
+  const sellerKey = `${workspaceId}:${conversationId ?? contact.id}`
+  const sellerUserId =
+    sellerSelection?.key === sellerKey
+      ? sellerSelection.userId
+      : (conversation?.assignedUserId ?? session.data?.user.id ?? "")
   const activeContact = useRef(contact.id)
   activeContact.current = contact.id
   const [status, setStatus] = useState<Awaited<
@@ -353,6 +377,7 @@ export function InboxOrdersPanel({
         contactId: contact.id,
         conversationId: conversationId ?? undefined,
         input: {
+          sellerUserId: sellerUserId || undefined,
           warehouseId,
           customerName: name,
           customerPhone: phone,
@@ -369,6 +394,21 @@ export function InboxOrdersPanel({
           note,
         },
       })
+      if (
+        conversationId &&
+        "claimedAssigneeUserId" in result &&
+        typeof result.claimedAssigneeUserId === "string"
+      ) {
+        const claimedMember =
+          members.find((m) => m.user?.id === result.claimedAssigneeUserId)
+            ?.user ?? null
+        updateConversation(conversationId, {
+          assignedUserId: result.claimedAssigneeUserId,
+          assignedUser: result.claimedAssigneeUser ?? claimedMember,
+          assignedInboxTeamId: null,
+          assignedInboxTeam: null,
+        })
+      }
       setTab("information")
       setCart([])
       setShippingFee(0)
@@ -429,6 +469,16 @@ export function InboxOrdersPanel({
             id={`inbox-order-${order.id}`}
             key={order.id}
           >
+            {order.sellerName && (
+              <p className="break-words text-xs">
+                {ordersT("seller")}: {order.sellerName}
+              </p>
+            )}
+            {conversation?.assignedUserId && (
+              <p className="break-words text-xs">
+                {ordersT("assignedStaff")}: {assigneeDisplayName(conversation)}
+              </p>
+            )}
             <div className="-mx-2 -mt-2 mb-2 flex items-center justify-between gap-2 bg-[#0B74E5] p-2 text-white">
               <strong className="break-all font-mono">
                 #{order.externalOrderCode ?? order.id}
@@ -637,16 +687,41 @@ export function InboxOrdersPanel({
         </AlertDialog>
       </TabsContent>
       <TabsContent forceMount hidden={!open} value="create">
+        {collision.banner}
+        <label className="mb-3 block" htmlFor="order-seller">
+          {ordersT("seller")}
+        </label>
+        <Select
+          onValueChange={(userId) =>
+            setSellerSelection({ key: sellerKey, userId })
+          }
+          value={sellerUserId}
+        >
+          <SelectTrigger aria-label={ordersT("seller")} id="order-seller">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {members
+              .filter((member) => member.user)
+              .map((member) => (
+                <SelectItem key={member.user.id} value={member.user.id}>
+                  {member.user.name}
+                </SelectItem>
+              ))}
+          </SelectContent>
+        </Select>
         <form
           onKeyDownCapture={(event) => {
             if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
               event.preventDefault()
-              submit()
+              collision.guard(() => {
+                submit()
+              })
             }
           }}
           onSubmit={(event) => {
             event.preventDefault()
-            submit()
+            collision.guard(submit)
           }}
         >
           <fieldset className="min-w-0 space-y-3" disabled={busy}>
