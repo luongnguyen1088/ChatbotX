@@ -821,75 +821,77 @@ export function InboxOrdersPanel({
                         <TrashIcon className="size-4" />
                       </Button>
                     </div>
-                    <div className="flex min-w-0 items-end gap-1">
-                      <Button
-                        aria-label={t("decreaseQuantity")}
-                        className="size-8 shrink-0"
-                        disabled={item.quantity <= 1}
-                        onClick={() =>
-                          setCart((items) =>
-                            items.map((i) =>
-                              i.id === item.id
-                                ? { ...i, quantity: i.quantity - 1 }
-                                : i,
-                            ),
-                          )
-                        }
-                        size="icon"
-                        type="button"
-                        variant="outline"
-                      >
-                        <MinusIcon />
-                      </Button>
-                      <label
-                        className="w-12 shrink-0"
-                        htmlFor={`ssm-order-5-${item.id}`}
-                      >
-                        {t("quantity")}
-                        <Input
-                          className="w-12 px-1"
-                          id={`ssm-order-5-${item.id}`}
-                          max={item.stock}
-                          min={1}
-                          onChange={(e) =>
-                            setCart(
-                              cart.map((i) =>
+                    <div className="flex flex-wrap items-end gap-2">
+                      <div className="flex shrink-0 items-end gap-1">
+                        <Button
+                          aria-label={t("decreaseQuantity")}
+                          className="size-8 shrink-0"
+                          disabled={item.quantity <= 1}
+                          onClick={() =>
+                            setCart((items) =>
+                              items.map((i) =>
                                 i.id === item.id
-                                  ? { ...i, quantity: Number(e.target.value) }
+                                  ? { ...i, quantity: i.quantity - 1 }
                                   : i,
                               ),
                             )
                           }
-                          type="number"
-                          value={item.quantity}
-                        />
-                      </label>
-                      <Button
-                        aria-label={t("increaseQuantity")}
-                        className="size-8 shrink-0"
-                        disabled={item.quantity >= item.stock}
-                        onClick={() =>
-                          setCart((items) =>
-                            items.map((i) =>
-                              i.id === item.id
-                                ? { ...i, quantity: i.quantity + 1 }
-                                : i,
-                            ),
-                          )
-                        }
-                        size="icon"
-                        type="button"
-                        variant="outline"
-                      >
-                        <PlusIcon />
-                      </Button>
+                          size="icon"
+                          type="button"
+                          variant="outline"
+                        >
+                          <MinusIcon />
+                        </Button>
+                        <label
+                          className="w-12 shrink-0"
+                          htmlFor={`ssm-order-5-${item.id}`}
+                        >
+                          {t("quantity")}
+                          <Input
+                            className="w-12 px-1"
+                            id={`ssm-order-5-${item.id}`}
+                            max={item.stock}
+                            min={1}
+                            onChange={(e) =>
+                              setCart(
+                                cart.map((i) =>
+                                  i.id === item.id
+                                    ? { ...i, quantity: Number(e.target.value) }
+                                    : i,
+                                ),
+                              )
+                            }
+                            type="number"
+                            value={item.quantity}
+                          />
+                        </label>
+                        <Button
+                          aria-label={t("increaseQuantity")}
+                          className="size-8 shrink-0"
+                          disabled={item.quantity >= item.stock}
+                          onClick={() =>
+                            setCart((items) =>
+                              items.map((i) =>
+                                i.id === item.id
+                                  ? { ...i, quantity: i.quantity + 1 }
+                                  : i,
+                              ),
+                            )
+                          }
+                          size="icon"
+                          type="button"
+                          variant="outline"
+                        >
+                          <PlusIcon />
+                        </Button>
+                      </div>
                       <label
-                        className="min-w-0 flex-1"
+                        className="min-w-24 flex-1"
                         htmlFor={`ssm-order-6-${item.id}`}
                       >
                         {t("price")}
                         <Input
-                          className="min-w-0 flex-1 px-1"
+                          className="w-full px-2"
                           id={`ssm-order-6-${item.id}`}
                           min={0}
                           onChange={(e) =>
@@ -915,7 +917,7 @@ export function InboxOrdersPanel({
                         />
                       </label>
 
-                      <p className="max-w-24 shrink-0 break-words text-right font-medium text-xs tabular-nums">
+                      <p className="ml-auto max-w-24 shrink-0 break-words text-right font-medium text-xs tabular-nums">
                         {money(item.quantity * item.unitPrice)}
                       </p>
                     </div>
