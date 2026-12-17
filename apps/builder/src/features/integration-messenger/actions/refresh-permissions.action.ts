@@ -4,7 +4,10 @@ import { ChatbotXException } from "@chatbotx.io/business/errors"
 import { db, eq, findOrFail } from "@chatbotx.io/database/client"
 import { integrationMessengerModel } from "@chatbotx.io/database/schema"
 import type { MessengerAuthValue } from "@chatbotx.io/integration-messenger"
-import { exchangeLongLivedToken } from "@chatbotx.io/integration-messenger/apis/page"
+import {
+  exchangeLongLivedToken,
+  subscribePageToAppWebhook,
+} from "@chatbotx.io/integration-messenger/apis/page"
 import { zodBigintAsString } from "@chatbotx.io/utils"
 import { logger } from "@/lib/log"
 import { workspaceActionClient } from "@/lib/safe-action"
@@ -50,8 +53,16 @@ const refreshMessengerPermissions = async (ctx: {
       .update(integrationMessengerModel)
       .set({ auth: updatedAuth })
       .where(eq(integrationMessengerModel.id, ctx.id))
+    await subscribePageToAppWebhook({
+      pageId: auth.metadata.pageId,
+      accessToken: newAccessToken,
+      version: auth.metadata.version,
+    })
   } catch (error) {
-    logger.error(error, "Failed to refresh Messenger token")
+    logger.error(
+      error,
+      "Failed to refresh Messenger permissions or webhook subscription",
+    )
     throw new ChatbotXException("Failed to refresh Messenger token")
   }
 }

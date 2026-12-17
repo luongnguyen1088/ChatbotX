@@ -175,6 +175,7 @@ export const messengerPageEntrySchema = z.object({
   id: z.string(),
   time: z.number(),
   messaging: z.array(messengerMessagingEventSchema).optional(),
+  standby: z.array(messengerMessagingEventSchema).optional(),
   changes: z.array(messengerInboxLabelsChangeSchema).optional(),
 })
 

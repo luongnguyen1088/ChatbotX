@@ -1,6 +1,7 @@
 import type { ContextQueue, HandleRequestProps } from "@chatbotx.io/sdk"
 import z from "zod"
 import { MessengerWebhookException } from "../exception"
+import { logger } from "../lib/logger"
 import { hmacSha256Hex, timingSafeStringEqual } from "../lib/webhook"
 import {
   incomingWebhookEventSchema,
@@ -34,6 +35,7 @@ const handleWebhookEvent = async (
   config: MessengerConfig,
   queue: ContextQueue,
 ): Promise<void> => {
+  let stage = "signature"
   try {
     const body = await req.text()
     if (!body) {
@@ -55,142 +57,171 @@ const handleWebhookEvent = async (
       throw new MessengerWebhookException("Invalid webhook signature")
     }
 
+    stage = "parse"
     const webhookData = incomingWebhookEventSchema.parse(JSON.parse(body))
-    if (webhookData.object !== "page") {
-      throw new MessengerWebhookException(
-        `Unsupported webhook object type: ${webhookData.object}`,
-        webhookData,
+    logger.info(
+      {
+        object: webhookData.object,
+        entryCount: webhookData.entry.length,
+        entries: webhookData.entry.map((e) => ({
+          id: e.id,
+          messagingCount: e.messaging?.length ?? 0,
+          standbyCount: e.standby?.length ?? 0,
+          changes: e.changes?.map((c) => c.field) ?? [],
+        })),
+      },
+      "Received Messenger webhook",
+    )
+    stage = "enqueue"
+    for (const entry of webhookData.entry) {
+      const labelChange = entry.changes?.find(
+        (c: { field: string }) => c.field === "inbox_labels",
       )
-    }
+      if (labelChange) {
+        await queue?.add("channelLabelChange", {
+          type: "channelLabelChange",
+          data: {
+            integrationType: "messenger",
+            integrationIdentifier: entry.id,
+            payload:
+              webhookData.entry.length === 1
+                ? webhookData
+                : { object: webhookData.object, entry: [entry] },
+          },
+        })
+      }
 
-    const entry = webhookData.entry[0]
-
-    const labelChange = entry.changes?.find(
-      (c: { field: string }) => c.field === "inbox_labels",
-    )
-    if (labelChange) {
-      await queue?.add("channelLabelChange", {
-        type: "channelLabelChange",
-        data: {
-          integrationType: "messenger",
-          integrationIdentifier: entry.id,
-          payload: webhookData,
-        },
-      })
-      return
-    }
-
-    const feedChange = entry.changes?.find(
-      (c: { field: string }) => c.field === "feed",
-    )
-    if (feedChange) {
-      const parsed = messengerFeedCommentValueSchema.safeParse(feedChange.value)
-      if (parsed.success) {
-        const value = parsed.data
-        if (value.verb === "add" && value.from.id !== entry.id) {
-          // New comment from an external user — route to inbox
-          await queue?.add("incomingComment", {
-            type: "incomingComment",
-            data: {
-              integrationType: "messenger",
-              integrationIdentifier: entry.id,
-              commentData: {
-                commentId: value.comment_id,
-                postId: value.post_id,
-                parentId: value.parent_id,
-                fromId: value.from.id,
-                fromName: value.from.name,
-                message: value.message,
-                createdTime: value.created_time,
+      const feedChange = entry.changes?.find(
+        (c: { field: string }) => c.field === "feed",
+      )
+      if (feedChange) {
+        const parsed = messengerFeedCommentValueSchema.safeParse(
+          feedChange.value,
+        )
+        if (parsed.success) {
+          const value = parsed.data
+          if (value.verb === "add" && value.from.id !== entry.id) {
+            // New comment from an external user — route to inbox
+            await queue?.add("incomingComment", {
+              type: "incomingComment",
+              data: {
+                integrationType: "messenger",
+                integrationIdentifier: entry.id,
+                commentData: {
+                  commentId: value.comment_id,
+                  postId: value.post_id,
+                  parentId: value.parent_id,
+                  fromId: value.from.id,
+                  fromName: value.from.name,
+                  message: value.message,
+                  createdTime: value.created_time,
+                },
               },
-            },
-          })
-        } else if (value.verb === "edited" && value.from.id !== entry.id) {
-          // Commenter edited their comment — sync the new text to the DB
-          await queue?.add("updateIncomingComment", {
-            type: "updateIncomingComment",
-            data: {
-              integrationType: "messenger",
-              integrationIdentifier: entry.id,
-              commentId: value.comment_id,
-              newText: value.message ?? "",
-            },
-          })
-        } else if (value.verb === "remove") {
-          // Commenter or page deleted the comment — soft-delete in the DB
-          await queue?.add("deleteIncomingComment", {
-            type: "deleteIncomingComment",
-            data: {
-              integrationType: "messenger",
-              integrationIdentifier: entry.id,
-              commentId: value.comment_id,
-            },
-          })
+            })
+          } else if (value.verb === "edited" && value.from.id !== entry.id) {
+            // Commenter edited their comment — sync the new text to the DB
+            await queue?.add("updateIncomingComment", {
+              type: "updateIncomingComment",
+              data: {
+                integrationType: "messenger",
+                integrationIdentifier: entry.id,
+                commentId: value.comment_id,
+                newText: value.message ?? "",
+              },
+            })
+          } else if (value.verb === "remove") {
+            // Commenter or page deleted the comment — soft-delete in the DB
+            await queue?.add("deleteIncomingComment", {
+              type: "deleteIncomingComment",
+              data: {
+                integrationType: "messenger",
+                integrationIdentifier: entry.id,
+                commentId: value.comment_id,
+              },
+            })
+          }
         }
       }
-      return
+
+      for (const event of [
+        ...(entry.messaging ?? []),
+        ...(entry.standby ?? []),
+      ]) {
+        const normalizedPayload =
+          webhookData.entry.length === 1 &&
+          (entry.messaging?.length ?? 0) === 1 &&
+          !entry.standby?.length &&
+          !entry.changes?.length
+            ? webhookData
+            : {
+                object: webhookData.object,
+                entry: [{ id: entry.id, time: entry.time, messaging: [event] }],
+              }
+
+        if (event.read) {
+          await queue?.add("contactMarkAsRead", {
+            type: "contactMarkAsRead",
+            data: {
+              integrationType: "messenger",
+              integrationIdentifier: entry.id,
+              sourceConversationId: event.sender.id,
+              payload: normalizedPayload,
+            },
+          })
+          continue
+        }
+
+        if (!(event.message || event.postback || event.referral)) {
+          logger.debug(
+            { entryId: entry.id },
+            "Skipped non-message Messenger event",
+          )
+          continue
+        }
+
+        const integrationIdentifier = event.message?.is_echo
+          ? event.sender.id
+          : event.recipient.id
+
+        if (event.postback) {
+          await queue?.add("incomingMessage", {
+            type: "incomingMessage",
+            data: {
+              integrationType: "messenger",
+              integrationIdentifier,
+              payload: normalizedPayload,
+              action: event.postback.payload,
+            },
+          })
+          continue
+        }
+
+        if (
+          event.message?.is_echo === true &&
+          event.message.metadata === MESSENGER_MESSAGE_METADATA
+        ) {
+          continue
+        }
+
+        await queue?.add("incomingMessage", {
+          type: "incomingMessage",
+          data: {
+            integrationType: "messenger",
+            integrationIdentifier,
+            payload: normalizedPayload,
+          },
+        })
+      }
     }
-
-    if (!entry.messaging || entry.messaging.length === 0) {
-      return
-    }
-
-    if (entry.messaging[0]?.read) {
-      await queue?.add("contactMarkAsRead", {
-        type: "contactMarkAsRead",
-        data: {
-          integrationType: "messenger",
-          integrationIdentifier: entry.id,
-          sourceConversationId: entry.messaging[0].sender.id,
-          payload: webhookData,
-        },
-      })
-      return
-    }
-
-    // Calculate integration identifier
-    const integrationIdentifier = entry.messaging[0].message?.is_echo
-      ? entry.messaging[0].sender.id
-      : entry.messaging[0].recipient.id
-
-    if (entry.messaging[0].postback) {
-      await queue?.add("incomingMessage", {
-        type: "incomingMessage",
-        data: {
-          integrationType: "messenger",
-          integrationIdentifier,
-          payload: webhookData,
-          action: entry.messaging[0].postback.payload,
-        },
-      })
-      return
-    }
-
-    if (
-      entry.messaging[0].message?.is_echo === true &&
-      entry.messaging[0].message?.metadata === MESSENGER_MESSAGE_METADATA
-    ) {
-      // Skip other echoes that passed schema validation
-      return
-    }
-
-    await queue?.add("incomingMessage", {
-      type: "incomingMessage",
-      data: {
-        integrationType: "messenger",
-        integrationIdentifier,
-        payload: webhookData,
-      },
-    })
   } catch (error) {
+    // Raw errors (including Zod issues) can contain untrusted payload values.
+    logger.warn({ stage }, "Messenger webhook processing failed")
     const errorMessage =
-      error instanceof Error
+      error instanceof MessengerWebhookException
         ? error.message
-        : "Unknown error processing webhook"
-
+        : `Webhook ${stage} failed`
     throw new MessengerWebhookException(
       `Failed to process webhook event: ${errorMessage}`,
-      await req.text().catch(() => null),
     )
   }
 }

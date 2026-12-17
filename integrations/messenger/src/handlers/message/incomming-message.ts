@@ -56,11 +56,11 @@ export const receiveMessage: MessageHandlers<MessengerAuthValue>["receiveMessage
 
     const entry = validatedData.entry[0]
 
-    if (!entry.messaging?.[0]) {
+    const messaging = entry.messaging?.[0] ?? entry.standby?.[0]
+    if (!messaging) {
       throw new MessengerException("No messaging found")
     }
 
-    const messaging = entry.messaging[0]
     if (!(messaging.message || messaging.postback || messaging.referral)) {
       throw new MessengerException("No message found")
     }
