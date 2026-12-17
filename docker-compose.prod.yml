@@ -92,6 +92,7 @@ services:
 
   builder:
     image: ${BUILDER_IMAGE:-ghcr.io/luongnguyen1088/chatbotx-builder:main}
+    pull_policy: always
     restart: unless-stopped
     env_file:
       - path: .env
@@ -127,6 +128,7 @@ services:
 
   worker:
     image: ${WORKER_IMAGE:-ghcr.io/luongnguyen1088/chatbotx-worker:main}
+    pull_policy: always
     restart: unless-stopped
     env_file:
       - path: .env
@@ -147,6 +149,7 @@ services:
 
   realtime:
     image: ${REALTIME_IMAGE:-ghcr.io/luongnguyen1088/chatbotx-realtime:main}
+    pull_policy: always
     restart: unless-stopped
     env_file:
       - path: .env
