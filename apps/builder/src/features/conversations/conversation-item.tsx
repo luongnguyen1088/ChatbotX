@@ -13,8 +13,16 @@ import {
   TooltipTrigger,
 } from "@chatbotx.io/ui/components/ui/tooltip"
 import { cn } from "@chatbotx.io/ui/lib/utils"
-import { formatDistanceToNowStrict, isAfter } from "date-fns"
-import { StarIcon, UsersRoundIcon } from "lucide-react"
+import { format, isToday } from "date-fns"
+import {
+  CornerUpLeftIcon,
+  MessageCircleIcon,
+  MessageSquareIcon,
+  PhoneIcon,
+  StarIcon,
+  UsersRoundIcon,
+} from "lucide-react"
+import { useTranslations } from "next-intl"
 import { useAction } from "next-safe-action/hooks"
 import { useEffect, useMemo } from "react"
 import { toast } from "sonner"
@@ -25,6 +33,7 @@ import {
   useAvatarUrl,
 } from "../contacts/utils"
 import { InboxIcon } from "../inboxes/components/inbox-icon"
+import { getTagColor } from "../tags/utils/tag-colors"
 import { readConversationAction } from "./actions/read-conversation.action"
 import type { ListConversationItemResource } from "./schema/resource"
 
@@ -71,6 +80,22 @@ export default function ConversationItem({
   const { activeConversationId, readConversation } = useChatStore(
     (state) => state,
   )
+  const t = useTranslations("inboxUpgrade")
+  const unreadCount =
+    conversation.unreadCount ??
+    (conversation.contactRepliedAt &&
+    (!conversation.agentLastReadAt ||
+      new Date(conversation.contactRepliedAt) >
+        new Date(conversation.agentLastReadAt))
+      ? 1
+      : 0)
+  const awaitingReply =
+    conversation.contactRepliedAt &&
+    (!conversation.adminRepliedAt ||
+      new Date(conversation.contactRepliedAt) >
+        new Date(conversation.adminRepliedAt))
+  const KindIcon = conversation.sourceId ? MessageCircleIcon : MessageSquareIcon
+  const tags = conversation.contact?.tags ?? []
   const isActive = conversation.id === activeConversationId
   const avatarUrl = useAvatarUrl(conversation.contact)
 
@@ -130,6 +155,15 @@ export default function ConversationItem({
       >
         <div className="relative">
           {contactAvatar}
+          {unreadCount > 0 && (
+            <span
+              aria-label={t("unreadCount", { count: unreadCount })}
+              className="absolute -top-1 -right-1 z-10 flex min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] text-white"
+              role="status"
+            >
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </span>
+          )}
           <div className="absolute bottom-0 left-0 transform">
             {assignedIcon(conversation)}
           </div>
@@ -144,41 +178,82 @@ export default function ConversationItem({
             ))}
           </div>
           {conversation.followed && (
-            <div className="absolute top-0 right-0 transform">
-              <StarIcon className="fill-yellow-400 text-zinc-500" />
+            <div className="absolute -top-1 -left-1 z-10 transform">
+              <StarIcon className="size-4 fill-yellow-400 text-zinc-500" />
             </div>
           )}
         </div>
 
-        <div className="flex-1 overflow-hidden">
-          <div className="truncate text-left font-medium dark:text-gray-200">
-            {conversation.contact?.fullName}
+        <div className="min-w-0 flex-1 overflow-hidden text-left">
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={cn(
+                "truncate",
+                unreadCount > 0 ? "font-bold" : "font-medium",
+              )}
+            >
+              {conversation.contact?.fullName}
+            </span>
+            <time className="shrink-0 text-muted-foreground text-xs">
+              {conversation.lastActivityAt
+                ? format(
+                    new Date(conversation.lastActivityAt),
+                    isToday(new Date(conversation.lastActivityAt))
+                      ? "HH:mm"
+                      : "dd/MM",
+                  )
+                : ""}
+            </time>
           </div>
           <div
             className={cn(
-              "w-full truncate text-left text-sm",
-              !(
-                conversation.agentLastReadAt && conversation.contactLastReadAt
-              ) ||
-                (conversation.agentLastReadAt &&
-                  conversation.contactLastReadAt &&
-                  isAfter(
-                    conversation.agentLastReadAt,
-                    conversation.contactLastReadAt,
-                  ))
-                ? "text-gray-500"
-                : "font-semibold",
+              "flex items-center gap-1 text-sm",
+              unreadCount > 0 ? "font-semibold" : "text-muted-foreground",
             )}
           >
-            {conversation.messages?.[0]?.text ?? " "}
-          </div>
-          <p className="text-right text-neutral-400 text-xs">
-            <span>
-              {conversation.lastActivityAt
-                ? formatDistanceToNowStrict(conversation.lastActivityAt)
-                : " "}
+            {conversation.messages?.[0]?.messageType === "outgoing" && (
+              <CornerUpLeftIcon
+                aria-label={t("outgoing")}
+                className="size-3 shrink-0 opacity-60"
+              />
+            )}
+            <span className="truncate">
+              {conversation.messages?.[0]?.text ?? " "}
             </span>
-          </p>
+          </div>
+          <div className="mt-1 flex min-w-0 items-center gap-1">
+            <div className="flex min-w-0 flex-1 gap-1 overflow-hidden">
+              {tags.slice(0, 3).map((tag) => (
+                <span
+                  className="max-w-20 truncate rounded px-1 text-[10px] leading-4"
+                  key={tag.id}
+                  style={getTagColor(tag.name, tag.color)}
+                >
+                  {tag.name}
+                </span>
+              ))}
+              {tags.length > 3 && (
+                <span className="text-[10px] text-muted-foreground">
+                  +{tags.length - 3}
+                </span>
+              )}
+            </div>
+            {conversation.contact?.phoneNumber && (
+              <PhoneIcon
+                aria-label={t("with_phone")}
+                className="size-3 shrink-0 text-muted-foreground"
+              />
+            )}
+            <KindIcon
+              aria-label={t(conversation.sourceId ? "comment" : "message")}
+              className={cn(
+                "size-3.5 shrink-0",
+                unreadCount > 0 || awaitingReply
+                  ? "text-amber-500"
+                  : "text-slate-400",
+              )}
+            />
+          </div>
         </div>
       </Button>
     </div>

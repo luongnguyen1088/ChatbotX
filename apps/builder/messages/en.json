@@ -3097,7 +3097,8 @@
     "freeship": "Free shipping",
     "paidInFull": "Paid in full",
     "createWithCod": "Create order • {cod}",
-    "reorderMissing": "Some products are unavailable and were left out. Quantities are limited to current stock."
+    "reorderMissing": "Some products are unavailable and were left out. Quantities are limited to current stock.",
+    "copyLink": "Copy order link"
   },
   "dialog": {
     "deleteConfirmation": "Are you absolutely sure?\nThis action cannot be undone.\nThis will permanently delete {feature} from our servers.",
@@ -3146,5 +3147,29 @@
       "statusTitle": "Deletion request reference",
       "status": "Reference code: {code}. A code in this link is a request reference, not proof that deletion is complete. Callback requests are recorded for support processing. Contact support@claro.vn with this code to confirm receipt and obtain the current status."
     }
+  },
+  "inboxUpgrade": {
+    "quickFilters": "Quick filters",
+    "all": "All conversations",
+    "unread": "Unread",
+    "message": "Direct messages",
+    "comment": "Comments",
+    "noAdminReply": "Awaiting reply",
+    "with_phone": "Has phone",
+    "without_phone": "Without phone",
+    "followUp": "Follow up",
+    "kind": "Conversation type",
+    "phone": "Phone number",
+    "quickTags": "Quick tags",
+    "tagError": "Could not update tags. Please try again.",
+    "tagColor": "Tag color",
+    "chooseColor": "Choose {color}",
+    "automaticColor": "Automatic",
+    "invalidColor": "Enter a six-digit hex color.",
+    "unreadCount": "{count} unread messages",
+    "outgoing": "Your reply",
+    "replyFrom": "Reply from {pageName}",
+    "details": "Details",
+    "quickNote": "Add a note (Enter to send)..."
   }
 }

@@ -6,7 +6,6 @@ import type {
 import ky from "ky"
 import { createStore } from "zustand/vanilla"
 import type { ContactFilterRequest } from "@/features/contacts/schemas/contact-filter"
-import type { ContactResource } from "@/features/contacts/schemas/resource"
 import type { PostDetails } from "@/features/conversations/schema/query"
 import type {
   ConversationResource,
@@ -26,6 +25,8 @@ export type ConversationFilters = {
   inboxId?: string
   channel?: ChannelType
   status?: ConversationStatus[]
+  kind?: "all" | "message" | "comment"
+  hasPhone?: "all" | "with_phone" | "without_phone"
   keyword?: string
   tags?: ("noAdminReply" | "unread" | "followUp" | "archived" | "blocked")[]
   contactFilter?: ContactFilterRequest["contactFilter"]
@@ -106,7 +107,10 @@ export type ChatActions = {
   loadActivePost: (workspaceId: string) => Promise<void>
 
   // Contact actions
-  updateContact: (contactId: string, data: Partial<ContactResource>) => void
+  updateContact: (
+    contactId: string,
+    data: Partial<NonNullable<ListConversationItemResource["contact"]>>,
+  ) => void
 }
 
 export type ChatStore = ChatState & ChatActions
@@ -254,6 +258,7 @@ export const createChatStore = () => {
         const updatedConversations = [...conversations]
         const conversation = { ...updatedConversations[conversationIndex] }
         conversation.agentLastReadAt = new Date()
+        conversation.unreadCount = 0
 
         updatedConversations[conversationIndex] = conversation
         set({ conversations: updatedConversations })
@@ -465,6 +470,15 @@ export const createChatStore = () => {
         const updatedConversations = [...conversations]
         const conversation = { ...updatedConversations[conversationIndex] }
 
+        if (
+          message.messageType === "incoming" &&
+          conversation.messages[0]?.id !== message.id
+        ) {
+          conversation.unreadCount =
+            message.conversationId === get().activeConversationId
+              ? 0
+              : Math.min(10, (conversation.unreadCount ?? 0) + 1)
+        }
         // Update the latest message
         conversation.messages = [message]
         conversation.lastActivityAt = message.createdAt
@@ -484,6 +498,12 @@ export const createChatStore = () => {
         const { filters } = get()
         const contactInboxes = newConversation.data.contactInboxes
         if (
+          (filters.kind === "message" && !!newConversation.data.sourceId) ||
+          (filters.kind === "comment" && !newConversation.data.sourceId) ||
+          (filters.hasPhone === "with_phone" &&
+            !newConversation.data.contact?.phoneNumber) ||
+          (filters.hasPhone === "without_phone" &&
+            !!newConversation.data.contact?.phoneNumber) ||
           (filters.inboxId &&
             filters.inboxId !== "all" &&
             !contactInboxes.some((ci) => ci.inboxId === filters.inboxId)) ||
@@ -575,7 +595,9 @@ export const createChatStore = () => {
       ) {
         updateConversation(message.conversationId, {
           agentLastReadAt: new Date(),
-          adminRepliedAt: new Date(),
+          ...(message.messageType === "outgoing"
+            ? { adminRepliedAt: new Date() }
+            : {}),
         })
       }
 
@@ -654,22 +676,17 @@ export const createChatStore = () => {
       }
     },
 
-    updateContact: (contactId: string, data: Partial<ContactResource>) => {
-      const { conversations } = get()
-      const conversationIndex = conversations.findIndex(
-        (c) => c.contactId === contactId,
-      )
-      if (conversationIndex > -1) {
-        const updatedConversations = [...conversations]
-        if (updatedConversations[conversationIndex].contact) {
-          updatedConversations[conversationIndex].contact = {
-            ...updatedConversations[conversationIndex].contact,
-            ...data,
-          }
-        }
-
-        set({ conversations: updatedConversations })
-      }
+    updateContact: (
+      contactId: string,
+      data: Partial<NonNullable<ListConversationItemResource["contact"]>>,
+    ) => {
+      set((state) => ({
+        conversations: state.conversations.map((conversation) =>
+          conversation.contactId === contactId && conversation.contact
+            ? { ...conversation, contact: { ...conversation.contact, ...data } }
+            : conversation,
+        ),
+      }))
     },
   }))
 }

@@ -41,7 +41,10 @@ export function ConversationFilter() {
       (filters.channel && filters.channel !== "omnichannel") ||
       (filters.assignedId &&
         filters.assignedId !== assignerFilterTypes.enum.all) ||
-      filters.status,
+      filters.status ||
+      filters.tags?.length ||
+      (filters.kind && filters.kind !== "all") ||
+      (filters.hasPhone && filters.hasPhone !== "all"),
   )
   const contactAssigneeOptions = useContactAssigneeOptions({
     includeAll: true,
@@ -93,6 +96,26 @@ export function ConversationFilter() {
           />
 
           <ConversationInboxFilter showLabel />
+          <SelectField
+            label={t("inboxUpgrade.kind")}
+            name="kind"
+            options={["all", "message", "comment"].map((value) => ({
+              value,
+              label: t(
+                `inboxUpgrade.${value as "all" | "message" | "comment"}`,
+              ),
+            }))}
+          />
+          <SelectField
+            label={t("inboxUpgrade.phone")}
+            name="hasPhone"
+            options={["all", "with_phone", "without_phone"].map((value) => ({
+              value,
+              label: t(
+                `inboxUpgrade.${value as "all" | "with_phone" | "without_phone"}`,
+              ),
+            }))}
+          />
 
           <ComboboxField
             label={t("fields.assignedId.label")}

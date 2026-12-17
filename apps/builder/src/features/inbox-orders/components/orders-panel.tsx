@@ -28,7 +28,17 @@ import {
   TabsTrigger,
 } from "@chatbotx.io/ui/components/ui/tabs"
 import { Textarea } from "@chatbotx.io/ui/components/ui/textarea"
-import { MinusIcon, PlusIcon, SearchIcon, TrashIcon, XIcon } from "lucide-react"
+import {
+  BanIcon,
+  CopyIcon,
+  MinusIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  SearchIcon,
+  SendIcon,
+  TrashIcon,
+  XIcon,
+} from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -85,9 +95,24 @@ export function InboxOrdersPanel({
       >["orders"]
     | null
   >(null)
+  const uniqueRemoteOrders =
+    remoteOrders?.filter(
+      (remote, index, all) =>
+        !orders.some(
+          (order) =>
+            order.externalOrderId === remote.id ||
+            (!!remote.code && order.externalOrderCode === remote.code),
+        ) && all.findIndex((item) => item.id === remote.id) === index,
+    ) ?? []
+  const orderCount = orders.length + uniqueRemoteOrders.length
   const [tab, setTab] = useState("information")
   const open = tab === "create"
   const messages = useChatStore((state) => state.messages)
+  const channel = useChatStore(
+    (state) =>
+      state.conversations.find((item) => item.id === conversationId)
+        ?.contactInboxes[0]?.channel,
+  )
   const hints = extractChatOrderHints(
     messages.filter((message) => message.conversationId === conversationId),
   )
@@ -344,7 +369,7 @@ export function InboxOrdersPanel({
           note,
         },
       })
-      setTab("history")
+      setTab("information")
       setCart([])
       setShippingFee(0)
       setDiscount(0)
@@ -377,6 +402,11 @@ export function InboxOrdersPanel({
           value="information"
         >
           {t("informationTab")}
+          {orderCount > 0 && (
+            <Badge className="ml-1" variant="secondary">
+              {orderCount}
+            </Badge>
+          )}
         </TabsTrigger>
         <TabsTrigger
           className="min-w-0 flex-1 truncate px-1.5 py-1.5 text-xs"
@@ -384,37 +414,54 @@ export function InboxOrdersPanel({
         >
           {t("createTab")}
         </TabsTrigger>
-        <TabsTrigger
-          className="min-w-0 flex-1 truncate px-1.5 py-1.5 text-xs"
-          value="history"
-        >
-          {t("historyTab", { count: orders.length })}
-        </TabsTrigger>
       </TabsList>
-      <TabsContent value="information">
-        <Button className="mb-3 w-full" onClick={() => setTab("create")}>
-          {t("create")}
-        </Button>
+      <TabsContent className="space-y-3" value="information">
         {information}
-      </TabsContent>
-      <TabsContent className="space-y-3" value="history">
-        {orders.length === 0 && (
+        <h3 className="border-t pt-3 font-semibold text-sm">
+          {t("historyTab", { count: orderCount })}
+        </h3>
+        {orderCount === 0 && (
           <p className="text-muted-foreground text-sm">{t("empty")}</p>
         )}
         {orders.map((order) => (
           <article
-            className="space-y-1 rounded border p-2 text-sm"
+            className="space-y-2 overflow-hidden rounded-lg border bg-background p-2 text-sm"
+            id={`inbox-order-${order.id}`}
             key={order.id}
           >
-            <div className="flex justify-between gap-2">
+            <div className="-mx-2 -mt-2 mb-2 flex items-center justify-between gap-2 bg-[#0B74E5] p-2 text-white">
               <strong className="break-all font-mono">
-                {order.externalOrderCode ?? order.id}
+                #{order.externalOrderCode ?? order.id}
               </strong>
+              <span className="text-xs">{order.channelType ?? channel}</span>
+              <Button
+                aria-label={t("copyLink")}
+                className="size-6 text-white hover:bg-white/20"
+                onClick={async () => {
+                  try {
+                    const url = new URL(window.location.href)
+                    if (order.conversationId ?? conversationId) {
+                      url.searchParams.set(
+                        "conversationId",
+                        order.conversationId ?? conversationId ?? "",
+                      )
+                    }
+                    url.hash = `inbox-order-${order.id}`
+                    await navigator.clipboard.writeText(url.toString())
+                  } catch {
+                    toast.error(t("error"))
+                  }
+                }}
+                size="icon"
+                variant="ghost"
+              >
+                <CopyIcon className="size-3" />
+              </Button>
               <Badge className={statusColors[order.status]}>
                 {t(order.status)}
               </Badge>
             </div>
-            <p>
+            <p className="inline-flex rounded-full bg-emerald-100 px-2 py-1 font-semibold text-emerald-900">
               {t("total")}: {money(order.total)} · {t("cod")}:{" "}
               {money(order.codAmount)}
             </p>
@@ -423,7 +470,25 @@ export function InboxOrdersPanel({
                 .map((i) => `${i.productName} x ${i.quantity}`)
                 .join(", ")}
             </p>
-            <time>{new Date(order.createdAt).toLocaleString()}</time>
+            <div className="space-y-1 text-xs">
+              <p>
+                {t("name")}: {order.customerName}
+              </p>
+              <p>
+                {t("phone")}: {order.customerPhone}
+              </p>
+              <p>
+                {t("address")}: {order.customerAddress}
+              </p>
+              {order.note && (
+                <p>
+                  {t("note")}: {order.note}
+                </p>
+              )}
+            </div>
+            <time className="block text-muted-foreground text-xs">
+              {new Date(order.createdAt).toLocaleString()}
+            </time>
             {order.syncError && (
               <p className="text-destructive">{t("syncFailed")}</p>
             )}
@@ -435,6 +500,7 @@ export function InboxOrdersPanel({
                 type="button"
                 variant="outline"
               >
+                <RotateCcwIcon className="size-3" />
                 {t("reorder")}
               </Button>
               {order.status === "synced" && conversationId && (
@@ -445,6 +511,7 @@ export function InboxOrdersPanel({
                   type="button"
                   variant="outline"
                 >
+                  <SendIcon className="size-3" />
                   {t("confirm")}
                 </Button>
               )}
@@ -478,6 +545,7 @@ export function InboxOrdersPanel({
                   type="button"
                   variant="outline"
                 >
+                  <BanIcon className="size-3" />
                   {t("cancel")}
                 </Button>
               )}
@@ -485,8 +553,8 @@ export function InboxOrdersPanel({
           </article>
         ))}
         {phone && (
-          <details>
-            <summary>{t("remoteOrders")}</summary>
+          <section>
+            <h4 className="text-sm">{t("remoteOrders")}</h4>
             <Button
               disabled={busy}
               onClick={() =>
@@ -507,33 +575,28 @@ export function InboxOrdersPanel({
             >
               {t("refresh")}
             </Button>
-            {remoteOrders
-              ?.filter(
-                (remote) =>
-                  !orders.some((order) => order.externalOrderId === remote.id),
-              )
-              .map((o) => (
-                <article
-                  className="my-2 space-y-1 rounded border p-2 text-sm"
-                  key={o.id}
-                >
-                  <div className="flex justify-between gap-2">
-                    <strong className="break-all font-mono">{o.code}</strong>
-                    <Badge variant="outline">{o.status}</Badge>
-                  </div>
-                  <p>
-                    {o.items
-                      .map((item) => `${item.productName} × ${item.quantity}`)
-                      .join(", ")}
-                  </p>
-                  <p>
-                    {t("total")}: {money(o.total)} · {t("cod")}:{" "}
-                    {money(o.moneyToCollect)}
-                  </p>
-                  <time>{new Date(o.createdAt).toLocaleString()}</time>
-                </article>
-              ))}
-          </details>
+            {uniqueRemoteOrders.map((o) => (
+              <article
+                className="my-2 space-y-2 overflow-hidden rounded-lg border bg-background p-2 text-sm"
+                key={o.id}
+              >
+                <div className="-mx-2 -mt-2 mb-2 flex items-center justify-between gap-2 bg-[#0B74E5] p-2 text-white">
+                  <strong className="break-all font-mono">{o.code}</strong>
+                  <Badge variant="outline">{o.status}</Badge>
+                </div>
+                <p>
+                  {o.items
+                    .map((item) => `${item.productName} × ${item.quantity}`)
+                    .join(", ")}
+                </p>
+                <p>
+                  {t("total")}: {money(o.total)} · {t("cod")}:{" "}
+                  {money(o.moneyToCollect)}
+                </p>
+                <time>{new Date(o.createdAt).toLocaleString()}</time>
+              </article>
+            ))}
+          </section>
         )}
         <AlertDialog
           onOpenChange={(v) => {

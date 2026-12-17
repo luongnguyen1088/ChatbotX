@@ -22,16 +22,19 @@ import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useState } from "react"
 import { toast } from "sonner"
 import { createTagAction } from "./actions/create-tag-action"
+import { TagColorField } from "./components/tag-color-field"
 import { createTagRequest } from "./schema/action"
 
 type CreateTagDialogProps = {
   workspaceId: string
+  onCreated?: () => void
   folderId: string | null
 }
 
 export const CreateTagDialog = ({
   workspaceId,
   folderId,
+  onCreated,
 }: CreateTagDialogProps) => {
   const t = useTranslations()
   const router = useRouter()
@@ -47,6 +50,7 @@ export const CreateTagDialog = ({
             toast.success(
               t("messages.createdSuccess", { feature: t("fields.tag.label") }),
             )
+            onCreated?.()
             setOpen(false)
             resetFormAndAction()
             router.refresh()
@@ -105,6 +109,7 @@ export const CreateTagDialog = ({
           <form className="space-y-6" onSubmit={handleSubmitWithAction}>
             <InputField label={t("fields.name.label")} name="name" required />
 
+            <TagColorField />
             <DialogFooter>
               <DialogClose asChild>
                 <Button size="sm" type="button" variant="ghost">

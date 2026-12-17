@@ -2,10 +2,8 @@
 
 import { conversationService } from "@chatbotx.io/business"
 import { notFoundException } from "@chatbotx.io/business/errors"
-import { sql } from "@chatbotx.io/database/client"
-import { applyContactFilter } from "@chatbotx.io/database/queries"
 import { createMessageRepository } from "@chatbotx.io/database/repositories"
-import { parseBigIntId, zodBigintAsString } from "@chatbotx.io/utils"
+import { zodBigintAsString } from "@chatbotx.io/utils"
 import { endOfHour } from "date-fns"
 import { groupBy } from "remeda"
 import z from "zod"
@@ -17,7 +15,9 @@ import type {
   FindConversationResponse,
   ListConversationsResponse,
 } from "../schema/resource"
+import { buildConversationWhere } from "./build-conversation-where"
 import { resolveLastMessageSinceTime } from "./last-message-window"
+import { getUnreadCount } from "./unread-count"
 
 const DEFAULT_PER_PAGE = 20
 
@@ -49,7 +49,7 @@ export const listConversations = async (
     ],
     limit: limit + 1,
     with: {
-      contact: true,
+      contact: { with: { tags: { where: { deletedAt: { isNull: true } } } } },
       contactInboxes: true,
       assignedUser: true,
       assignedInboxTeam: true,
@@ -73,7 +73,7 @@ export const listConversations = async (
       // messages but never set it, so bailing hid the last-message preview.
       // resolveLastMessageSinceTime falls back to a full-history scan instead.
       return messageRepository.findLastByConversation(c.id, {
-        limit: 1,
+        limit: 10,
         sinceTime: resolveLastMessageSinceTime(contactInbox?.lastMessageAt),
         workspaceId,
       })
@@ -111,6 +111,10 @@ export const listConversations = async (
         assignedUser: c.assignedUser ?? null,
         assignedInboxTeam: c.assignedInboxTeam ?? null,
         messages: lastMessage ? [lastMessage] : [],
+        unreadCount: getUnreadCount(
+          c,
+          lastMessagesResults[page.indexOf(c)] ?? [],
+        ),
       }
     }),
     nextCursor,
@@ -119,149 +123,6 @@ export const listConversations = async (
 }
 
 // ── Where builder ─────────────────────────────────────────────────────────────
-
-function buildConversationWhere(
-  workspaceId: string,
-  input: Omit<ListConversationsRequest, "workspaceId">,
-  cursor: ConversationCursor | null,
-): Record<string, unknown> {
-  const tags = input.tags ?? []
-  const isArchiveView = tags.includes("archived")
-
-  const where: Record<string, unknown> = {
-    workspaceId,
-  }
-
-  if (!isArchiveView) {
-    where.archivedAt = { isNull: true }
-  }
-
-  if (!tags.includes("blocked")) {
-    where.contact = { blockedAt: { isNull: true } }
-  }
-
-  // ── Cursor condition ──────────────────────────────────────────────────────
-  if (cursor) {
-    where.OR = cursor.lastActivityAt
-      ? [
-          { lastActivityAt: { lt: cursor.lastActivityAt } },
-          { lastActivityAt: { isNull: true } },
-          {
-            lastActivityAt: cursor.lastActivityAt,
-            id: { lt: cursor.id },
-          },
-        ]
-      : [
-          {
-            lastActivityAt: { isNull: true },
-            id: { lt: cursor.id },
-          },
-        ]
-  }
-
-  // ── botCategory ──────────────────────────────────────────────────────────
-  if (input.botCategory) {
-    if (input.botCategory === "bot") {
-      where.botEnabled = true
-    } else if (input.botCategory === "human") {
-      where.botEnabled = false
-    }
-  }
-
-  // ── botEnabled (explicit boolean override) ───────────────────────────────
-  if (input.botEnabled !== null && input.botEnabled !== undefined) {
-    where.botEnabled = input.botEnabled
-  }
-
-  // ── assignedId ───────────────────────────────────────────────────────────
-  if (input.assignedId !== null && input.assignedId !== undefined) {
-    if (input.assignedId === "unassigned") {
-      where.assignedUserId = { isNull: true }
-      where.assignedInboxTeamId = { isNull: true }
-    } else if (input.assignedId.startsWith("u_")) {
-      const userId = parseBigIntId(input.assignedId.slice(2))
-      if (userId) {
-        where.assignedUserId = userId
-      }
-    } else if (input.assignedId.startsWith("t_")) {
-      const inboxTeamId = parseBigIntId(input.assignedId.slice(2))
-      if (inboxTeamId) {
-        where.assignedInboxTeamId = inboxTeamId
-      }
-    }
-  }
-
-  // ── channel (via contactInboxes relation) ────────────────────────────────
-  const contactInboxWhere: Record<string, unknown> = {}
-  if (input.channel && input.channel !== "omnichannel") {
-    contactInboxWhere.channel = input.channel
-  }
-  if (input.inboxId) {
-    contactInboxWhere.inboxId = input.inboxId
-  }
-  if (Object.keys(contactInboxWhere).length > 0) {
-    where.contactInboxes = contactInboxWhere
-  }
-
-  // ── keyword (contact firstName / lastName ILIKE) ─────────────────────────
-  if (input.keyword) {
-    const keyword = input.keyword.toLowerCase()
-    where.contact = {
-      ...(typeof where.contact === "object" && where.contact !== null
-        ? where.contact
-        : {}),
-      OR: [
-        { firstName: { ilike: `%${keyword}%` } },
-        { lastName: { ilike: `%${keyword}%` } },
-      ],
-    }
-  }
-
-  // ── tags ──────────────────────────────────────────────────────────────────
-  if (tags.includes("noAdminReply")) {
-    where.contactRepliedAt = { gt: sql`"adminRepliedAt"` }
-  }
-  if (tags.includes("unread")) {
-    where.lastActivityAt = {
-      ...(typeof where.lastActivityAt === "object" &&
-      where.lastActivityAt !== null
-        ? where.lastActivityAt
-        : {}),
-      gt: sql`"agentLastReadAt"`,
-    }
-  }
-  if (tags.includes("followUp")) {
-    where.followed = true
-  }
-  if (tags.includes("archived")) {
-    where.archivedAt = { isNotNull: true }
-  }
-  if (tags.includes("blocked")) {
-    where.contact = {
-      ...(typeof where.contact === "object" && where.contact !== null
-        ? where.contact
-        : {}),
-      blockedAt: { isNotNull: true },
-    }
-  }
-
-  // ── contactFilter (complex filter builder) ───────────────────────────────
-  if (input.contactFilter) {
-    const contactFilterWhere = applyContactFilter(input.contactFilter)
-    if (Object.keys(contactFilterWhere).length > 0) {
-      where.contact = {
-        ...(typeof where.contact === "object" && where.contact !== null
-          ? where.contact
-          : {}),
-        ...contactFilterWhere,
-      }
-    }
-  }
-
-  return where
-}
-
-// ── Find single conversation ──────────────────────────────────────────────────
 
 export const findConversation = async (
   input: FindConversationRequest,
@@ -281,7 +142,7 @@ export const findConversation = async (
     conversation.id,
     {
       messageTypes: ["incoming", "outgoing"],
-      limit: 1,
+      limit: 10,
       // Falls back to a full-history scan when lastMessageAt is unset (historical
       // imports), so opening an imported conversation still shows its messages.
       sinceTime: resolveLastMessageSinceTime(
@@ -296,6 +157,7 @@ export const findConversation = async (
     data: {
       ...conversation,
       messages: lastMessages.length > 0 ? [lastMessages[0]] : [],
+      unreadCount: getUnreadCount(conversation, lastMessages),
     },
   }
 }

@@ -25,6 +25,7 @@ import { useInboxOptionsByChannel } from "../inboxes/provider/inbox-hook"
 import { ConversationFilter } from "./conversation-filter"
 import { ConversationInboxFilter } from "./conversation-inbox-filter"
 import ConversationItem from "./conversation-item"
+import { ConversationQuickRail } from "./conversation-quick-rail"
 
 export default function ConversationList({
   workspaceId,
@@ -71,6 +72,8 @@ export default function ConversationList({
 
   const form = useForm<ConversationFilters>({
     defaultValues: {
+      kind: "all",
+      hasPhone: "all",
       keyword: "",
       inboxId: "all",
       botCategory: conversationBotCategories.enum.all,
@@ -85,6 +88,14 @@ export default function ConversationList({
   })
 
   const inboxOptions = useInboxOptionsByChannel()
+  useEffect(() => {
+    if (
+      Object.keys(filters).length &&
+      JSON.stringify(form.getValues()) !== JSON.stringify(filters)
+    ) {
+      form.reset(filters)
+    }
+  }, [filters, form])
 
   useEffect(() => {
     const subscription = form.watch((values) => {
@@ -97,6 +108,7 @@ export default function ConversationList({
   return (
     <Form {...form}>
       <form className="flex h-full min-w-0 flex-col">
+        <ConversationQuickRail compact />
         <div className="mb-2 flex min-w-0 flex-wrap items-center gap-1">
           <div className="min-w-0 flex-1 basis-20">
             <SelectField

@@ -66,16 +66,16 @@ type ConversationWithConfig = Partial<
 
 type ConversationWithRelations<W extends ConversationWithConfig> =
   ConversationModel & {
-    [K in Extract<
-      keyof W,
-      keyof ConversationRelationMap
-    >]: ConversationRelationMap[K]
+    [K in Extract<keyof W, keyof ConversationRelationMap>]: K extends "contact"
+      ? W[K] extends { with: { tags: unknown } }
+        ? (ContactModel & { tags: TagModel[] }) | null
+        : ConversationRelationMap[K]
+      : ConversationRelationMap[K]
   }
 
 export type ConversationWithFullRelations = ConversationModel & {
   contact: ContactWithFullRelations | null
   contactInboxes: ContactInboxModel[]
-  messages: MessageModel[]
   assignedUser: UserModel | null
   assignedInboxTeam: InboxTeamModel | null
 }
@@ -251,11 +251,10 @@ class ConversationService extends BaseService {
             },
             contactNotes: true,
             contactCustomFields: true,
-            tags: true,
+            tags: { where: { deletedAt: { isNull: true } } },
           },
         },
         contactInboxes: true,
-        messages: true,
         assignedUser: true,
         assignedInboxTeam: true,
       },

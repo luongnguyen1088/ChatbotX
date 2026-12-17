@@ -20,6 +20,7 @@ import { toast } from "sonner"
 import { ContactInboxPanel } from "../contacts/contact-inbox-panel"
 import { disableBotAction } from "../conversations/actions/disable-bot.action"
 import ConversationList from "../conversations/conversation-list"
+import { ConversationQuickRail } from "../conversations/conversation-quick-rail"
 import type { ConversationResource } from "../conversations/schema/resource"
 import {
   BOT_DISABLE_DURATION_MS,
@@ -28,6 +29,8 @@ import {
 import { MessageInput } from "../messages/components/message-input"
 import MessageHead from "../messages/message-head"
 import { MessageList } from "../messages/message-list"
+import { QuickTagBar } from "../tags/components/quick-tag-bar"
+import { TagStoreProvider } from "../tags/provider/tag-store-context"
 import { ChatRealtime } from "./chat-realtime"
 import { useChatStore } from "./store/chat-store-provider"
 
@@ -86,104 +89,110 @@ export const ChatLayout = (props: ChatLayoutProps) => {
   }, [activeConversationId, conversations])
 
   return (
-    <ResizablePanelGroup className="h-full items-stretch">
-      {/* CONVERSATION LIST */}
-      <ResizablePanel
-        className="p-3"
-        defaultSize={`${layout[0] ?? 25}%`}
-        maxSize={"30%"}
-        minSize={"20%"}
-      >
-        <ConversationList workspaceId={workspaceId} />
-      </ResizablePanel>
+    <div className="flex h-full min-w-0">
+      <ConversationQuickRail />
+      <ResizablePanelGroup className="h-full min-w-0 flex-1 items-stretch">
+        {/* CONVERSATION LIST */}
+        <ResizablePanel
+          className="p-3"
+          defaultSize={`${layout[0] ?? 25}%`}
+          maxSize={"30%"}
+          minSize={"20%"}
+        >
+          <ConversationList workspaceId={workspaceId} />
+        </ResizablePanel>
 
-      <ResizableHandle withHandle />
+        <ResizableHandle withHandle />
 
-      {/* MESSAGE LIST */}
-      <ResizablePanel className="pt-3" defaultSize={`${layout[1] ?? 43}%`}>
-        {isFirstLoadConversation && isLoadingConversation && (
-          <Loader2Icon className="mx-auto my-4 animate-spin" />
-        )}
-        {activeConversation && (
-          <div className="flex h-full w-full flex-col">
-            <MessageHead />
-            {isConversationActive(activeConversation) && (
-              <Button
-                className="rounded-none"
-                disabled={isDisablingBot}
-                onClick={() => {
-                  disableBot({ ids: [activeConversation.id] })
-                }}
-                variant="secondary"
-              >
-                <BotIcon />
-                {t("messages.botIsActive")}
-              </Button>
-            )}
-            <MessageList />
-            <MessageInput />
-          </div>
-        )}
-        {!(activeConversation || isFirstLoadConversation) && (
-          <div
-            aria-live="polite"
-            className="flex h-full w-full flex-col items-center justify-center px-6 text-center"
-          >
-            <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted">
-              <MessagesSquareIcon
-                aria-hidden="true"
-                className="size-7 text-muted-foreground"
-              />
+        {/* MESSAGE LIST */}
+        <ResizablePanel className="pt-3" defaultSize={`${layout[1] ?? 43}%`}>
+          {isFirstLoadConversation && isLoadingConversation && (
+            <Loader2Icon className="mx-auto my-4 animate-spin" />
+          )}
+          {activeConversation && (
+            <div className="flex h-full w-full flex-col">
+              <MessageHead />
+              {isConversationActive(activeConversation) && (
+                <Button
+                  className="rounded-none"
+                  disabled={isDisablingBot}
+                  onClick={() => {
+                    disableBot({ ids: [activeConversation.id] })
+                  }}
+                  variant="secondary"
+                >
+                  <BotIcon />
+                  {t("messages.botIsActive")}
+                </Button>
+              )}
+              <MessageList />
+              <TagStoreProvider workspaceId={workspaceId}>
+                <QuickTagBar workspaceId={workspaceId} />
+              </TagStoreProvider>
+              <MessageInput />
             </div>
-            <h3 className="font-semibold text-base">
-              {t("messages.selectConversationTitle")}
-            </h3>
-            <p className="mt-1 max-w-sm text-muted-foreground text-sm">
-              {t("messages.selectConversationDescription")}
-            </p>
-          </div>
-        )}
-        <ChatRealtime />
-      </ResizablePanel>
-
-      <ResizableHandle withHandle />
-
-      {/* CONTACT DETAIL */}
-      <ResizablePanel
-        className="overflow-y-auto! h-screen px-4 py-3"
-        defaultSize={`${layout[2] ?? 32}%`}
-        maxSize={"45%"}
-        minSize={"20%"}
-      >
-        {isFirstLoadConversation && isLoadingConversation && (
-          <Loader2Icon className="mx-auto my-4 animate-spin" />
-        )}
-        {activeConversation && (
-          <ContactInboxPanel
-            activeConversationId={activeConversation.id}
-            workspaceId={workspaceId}
-          />
-        )}
-        {!(activeConversation || isFirstLoadConversation) && (
-          <div
-            aria-live="polite"
-            className="flex h-full w-full flex-col items-center justify-center px-6 text-center"
-          >
-            <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted">
-              <UserRoundIcon
-                aria-hidden="true"
-                className="size-7 text-muted-foreground"
-              />
+          )}
+          {!(activeConversation || isFirstLoadConversation) && (
+            <div
+              aria-live="polite"
+              className="flex h-full w-full flex-col items-center justify-center px-6 text-center"
+            >
+              <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted">
+                <MessagesSquareIcon
+                  aria-hidden="true"
+                  className="size-7 text-muted-foreground"
+                />
+              </div>
+              <h3 className="font-semibold text-base">
+                {t("messages.selectConversationTitle")}
+              </h3>
+              <p className="mt-1 max-w-sm text-muted-foreground text-sm">
+                {t("messages.selectConversationDescription")}
+              </p>
             </div>
-            <h3 className="font-semibold text-base">
-              {t("messages.selectConversationContactTitle")}
-            </h3>
-            <p className="mt-1 max-w-sm text-muted-foreground text-sm">
-              {t("messages.selectConversationContactDescription")}
-            </p>
-          </div>
-        )}
-      </ResizablePanel>
-    </ResizablePanelGroup>
+          )}
+          <ChatRealtime />
+        </ResizablePanel>
+
+        <ResizableHandle withHandle />
+
+        {/* CONTACT DETAIL */}
+        <ResizablePanel
+          className="overflow-y-auto! h-screen px-4 py-3"
+          defaultSize={`${layout[2] ?? 32}%`}
+          maxSize={"45%"}
+          minSize={"20%"}
+        >
+          {isFirstLoadConversation && isLoadingConversation && (
+            <Loader2Icon className="mx-auto my-4 animate-spin" />
+          )}
+          {activeConversation && (
+            <ContactInboxPanel
+              activeConversationId={activeConversation.id}
+              workspaceId={workspaceId}
+            />
+          )}
+          {!(activeConversation || isFirstLoadConversation) && (
+            <div
+              aria-live="polite"
+              className="flex h-full w-full flex-col items-center justify-center px-6 text-center"
+            >
+              <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted">
+                <UserRoundIcon
+                  aria-hidden="true"
+                  className="size-7 text-muted-foreground"
+                />
+              </div>
+              <h3 className="font-semibold text-base">
+                {t("messages.selectConversationContactTitle")}
+              </h3>
+              <p className="mt-1 max-w-sm text-muted-foreground text-sm">
+                {t("messages.selectConversationContactDescription")}
+              </p>
+            </div>
+          )}
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    </div>
   )
 }

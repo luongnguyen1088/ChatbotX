@@ -11,5 +11,6 @@ export type TagResource = z.infer<typeof tagResource>
 export const publicTagResource = tagResource.pick({
   id: true,
   name: true,
+  color: true,
 })
 export type PublicTagResource = z.infer<typeof publicTagResource>

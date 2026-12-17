@@ -19,6 +19,7 @@ export const tagModel = pgTable(
   {
     ...sharedColumns,
     name: text().notNull(),
+    color: text(),
     deletedAt: timestamp(timestampConfig),
     folderId: bigintAsString().references(() => folderModel.id, {
       onDelete: "set null",

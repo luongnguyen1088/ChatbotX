@@ -42,6 +42,7 @@ import {
   isConversationActive,
 } from "@/features/conversations/utils/bot-state"
 import { InboxIcon } from "@/features/inboxes/components/inbox-icon"
+import { useInboxOptionsByChannel } from "@/features/inboxes/provider/inbox-hook"
 import { QuickRepliesPopover } from "@/features/saved-replies/quick-replies-popover"
 import { authClient } from "@/lib/auth/auth-client"
 import { useChatStore } from "../../chat/store/chat-store-provider"
@@ -67,6 +68,7 @@ const MESSENGER_HUMAN_AGENT_WINDOW_SECONDS = 7 * 24 * 60 * 60
 export const MessageInput = () => {
   const t = useTranslations()
   const session = authClient.useSession()
+  const inboxOptions = useInboxOptionsByChannel()
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileUploadRef = useRef<HTMLInputElement>(null)
@@ -489,13 +491,31 @@ export const MessageInput = () => {
             </div>
           )}
           <div className="flex w-full items-center pl-2.5">
-            <div className="flex-1">
+            <div className="flex min-w-0 flex-1 items-center gap-1 text-muted-foreground text-xs">
               <InboxIcon
                 channel={
                   (conversation?.contactInboxes[0]?.channel ??
                     "webchat") as ChannelType
                 }
+                showLabel={false}
               />
+              <span className="truncate">
+                {t("inboxUpgrade.replyFrom", {
+                  pageName:
+                    inboxOptions.find(
+                      (option) =>
+                        option.value ===
+                        conversation?.contactInboxes[0]?.inboxId,
+                    )?.label ??
+                    channel ??
+                    "",
+                })}
+              </span>
+              {conversation?.sourceId && (
+                <span className="rounded bg-amber-100 px-1 text-amber-900">
+                  {t("inboxUpgrade.comment")}
+                </span>
+              )}
             </div>
 
             <div className="message-toolbar flex items-center gap-2">

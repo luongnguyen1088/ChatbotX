@@ -28,6 +28,8 @@ import {
 import type { useTranslations } from "next-intl"
 import type { Dispatch, SetStateAction } from "react"
 
+import { getTagColor } from "./utils/tag-colors"
+
 type TagWithContacts = TagModel & {
   contactsCount?: number
 }
@@ -80,7 +82,10 @@ export function getTagColumns({
       cell: ({ row }) => (
         <Tooltip>
           <TooltipTrigger asChild>
-            <div className="inline-block max-w-[300px] truncate">
+            <div
+              className="inline-block max-w-[300px] truncate rounded px-2 py-0.5"
+              style={getTagColor(row.original.name, row.original.color)}
+            >
               {row.original.name}
             </div>
           </TooltipTrigger>

@@ -3103,7 +3103,8 @@
     "freeship": "Freeship",
     "paidInFull": "Đã trả đủ",
     "createWithCod": "Tạo đơn hàng • {cod}",
-    "reorderMissing": "Một số sản phẩm không còn bán đã được bỏ qua. Số lượng giới hạn theo tồn kho."
+    "reorderMissing": "Một số sản phẩm không còn bán đã được bỏ qua. Số lượng giới hạn theo tồn kho.",
+    "copyLink": "Sao chép liên kết đơn"
   },
   "legalPages": {
     "brand": "Claro Chat",
@@ -3146,5 +3147,29 @@
       "statusTitle": "Mã tham chiếu yêu cầu xóa",
       "status": "Mã tham chiếu: {code}. Mã trong liên kết không phải bằng chứng đã xóa xong. Yêu cầu callback được ghi nhận để hỗ trợ xử lý. Liên hệ support@claro.vn kèm mã để xác nhận tiếp nhận và biết trạng thái hiện tại."
     }
+  },
+  "inboxUpgrade": {
+    "quickFilters": "Lọc nhanh",
+    "all": "Tất cả hội thoại",
+    "unread": "Chưa đọc",
+    "message": "Tin nhắn",
+    "comment": "Bình luận",
+    "noAdminReply": "Chưa trả lời",
+    "with_phone": "Có số điện thoại",
+    "without_phone": "Không có số điện thoại",
+    "followUp": "Theo dõi",
+    "kind": "Loại hội thoại",
+    "phone": "Số điện thoại",
+    "quickTags": "Gắn nhãn nhanh",
+    "tagError": "Không thể cập nhật nhãn. Vui lòng thử lại.",
+    "tagColor": "Màu nhãn",
+    "chooseColor": "Chọn {color}",
+    "automaticColor": "Tự động",
+    "invalidColor": "Nhập mã màu hex gồm sáu ký tự.",
+    "unreadCount": "{count} tin nhắn chưa đọc",
+    "outgoing": "Tin trả lời của bạn",
+    "replyFrom": "Trả lời từ {pageName}",
+    "details": "Chi tiết",
+    "quickNote": "Nhập ghi chú (Enter để gửi)..."
   }
 }

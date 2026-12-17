@@ -66,8 +66,9 @@ export const MessageItem = (props: MessageItemProps) => {
   const [isEditing, setIsEditing] = useState(false)
 
   const variants: Record<"left" | "right" | "full", string> = {
-    left: "px-4 py-3 rounded-xl bg-secondary",
-    right: "px-4 py-3 rounded-xl bg-primary text-primary-foreground",
+    left: "px-4 py-3 rounded-xl bg-white text-zinc-900 border border-black/5 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100",
+    right:
+      "px-4 py-3 rounded-xl bg-[#E2FFC8] text-zinc-900 border border-emerald-500/15 shadow-2xs dark:bg-emerald-900/70 dark:text-emerald-50",
     full: "text-center w-full text-muted-foreground",
   }
 
@@ -168,6 +169,9 @@ export const MessageItem = (props: MessageItemProps) => {
           </>
         )}
         {RenderContentAttributes(props)}
+        <time className="px-1 text-[10px] text-zinc-600 dark:text-zinc-400">
+          {format(new Date(message.createdAt), "HH:mm")}
+        </time>
       </div>
 
       <div className="flex">

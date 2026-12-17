@@ -16,6 +16,8 @@ export const listConversationsRequest = z.object({
   inboxId: zodBigintAsString().optional(),
   status: z.array(conversationStatuses).optional(),
   keyword: z.string().optional(),
+  kind: z.enum(["all", "message", "comment"]).optional(),
+  hasPhone: z.enum(["all", "with_phone", "without_phone"]).optional(),
   botEnabled: z.boolean().nullish(),
   tags: z
     .array(

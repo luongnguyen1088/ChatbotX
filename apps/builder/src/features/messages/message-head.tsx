@@ -58,6 +58,14 @@ export default function MessageHead() {
           <div className="truncate font-medium text-semibold">
             {activeConversation?.contact?.fullName}
           </div>
+          <span className="text-muted-foreground text-xs">
+            {t(
+              activeConversation.sourceId
+                ? "inboxUpgrade.comment"
+                : "inboxUpgrade.message",
+            )}{" "}
+            ? {activeConversation.contactInboxes[0]?.channel}
+          </span>
           <UpdateConversationAssignee
             conversation={activeConversation}
             onChange={setAssignee}

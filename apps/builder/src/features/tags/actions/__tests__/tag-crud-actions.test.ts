@@ -45,6 +45,11 @@ wireUpdateBuilder()
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
+vi.mock("@/lib/safe-action", async () => {
+  const { createSafeActionClient } = await import("next-safe-action")
+  return { workspaceActionClient: createSafeActionClient() }
+})
+
 vi.mock("next-safe-action", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next-safe-action")>()
   return {

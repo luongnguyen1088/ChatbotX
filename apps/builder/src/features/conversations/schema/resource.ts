@@ -8,6 +8,7 @@ import { inboxTeamResource } from "@/enterprise/features/inbox-teams/schema/reso
 import { contactInboxResource } from "@/features/contact-inboxes/schema/resource"
 import { contactResource } from "@/features/contacts/schemas/resource"
 import { messageResource } from "@/features/messages/schema/resource"
+import { tagResource } from "@/features/tags/schema/resource"
 import { userResource } from "@/features/users/schemas/resource"
 
 export const conversationResource = createSelectSchema(conversationModel, {
@@ -21,7 +22,10 @@ export const listConversationsItemResource = conversationResource.and(
   z.object({
     contactInboxes: z.array(contactInboxResource),
     messages: z.array(messageResource),
-    contact: contactResource.nullable(),
+    contact: contactResource
+      .extend({ tags: z.array(tagResource).optional() })
+      .nullable(),
+    unreadCount: z.number().int().nonnegative().optional(),
     assignedUser: userResource.nullable(),
     assignedInboxTeam: inboxTeamResource.nullable(),
   }),

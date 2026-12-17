@@ -7,6 +7,7 @@ import {
 } from "@chatbotx.io/ui/components/ui/tooltip"
 import { formatDate } from "@chatbotx.io/ui/lib/format"
 import { CircleUserRound, PencilIcon, TrashIcon } from "lucide-react"
+import { useTranslations } from "next-intl"
 import type { ContactNoteResource } from "./schemas/resource"
 
 export function ContactNoteList({
@@ -18,10 +19,14 @@ export function ContactNoteList({
   onEdit: (contactNote: ContactNoteResource) => void
   onDelete: (contactNote: ContactNoteResource) => void
 }) {
+  const t = useTranslations()
   return (
     <div className="flex w-full flex-col">
       {allContactNotes.map((contactNote) => (
-        <div className="flex w-full flex-col" key={contactNote.id}>
+        <div
+          className="my-1 flex w-full flex-col rounded-md border bg-muted/30 px-2"
+          key={contactNote.id}
+        >
           <div className="flex w-full">
             <TooltipProvider>
               <Tooltip>
@@ -41,6 +46,7 @@ export function ContactNoteList({
               </Tooltip>
             </TooltipProvider>
             <Button
+              aria-label={t("actions.edit")}
               onClick={() => onEdit(contactNote)}
               size="icon"
               variant="ghost"
@@ -48,6 +54,7 @@ export function ContactNoteList({
               <PencilIcon />
             </Button>
             <Button
+              aria-label={t("actions.delete")}
               className="text-destructive"
               onClick={() => onDelete(contactNote)}
               size="sm"
@@ -56,7 +63,7 @@ export function ContactNoteList({
               <TrashIcon />
             </Button>
           </div>
-          <div className="mb-4 w-full whitespace-pre-wrap text-gray-500 text-sm">
+          <div className="mb-2 w-full whitespace-pre-wrap text-foreground text-xs">
             {contactNote.text}
           </div>
         </div>

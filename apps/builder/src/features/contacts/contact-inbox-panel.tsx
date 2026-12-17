@@ -43,9 +43,8 @@ export const ContactInboxPanel = ({
     [conversations, activeConversationId],
   )
 
-  const [contactData, setContactData] = useState<GetContactResponse | null>(
-    null,
-  )
+  const [contactDataState, setContactData] =
+    useState<GetContactResponse | null>(null)
 
   useEffect(() => {
     const contactId = storeContact?.id
@@ -79,6 +78,15 @@ export const ContactInboxPanel = ({
     }
   }, [activeConversationId, storeContact?.id, workspaceId])
 
+  const contactData = useMemo(() => {
+    if (!contactDataState || contactDataState.id !== storeContact?.id) {
+      return null
+    }
+    return contactDataState.id === storeContact?.id && storeContact.tags
+      ? { ...contactDataState, tags: storeContact.tags }
+      : contactDataState
+  }, [contactDataState, storeContact?.id, storeContact?.tags])
+
   const accordionModules: AccordionModule[] = useMemo(() => {
     if (!contactData) {
       return []
@@ -93,6 +101,7 @@ export const ContactInboxPanel = ({
               contact={contactData}
               onSuccess={(updatedTags: TagResource[]) => {
                 setContactData({ ...contactData, tags: updatedTags })
+                updateContact(contactData.id, { tags: updatedTags })
               }}
               tags={contactData.tags}
               workspaceId={workspaceId}
@@ -124,7 +133,7 @@ export const ContactInboxPanel = ({
         ),
       },
     ]
-  }, [contactData, workspaceId, t])
+  }, [contactData, workspaceId, t, updateContact])
 
   if (!storeContact) {
     return null
@@ -135,26 +144,36 @@ export const ContactInboxPanel = ({
       <ContactDetail
         activeConversationId={activeConversationId}
         contact={contactData}
+        details={
+          <Accordion className="w-full" collapsible type="single">
+            {accordionModules.map((module, index) => (
+              <AccordionItem
+                className="transition-all hover:data-[state=open]:rounded-none"
+                key={module.keyName}
+                value={module.keyName}
+              >
+                <AccordionTrigger
+                  className={`rounded-none p-2 transition-all ${index === 0 ? "border-t" : ""}`}
+                >
+                  <div className="flex items-center gap-2">
+                    {module.keyName}
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent>{module.content}</AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        }
       />
 
-      <ContactNotesManage contactNotes={contactData?.contactNotes ?? []} />
-
-      <Accordion className="w-full" collapsible type="single">
-        {accordionModules.map((module, index) => (
-          <AccordionItem
-            className="transition-all hover:data-[state=open]:rounded-none"
-            key={module.keyName}
-            value={module.keyName}
-          >
-            <AccordionTrigger
-              className={`rounded-none p-2 transition-all ${index === 0 ? "border-t" : ""}`}
-            >
-              <div className="flex items-center gap-2">{module.keyName}</div>
-            </AccordionTrigger>
-            <AccordionContent>{module.content}</AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
+      <ContactNotesManage
+        contactNotes={contactData?.contactNotes ?? []}
+        onNotesChange={(contactNotes) =>
+          setContactData((previous) =>
+            previous ? { ...previous, contactNotes } : previous,
+          )
+        }
+      />
     </div>
   )
   if (!(contactData && contactData.id === storeContact.id)) {

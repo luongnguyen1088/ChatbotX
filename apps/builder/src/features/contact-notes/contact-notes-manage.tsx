@@ -1,7 +1,5 @@
 import type { ContactNoteModel } from "@chatbotx.io/database/types"
-import { Button } from "@chatbotx.io/ui/components/ui/button"
 import { Label } from "@chatbotx.io/ui/components/ui/label"
-import { PlusIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
 import { z } from "zod"
@@ -73,26 +71,8 @@ export function ContactNotesManage({
         <Label className="flex-1 text-medium">
           {t("fields.notes.label")} ({allContactNotes.length})
         </Label>
-        <Button
-          onClick={() => setMode(contactNoteModes.enum.add)}
-          size="icon"
-          variant="ghost"
-        >
-          <PlusIcon />
-        </Button>
       </div>
 
-      {mode === contactNoteModes.enum.add && (
-        <AddContactForm
-          contactId={contact?.id}
-          onCancel={() => setMode(contactNoteModes.enum.list)}
-          onSuccess={(value: ContactNoteModel) => {
-            updateNotes([value, ...allContactNotes])
-            resetAction()
-          }}
-          workspaceId={workspaceId}
-        />
-      )}
       {contactNote && contact && mode === contactNoteModes.enum.edit && (
         <EditContactForm
           contactId={contact.id}
@@ -142,6 +122,19 @@ export function ContactNotesManage({
             setContactNote(value)
             setMode(contactNoteModes.enum.edit)
           }}
+        />
+      )}
+      {contact && (
+        <AddContactForm
+          contactId={contact?.id}
+          inline
+          key={contact.id}
+          onCancel={() => setMode(contactNoteModes.enum.list)}
+          onSuccess={(value: ContactNoteModel) => {
+            updateNotes([value, ...allContactNotes])
+            resetAction()
+          }}
+          workspaceId={workspaceId}
         />
       )}
     </div>

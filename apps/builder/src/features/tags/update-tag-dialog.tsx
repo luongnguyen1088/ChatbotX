@@ -26,6 +26,7 @@ import { useTranslations } from "next-intl"
 import { useEffect } from "react"
 import { toast } from "sonner"
 import { updateTagAction } from "./actions/update-tag-action"
+import { TagColorField } from "./components/tag-color-field"
 import { updateTagSchema } from "./schema/action"
 
 export function UpdateTagDialog({
@@ -78,6 +79,7 @@ export function UpdateTagDialog({
   useEffect(() => {
     if (tag) {
       setValue("name", tag.name)
+      setValue("color", tag.color ?? null)
     }
   }, [tag, setValue])
 
@@ -110,6 +112,7 @@ export function UpdateTagDialog({
                 )}
               />
 
+              <TagColorField />
               <div className="flex justify-end gap-4">
                 <Button
                   onClick={() => onOpenChange(false)}
