@@ -1,5 +1,4 @@
-import { and, db, eq, isNull } from "@chatbotx.io/database/client"
-import { contactModel } from "@chatbotx.io/database/schema"
+import { contactInboxService, contactService } from "@chatbotx.io/business"
 import type { IntegrationJobUpdateContactAvatar } from "@chatbotx.io/worker-config"
 import { logger } from "../../../lib/logger"
 import {
@@ -13,15 +12,15 @@ import {
  *
  * Dispatched per-contact after Coexist historical sync creates contacts from
  * `/me/conversations` participants (which carry only `id` + `name`, no
- * `profile_pic`). Idempotent: skips when avatar already set so a re-run never
- * overwrites a live-set or previously-mirrored avatar.
+ * `profile_pic`). Idempotent: fills only missing fields so a re-run never
+ * overwrites populated profile fields. Missing names are also backfilled.
  */
 export const updateContactAvatar = async (
   data: IntegrationJobUpdateContactAvatar["data"],
 ): Promise<void> => {
   const { workspaceId, contactInboxId, sourceId } = data
 
-  const contactInbox = await db.query.contactInboxModel.findFirst({
+  const contactInbox = await contactInboxService.findByUncached({
     where: { id: contactInboxId },
   })
   if (!contactInbox) {
@@ -29,9 +28,9 @@ export const updateContactAvatar = async (
     return
   }
 
-  const contact = await db.query.contactModel.findFirst({
-    where: { id: contactInbox.contactId },
-    columns: { id: true, avatar: true },
+  const contact = await contactService.findProfile({
+    id: contactInbox.contactId,
+    workspaceId,
   })
   if (!contact) {
     logger.warn(
@@ -40,7 +39,7 @@ export const updateContactAvatar = async (
     )
     return
   }
-  if (contact.avatar) {
+  if (contact.avatar && (contact.firstName || contact.lastName)) {
     return
   }
 
@@ -49,7 +48,6 @@ export const updateContactAvatar = async (
     return
   }
 
-  let avatar: string | undefined
   try {
     const { ctx } = await resolveIntegrationContextFromContactInbox({
       workspaceId,
@@ -60,21 +58,27 @@ export const updateContactAvatar = async (
       "getProfile",
       { ctx, data: { sourceId } },
     )
-    avatar = profile?.avatar
+    const patch = {
+      ...(!contact.avatar && profile?.avatar ? { avatar: profile.avatar } : {}),
+      ...(!contact.firstName && profile?.firstName
+        ? { firstName: profile.firstName }
+        : {}),
+      ...(!contact.lastName && profile?.lastName
+        ? { lastName: profile.lastName }
+        : {}),
+    }
+    if (Object.keys(patch).length) {
+      await contactService.backfillProfile({
+        id: contact.id,
+        workspaceId,
+        profile: patch,
+      })
+    }
   } catch (error) {
     logger.warn(
-      { error, contactInboxId, sourceId, channel: contactInbox.channel },
-      "[update-avatar] getProfile failed",
+      { err: error, contactInboxId, sourceId, channel: contactInbox.channel },
+      "[update-avatar] Profile backfill failed",
     )
     return
   }
-
-  if (!avatar) {
-    return
-  }
-
-  await db
-    .update(contactModel)
-    .set({ avatar, updatedAt: new Date() })
-    .where(and(eq(contactModel.id, contact.id), isNull(contactModel.avatar)))
 }

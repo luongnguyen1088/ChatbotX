@@ -1,6 +1,7 @@
 import {
   broadcastToWorkspaceParty,
   buildContext,
+  contactService,
   conversationService,
   quotaEnforcementService,
   resolveTenantSettings,
@@ -488,6 +489,40 @@ const detectContactAndConversation = async (props: {
   const conversationSourceId = incomingContact.sourceConversationId ?? null
 
   const resolveExistingContact = async (contactInbox: ContactInboxModel) => {
+    if (canGetUserProfileIfNeeded(inbox.channel)) {
+      try {
+        const contact = await contactService.findProfile({
+          id: contactInbox.contactId,
+          workspaceId: inbox.workspaceId,
+        })
+        if (
+          contact &&
+          !(contact.avatar && (contact.firstName || contact.lastName))
+        ) {
+          await integrationQueue.add(
+            IntegrationJobAction.updateContactAvatar,
+            {
+              type: IntegrationJobAction.updateContactAvatar,
+              data: {
+                workspaceId: inbox.workspaceId,
+                contactInboxId: contactInbox.id,
+                sourceId: contactInbox.sourceId,
+              },
+            },
+            {
+              jobId: `update-avatar-${contactInbox.id}`,
+              removeOnComplete: true,
+              removeOnFail: { count: 100 },
+            },
+          )
+        }
+      } catch (error) {
+        logger.warn(
+          { err: error, contactInboxId: contactInbox.id },
+          "Unable to schedule contact profile backfill",
+        )
+      }
+    }
     const conversation = await conversationService.findOrCreate({
       workspaceId: inbox.workspaceId,
       contactId: contactInbox.contactId,

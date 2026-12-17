@@ -17,10 +17,59 @@ const ctx = {
     tokens: { accessToken: "token" },
   },
 } as Context<MessengerAuthValue>
+const avatarPath = /^public\/space\/workspace\/avatars\//
 const lookup = () => getUserProfile({ ctx, data: { sourceId: "psid" } })
 
 describe("Messenger profile fallback", () => {
   beforeEach(() => vi.resetAllMocks())
+  it("requests explicit profile fields and mirrors the picture", async () => {
+    vi.mocked(facebookGraphClient.get).mockResolvedValueOnce({
+      first_name: "My",
+      last_name: "Hoàng",
+      profile_pic: "https://example.com/avatar",
+    })
+    const putObject = vi.fn().mockResolvedValue(undefined)
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(
+        new Response("image", { headers: { "content-type": "image/jpeg" } }),
+      )
+    const profile = await getUserProfile({
+      ctx: {
+        ...ctx,
+        storagePrefix: "workspace",
+        uploader: { putObject },
+      } as unknown as Context<MessengerAuthValue>,
+      data: { sourceId: "psid" },
+    })
+    expect(profile).toMatchObject({
+      sourceId: "psid",
+      firstName: "My",
+      lastName: "Hoàng",
+      avatar: expect.stringMatching(avatarPath),
+    })
+    expect(facebookGraphClient.get).toHaveBeenCalledWith("v24.0/psid", {
+      suppressErrorLog: true,
+      searchParams: { fields: "first_name,last_name,profile_pic" },
+      headers: { Authorization: "Bearer token" },
+    })
+    expect(putObject).toHaveBeenCalledWith(
+      profile?.avatar,
+      Buffer.from("image"),
+      { ACL: "public-read", ContentType: "image/jpeg" },
+    )
+    fetchMock.mockRestore()
+  })
+  it("splits a name when separate fields are omitted", async () => {
+    vi.mocked(facebookGraphClient.get).mockResolvedValueOnce({
+      name: "  Trần   Hữu Thuyết  ",
+    })
+    await expect(lookup()).resolves.toEqual({
+      sourceId: "psid",
+      firstName: "Trần",
+      lastName: "Hữu Thuyết",
+    })
+  })
   it("uses conversation participants after a profile permission failure", async () => {
     vi.mocked(facebookGraphClient.get)
       .mockRejectedValueOnce(new Error("400 code 100 subcode 33"))
@@ -43,6 +92,7 @@ describe("Messenger profile fallback", () => {
     })
     expect(facebookGraphClient.get).toHaveBeenNthCalledWith(1, "v24.0/psid", {
       suppressErrorLog: true,
+      searchParams: { fields: "first_name,last_name,profile_pic" },
       headers: { Authorization: "Bearer token" },
     })
     expect(logger.error).not.toHaveBeenCalled()

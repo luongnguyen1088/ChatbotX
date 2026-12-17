@@ -5,6 +5,8 @@ import {
   eq,
   findOrFail,
   inArray,
+  isNull,
+  or,
 } from "@chatbotx.io/database/client"
 import { channelTypes, contactSources } from "@chatbotx.io/database/partials"
 import {
@@ -49,6 +51,48 @@ type ContactWriteData = Partial<
 type ContactWithInboxes = ContactModel & { contactInboxes: ContactInboxModel[] }
 
 class ContactService extends BaseService {
+  async findProfile(props: {
+    id: string
+    workspaceId: string
+    tx?: DatabaseClient
+  }) {
+    const { tx = db, id, workspaceId } = props
+    return await tx.query.contactModel.findFirst({
+      where: { id, workspaceId },
+      columns: { id: true, firstName: true, lastName: true, avatar: true },
+    })
+  }
+
+  async backfillProfile(props: {
+    id: string
+    workspaceId: string
+    profile: Pick<ContactWriteData, "avatar" | "firstName" | "lastName">
+    tx?: DatabaseClient
+  }) {
+    const { tx = db, id, workspaceId, profile } = props
+    for (const field of ["avatar", "firstName", "lastName"] as const) {
+      const value = profile[field]
+      if (!value) {
+        continue
+      }
+      await tx
+        .update(contactModel)
+        .set({ [field]: value, updatedAt: new Date() })
+        .where(
+          and(
+            eq(contactModel.id, id),
+            eq(contactModel.workspaceId, workspaceId),
+            or(isNull(contactModel[field]), eq(contactModel[field], "")),
+          ),
+        )
+    }
+    await this.invalidateCacheTags([
+      "contacts",
+      `contacts:${workspaceId}`,
+      `contacts:${id}`,
+    ])
+  }
+
   // ─── Legacy generic find (preserved for backward compat) ────────────────
   async findBy(props: {
     tx?: DatabaseClient

@@ -18,7 +18,11 @@ import { useCustomFieldStore } from "../custom-fields/provider/custom-field-stor
 import { EditContactField } from "./edit-contact-field"
 import type { GetContactResponse } from "./schemas/query"
 import type { ContactEditableField } from "./schemas/resource"
-import { useAvatarUrl } from "./utils"
+import {
+  getContactAvatarColor,
+  getContactInitials,
+  useAvatarUrl,
+} from "./utils"
 
 export const ContactDetail = ({
   activeConversationId,
@@ -93,28 +97,28 @@ export const ContactDetail = ({
           {
             key: "email",
             icon: AtSignIcon,
-            label: "Email",
+            label: t("fields.email.label"),
             value: conversation.contact.email,
             type: "shortText",
           },
           {
             key: "firstName",
             icon: TextIcon,
-            label: "First Name",
+            label: t("fields.firstName.label"),
             value: conversation.contact.firstName,
             type: "shortText",
           },
           {
             key: "lastName",
             icon: TextIcon,
-            label: "Last Name",
+            label: t("fields.lastName.label"),
             value: conversation.contact.lastName,
             type: "shortText",
           },
           {
             key: "phoneNumber",
             icon: PhoneIcon,
-            label: "Phone Number",
+            label: t("fields.phoneNumber.label"),
             value: conversation.contact.phoneNumber,
             type: "shortText",
           },
@@ -148,6 +152,7 @@ export const ContactDetail = ({
     initializedCustomFields,
     contact,
     customFieldMap,
+    t,
   ])
 
   return contact ? (
@@ -159,7 +164,11 @@ export const ContactDetail = ({
             className="object-cover"
             src={avatarUrl}
           />
-          <AvatarFallback>NA</AvatarFallback>
+          <AvatarFallback
+            className={`font-medium text-2xl ${getContactAvatarColor(contact.id)}`}
+          >
+            {getContactInitials(contact)}
+          </AvatarFallback>
         </Avatar>
       </div>
       <div className="flex flex-col gap-1 font-medium text-[12px] text-gray-600">

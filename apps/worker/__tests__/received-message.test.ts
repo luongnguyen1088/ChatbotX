@@ -22,6 +22,7 @@ const {
   mockDbSet,
   mockDbTransaction,
   mockCreateNewContactWithMac,
+  mockContactFindProfile,
   mockWorkspaceFind,
   mockQuotaIncrement,
 } = vi.hoisted(() => {
@@ -65,6 +66,9 @@ const {
     mockDbSet,
     mockDbTransaction,
     mockCreateNewContactWithMac: vi.fn(),
+    mockContactFindProfile: vi
+      .fn()
+      .mockResolvedValue({ avatar: "existing", firstName: "Test" }),
     mockWorkspaceFind: vi.fn().mockResolvedValue(null),
     mockQuotaIncrement: vi.fn().mockResolvedValue(undefined),
   }
@@ -107,6 +111,7 @@ vi.mock("@chatbotx.io/database/schema", () => ({
 }))
 
 vi.mock("@chatbotx.io/business", () => ({
+  contactService: { findProfile: mockContactFindProfile },
   broadcastToWorkspaceParty: mockBroadcast,
   buildContext: mockBuildContext,
   resolveTenantSettings: mockresolveTenantSettings,
@@ -153,6 +158,7 @@ vi.mock("@chatbotx.io/flow-config", async (importOriginal) => {
 
 vi.mock("@chatbotx.io/worker-config", () => ({
   IntegrationJobAction: {
+    updateContactAvatar: "updateContactAvatar",
     runFlowPostback: "runFlowPostback",
     runFlowQuickReply: "runFlowQuickReply",
     runRef: "runRef",
@@ -252,6 +258,10 @@ const baseProps = {
 describe("receiveMessage — message repository branch", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockContactFindProfile.mockResolvedValue({
+      avatar: "existing",
+      firstName: "Test",
+    })
 
     // Setup: existing contact inbox → skip transaction contact creation
     mockFindContactInbox.mockResolvedValue(fakeContactInbox)
@@ -281,6 +291,59 @@ describe("receiveMessage — message repository branch", () => {
     mockEmit.mockResolvedValue(undefined)
     mockBroadcast.mockReturnValue(undefined)
     mockIntegrationQueueAdd.mockResolvedValue(undefined)
+  })
+
+  test.each([
+    { avatar: null, firstName: "Test", lastName: null },
+    { avatar: "existing", firstName: null, lastName: "" },
+  ])("schedules profile backfill for incomplete existing contact %j", async (contact) => {
+    mockContactFindProfile.mockResolvedValueOnce(contact)
+    mockRunChannelHandler.mockResolvedValue({
+      message: { ...baseIncomingMessage, attachments: [] },
+      contact: { sourceId: "psid-123" },
+    })
+    await receiveMessage(baseProps)
+    expect(mockIntegrationQueueAdd).toHaveBeenCalledWith(
+      "updateContactAvatar",
+      {
+        type: "updateContactAvatar",
+        data: {
+          workspaceId: "ws-1",
+          contactInboxId: "ci-1",
+          sourceId: "psid-123",
+        },
+      },
+      {
+        jobId: "update-avatar-ci-1",
+        removeOnComplete: true,
+        removeOnFail: { count: 100 },
+      },
+    )
+  })
+  test("continues receiving when backfill scheduling fails", async () => {
+    mockContactFindProfile.mockResolvedValueOnce({ avatar: null })
+    mockIntegrationQueueAdd.mockRejectedValueOnce(
+      new Error("queue unavailable"),
+    )
+    mockRunChannelHandler.mockResolvedValue({
+      message: { ...baseIncomingMessage, attachments: [] },
+      contact: { sourceId: "psid-123" },
+    })
+    await expect(receiveMessage(baseProps)).resolves.toMatchObject({
+      conversation: fakeConversation,
+    })
+  })
+  test("does not schedule profile backfill for a populated contact", async () => {
+    mockRunChannelHandler.mockResolvedValue({
+      message: { ...baseIncomingMessage, attachments: [] },
+      contact: { sourceId: "psid-123" },
+    })
+    await receiveMessage(baseProps)
+    expect(mockIntegrationQueueAdd).not.toHaveBeenCalledWith(
+      "updateContactAvatar",
+      expect.anything(),
+      expect.anything(),
+    )
   })
 
   test("calls repository.createOrUpdate() when message has no attachments", async () => {

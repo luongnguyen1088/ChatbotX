@@ -112,6 +112,7 @@ export const getUserProfile: ContactHandlers<MessengerAuthValue>["getProfile"] =
         `${ctx.auth.metadata.version}/${sourceId}`,
         {
           suppressErrorLog: true,
+          searchParams: { fields: "first_name,last_name,profile_pic" },
           headers: {
             Authorization: `Bearer ${ctx.auth.tokens.accessToken}`,
           },
@@ -153,10 +154,11 @@ export const getUserProfile: ContactHandlers<MessengerAuthValue>["getProfile"] =
       return { sourceId }
     }
 
+    const nameParts = response.name?.trim().split(nameWhitespace) ?? []
     const result: IncomingContact = {
       sourceId,
-      firstName: response.first_name,
-      lastName: response.last_name,
+      firstName: response.first_name || nameParts[0] || undefined,
+      lastName: response.last_name || nameParts.slice(1).join(" ") || undefined,
     }
 
     if (response.profile_pic) {

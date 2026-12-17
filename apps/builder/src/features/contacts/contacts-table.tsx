@@ -29,7 +29,11 @@ import type { listContacts } from "./queries/list-contacts.queries"
 import type { ExportContactsFilter } from "./schemas/action"
 import type { ListContactsResponse } from "./schemas/query"
 import type { ContactResource } from "./schemas/resource"
-import { useAvatarUrl } from "./utils"
+import {
+  getContactAvatarColor,
+  getContactInitials,
+  useAvatarUrl,
+} from "./utils"
 
 function NameCell({
   contact,
@@ -43,8 +47,10 @@ function NameCell({
     <div className="flex max-w-50 items-center gap-2">
       <Avatar className="size-6 shrink-0">
         <AvatarImage alt={contact.fullName ?? ""} src={avatarUrl} />
-        <AvatarFallback className="text-xs">
-          {contact.fullName?.charAt(0)?.toUpperCase() ?? "?"}
+        <AvatarFallback
+          className={`font-medium text-xs ${getContactAvatarColor(contact.id)}`}
+        >
+          {getContactInitials(contact)}
         </AvatarFallback>
       </Avatar>
       <Tooltip>

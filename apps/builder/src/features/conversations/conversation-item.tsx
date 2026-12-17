@@ -19,7 +19,11 @@ import { useAction } from "next-safe-action/hooks"
 import { useEffect, useMemo } from "react"
 import { toast } from "sonner"
 import { useChatStore } from "../chat/store/chat-store-provider"
-import { useAvatarUrl } from "../contacts/utils"
+import {
+  getContactAvatarColor,
+  getContactInitials,
+  useAvatarUrl,
+} from "../contacts/utils"
 import { InboxIcon } from "../inboxes/components/inbox-icon"
 import { readConversationAction } from "./actions/read-conversation.action"
 import type { ListConversationItemResource } from "./schema/resource"
@@ -78,8 +82,10 @@ export default function ConversationItem({
           className="object-cover"
           src={avatarUrl}
         />
-        <AvatarFallback className="bg-gray-300 dark:bg-zinc-100 dark:text-zinc-800">
-          {conversation.contact?.fullName?.slice(0, 2)}
+        <AvatarFallback
+          className={`font-medium ${getContactAvatarColor(conversation.contact?.id)}`}
+        >
+          {getContactInitials(conversation.contact)}
         </AvatarFallback>
       </Avatar>
     ),
