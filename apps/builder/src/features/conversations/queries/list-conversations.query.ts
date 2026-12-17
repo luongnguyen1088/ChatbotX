@@ -192,8 +192,15 @@ function buildConversationWhere(
   }
 
   // ── channel (via contactInboxes relation) ────────────────────────────────
-  if (input.channel) {
-    where.contactInboxes = { channel: input.channel }
+  const contactInboxWhere: Record<string, unknown> = {}
+  if (input.channel && input.channel !== "omnichannel") {
+    contactInboxWhere.channel = input.channel
+  }
+  if (input.inboxId) {
+    contactInboxWhere.inboxId = input.inboxId
+  }
+  if (Object.keys(contactInboxWhere).length > 0) {
+    where.contactInboxes = contactInboxWhere
   }
 
   // ── keyword (contact firstName / lastName ILIKE) ─────────────────────────

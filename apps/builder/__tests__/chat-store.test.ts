@@ -28,6 +28,7 @@ type TestConversation = {
   workspaceId: string
   contactId: string
   messages: unknown[]
+  contactInboxes?: { inboxId: string; channel: string }[]
   lastActivityAt: Date | null
   agentLastReadAt?: Date
 }
@@ -157,5 +158,68 @@ describe("chat store conversation updates", () => {
       ...second,
       agentLastReadAt: new Date("2026-01-02T00:00:00Z"),
     })
+  })
+})
+
+describe("chat store inbox filters", () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  test.each([
+    [
+      { inboxId: "123", channel: "messenger" },
+      { inboxId: "123", channel: "messenger" },
+    ],
+    [{ inboxId: "all", channel: "omnichannel" }, {}],
+    [{ inboxId: "" }, {}],
+  ] as const)("sanitizes list request filters %j", async (filters, expected) => {
+    const store = createChatStore()
+    store.setState({ filters })
+    mockKyPost.mockReturnValue({
+      json: vi.fn().mockResolvedValue({ data: [], nextCursor: null }),
+    })
+    await store.getState().loadMoreConversations("ws-1")
+    expect(mockKyPost).toHaveBeenCalledWith(
+      "/api/workspaces/ws-1/conversations/list",
+      {
+        json: { perPage: "20", cursor: "", ...expected },
+      },
+    )
+  })
+
+  test.each([
+    ["123", "messenger", true],
+    ["456", "messenger", false],
+    ["123", "telegram", false],
+    ["all", "omnichannel", true],
+  ] as const)("respects realtime filters inbox=%s channel=%s", async (inboxId, channel, shouldPrepend) => {
+    const store = createChatStore()
+    store.setState({ filters: { inboxId, channel } })
+    const fetched = {
+      ...makeConversation("new", new Date()),
+      contactInboxes: [{ inboxId: "123", channel: "messenger" }],
+    }
+    mockFindConversationAuthenticatedAPI.mockResolvedValue({ data: fetched })
+    const message = makeMessage("new", new Date())
+    await store.getState().updateConversationViaMessage(message as never)
+    expect(store.getState().conversations).toEqual(
+      shouldPrepend ? [{ ...fetched, messages: [message] }] : [],
+    )
+  })
+
+  test("uses current filters after the realtime fetch resolves", async () => {
+    const store = createChatStore()
+    const fetched = {
+      ...makeConversation("new", new Date()),
+      contactInboxes: [{ inboxId: "123", channel: "messenger" }],
+    }
+    mockFindConversationAuthenticatedAPI.mockImplementation(async () => {
+      await Promise.resolve()
+      store.setState({ filters: { inboxId: "456" } })
+      return { data: fetched }
+    })
+    await store
+      .getState()
+      .updateConversationViaMessage(makeMessage("new", new Date()) as never)
+    expect(store.getState().conversations).toEqual([])
   })
 })

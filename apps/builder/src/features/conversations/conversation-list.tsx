@@ -21,7 +21,9 @@ import { TagStoreProvider } from "@/features/tags/provider/tag-store-context"
 import type { ConversationFilters } from "../chat/store/chat-store"
 import { useChatStore } from "../chat/store/chat-store-provider"
 import { CreateContactDialog } from "../contacts/create-contact-dialog"
+import { useInboxOptionsByChannel } from "../inboxes/provider/inbox-hook"
 import { ConversationFilter } from "./conversation-filter"
+import { ConversationInboxFilter } from "./conversation-inbox-filter"
 import ConversationItem from "./conversation-item"
 
 export default function ConversationList({
@@ -70,6 +72,7 @@ export default function ConversationList({
   const form = useForm<ConversationFilters>({
     defaultValues: {
       keyword: "",
+      inboxId: "all",
       botCategory: conversationBotCategories.enum.all,
       channel: channelTypes.enum.omnichannel,
       assignedId: assignerFilterTypes.enum.all,
@@ -81,6 +84,8 @@ export default function ConversationList({
     },
   })
 
+  const inboxOptions = useInboxOptionsByChannel()
+
   useEffect(() => {
     const subscription = form.watch((values) => {
       setFilters(values as ConversationFilters)
@@ -91,16 +96,27 @@ export default function ConversationList({
 
   return (
     <Form {...form}>
-      <form className="flex h-full flex-col">
-        <div className="mb-2 flex items-center gap-1">
-          <SelectField
-            name="botCategory"
-            options={[
-              { label: "All", value: conversationBotCategories.enum.all },
-              { label: "Human", value: conversationBotCategories.enum.human },
-              { label: "Bot", value: conversationBotCategories.enum.bot },
-            ]}
-          />
+      <form className="flex h-full min-w-0 flex-col">
+        <div className="mb-2 flex min-w-0 flex-wrap items-center gap-1">
+          <div className="min-w-0 flex-1 basis-20">
+            <SelectField
+              name="botCategory"
+              options={[
+                {
+                  label: t("conversationFilters.all"),
+                  value: conversationBotCategories.enum.all,
+                },
+                {
+                  label: t("conversationFilters.human"),
+                  value: conversationBotCategories.enum.human,
+                },
+                {
+                  label: t("conversationFilters.bot"),
+                  value: conversationBotCategories.enum.bot,
+                },
+              ]}
+            />
+          </div>
 
           <Button
             className="px-2"
@@ -128,7 +144,13 @@ export default function ConversationList({
           </TagStoreProvider>
         </div>
 
-        <div className="flex-1">
+        {inboxOptions.length > 0 && (
+          <div className="mb-2 min-w-0">
+            <ConversationInboxFilter />
+          </div>
+        )}
+
+        <div className="min-w-0 flex-1">
           {showSearchInput && (
             <InputField
               className="mb-2"

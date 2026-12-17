@@ -27,6 +27,7 @@ import { useChatStore } from "../chat/store/chat-store-provider"
 import { ContactFilterDialog } from "../contacts/components/contact-filter-dialog"
 import { useConfiguredInboxTypeOptions } from "../inboxes/provider/inbox-hook"
 import { useContactAssigneeOptions } from "../users/provider/user-hook"
+import { ConversationInboxFilter } from "./conversation-inbox-filter"
 
 export function ConversationFilter() {
   const t = useTranslations()
@@ -36,7 +37,8 @@ export function ConversationFilter() {
   const inboxOptions = useConfiguredInboxTypeOptions()
 
   const hasFilter = Boolean(
-    (filters.channel && filters.channel !== "omnichannel") ||
+    (filters.inboxId && filters.inboxId !== "all") ||
+      (filters.channel && filters.channel !== "omnichannel") ||
       (filters.assignedId &&
         filters.assignedId !== assignerFilterTypes.enum.all) ||
       filters.status,
@@ -89,6 +91,8 @@ export function ConversationFilter() {
             options={inboxOptions}
             required
           />
+
+          <ConversationInboxFilter showLabel />
 
           <ComboboxField
             label={t("fields.assignedId.label")}

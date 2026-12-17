@@ -3,6 +3,7 @@ import {
   conversationBotCategories,
   conversationStatuses,
 } from "@chatbotx.io/database/partials"
+import { zodBigintAsString } from "@chatbotx.io/utils"
 import z from "zod"
 import { contactFilterCriteriaSchema } from "@/features/contacts/schemas/contact-filter"
 import { cursorPaginationRequest } from "@/lib/pagination"
@@ -27,6 +28,7 @@ const listConversationsQueryRequest = z.object({
   botCategory: conversationBotCategories.optional(),
   assignedId: z.string().nullable().optional(),
   channel: channelTypes.optional(),
+  inboxId: zodBigintAsString().optional(),
   status: jsonQueryParam(z.array(conversationStatuses).optional()),
   keyword: z.string().optional(),
   botEnabled: z.preprocess((val) => {

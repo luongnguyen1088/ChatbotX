@@ -1,4 +1,10 @@
 {
+  "conversationFilters": {
+    "allPages": "Tất cả Page",
+    "all": "Tất cả",
+    "human": "Nhân viên",
+    "bot": "Bot"
+  },
   "actions": {
     "copy": "Sao chép",
     "copyUrl": "Sao chép URL",

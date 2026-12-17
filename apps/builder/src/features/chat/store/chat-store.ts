@@ -23,6 +23,7 @@ import { client } from "@/lib/orpc/orpc"
 export type ConversationFilters = {
   botCategory?: ConversationBotCategory
   assignedId?: string
+  inboxId?: string
   channel?: ChannelType
   status?: ConversationStatus[]
   keyword?: string
@@ -163,10 +164,13 @@ export const createChatStore = () => {
       } = get()
       set({ isLoadingConversation: true })
 
+      const { channel, inboxId, ...otherFilters } = filters
       const searchParams = {
         perPage: "20",
         cursor: nextCursorConversation ?? "",
-        ...filters,
+        ...otherFilters,
+        ...(channel && channel !== "omnichannel" ? { channel } : {}),
+        ...(inboxId && inboxId !== "all" ? { inboxId } : {}),
       }
       const { data: newConversations, nextCursor } = await ky
         .post<ListConversationsResponse>(
@@ -477,6 +481,18 @@ export const createChatStore = () => {
             workspaceId: message.workspaceId,
             id: message.conversationId,
           })
+        const { filters } = get()
+        const contactInboxes = newConversation.data.contactInboxes
+        if (
+          (filters.inboxId &&
+            filters.inboxId !== "all" &&
+            !contactInboxes.some((ci) => ci.inboxId === filters.inboxId)) ||
+          (filters.channel &&
+            filters.channel !== "omnichannel" &&
+            !contactInboxes.some((ci) => ci.channel === filters.channel))
+        ) {
+          return
+        }
         newConversation.data.messages = [message]
         prependConversation(newConversation.data)
       }

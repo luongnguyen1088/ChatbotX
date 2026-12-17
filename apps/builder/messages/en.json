@@ -1,4 +1,10 @@
 {
+  "conversationFilters": {
+    "allPages": "All pages",
+    "all": "All",
+    "human": "Human",
+    "bot": "Bot"
+  },
   "actions": {
     "copy": "Copy",
     "copyUrl": "Copy URL",
