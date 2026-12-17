@@ -41,6 +41,7 @@ export const integrationSmartSalesAPIs = {
       workspace.extend({
         warehouseId: z.string().optional(),
         query: z.string().max(200).optional(),
+        productIds: z.array(z.string().min(1)).min(1).max(100).optional(),
       }),
     )
     .use(workspaceAuthorizedMidddleware, (input) => input.workspaceId)

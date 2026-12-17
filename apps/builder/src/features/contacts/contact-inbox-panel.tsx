@@ -130,37 +130,12 @@ export const ContactInboxPanel = ({
     return null
   }
 
-  return (
+  const information = (
     <div className="flex w-full flex-col gap-2">
       <ContactDetail
         activeConversationId={activeConversationId}
         contact={contactData}
       />
-
-      {contactData && contactData.id === storeContact.id && (
-        <InboxOrdersPanel
-          contact={contactData}
-          conversationId={activeConversationId}
-          key={`${workspaceId}:${contactData.id}:${activeConversationId}`}
-          onContactRefresh={() => {
-            client.contactsAPIs
-              .getContactAuthenticatedAPI({
-                workspaceId,
-                contactId: contactData.id,
-              })
-              .then((data) => {
-                setContactData((previous) =>
-                  previous?.id === data.id ? data : previous,
-                )
-                updateContact(data.id, data)
-              })
-              .catch(() => {
-                /* The saved order remains available if refreshing contact fails. */
-              })
-          }}
-          workspaceId={workspaceId}
-        />
-      )}
 
       <ContactNotesManage contactNotes={contactData?.contactNotes ?? []} />
 
@@ -181,5 +156,33 @@ export const ContactInboxPanel = ({
         ))}
       </Accordion>
     </div>
+  )
+  if (!(contactData && contactData.id === storeContact.id)) {
+    return information
+  }
+  return (
+    <InboxOrdersPanel
+      contact={contactData}
+      conversationId={activeConversationId}
+      information={information}
+      key={`${workspaceId}:${contactData.id}:${activeConversationId}`}
+      onContactRefresh={() => {
+        client.contactsAPIs
+          .getContactAuthenticatedAPI({
+            workspaceId,
+            contactId: contactData.id,
+          })
+          .then((data) => {
+            setContactData((previous) =>
+              previous?.id === data.id ? data : previous,
+            )
+            updateContact(data.id, data)
+          })
+          .catch(() => {
+            /* The saved order remains available if refreshing contact fails. */
+          })
+      }}
+      workspaceId={workspaceId}
+    />
   )
 }

@@ -9,32 +9,63 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@chatbotx.io/ui/components/ui/alert-dialog"
+import { Badge } from "@chatbotx.io/ui/components/ui/badge"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@chatbotx.io/ui/components/ui/dialog"
+import { Checkbox } from "@chatbotx.io/ui/components/ui/checkbox"
 import { Input } from "@chatbotx.io/ui/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@chatbotx.io/ui/components/ui/select"
+import { Separator } from "@chatbotx.io/ui/components/ui/separator"
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@chatbotx.io/ui/components/ui/tabs"
+import { Textarea } from "@chatbotx.io/ui/components/ui/textarea"
+import { MinusIcon, PlusIcon, SearchIcon, TrashIcon, XIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
+import { useChatStore } from "@/features/chat/store/chat-store-provider"
 import type { GetContactResponse } from "@/features/contacts/schemas/query"
 import { createMessageAction } from "@/features/messages/actions/create-message.action"
 import { client } from "@/lib/orpc/orpc"
+import { extractChatOrderHints } from "../utils/chat-hints"
 
 type Order = Awaited<ReturnType<typeof client.inboxOrdersAPIs.list>>[number]
 type Product = Awaited<
   ReturnType<typeof client.integrationSmartSalesAPIs.catalog>
 >["products"][number]
+const statusColors = {
+  synced: "bg-emerald-100 text-emerald-800",
+  failed: "bg-destructive/10 text-destructive",
+  pending_sync: "bg-amber-100 text-amber-800",
+  cancelled: "bg-muted text-muted-foreground",
+}
+function stockColor(stock: number, minimum: number) {
+  if (stock > minimum) {
+    return statusColors.synced
+  }
+  if (stock > 0) {
+    return statusColors.pending_sync
+  }
+  return statusColors.failed
+}
 type CartItem = Product & { quantity: number; unitPrice: number }
 export function InboxOrdersPanel({
   workspaceId,
   conversationId,
   contact,
   onContactRefresh,
+  information,
 }: {
+  information: React.ReactNode
   workspaceId: string
   conversationId: string | null
   contact: GetContactResponse
@@ -53,7 +84,14 @@ export function InboxOrdersPanel({
       >["orders"]
     | null
   >(null)
-  const [open, setOpen] = useState(false)
+  const [tab, setTab] = useState("information")
+  const open = tab === "create"
+  const messages = useChatStore((state) => state.messages)
+  const hints = extractChatOrderHints(
+    messages.filter((message) => message.conversationId === conversationId),
+  )
+  const [customerCount, setCustomerCount] = useState<number | null>(null)
+  const submitting = useRef(false)
   const [cancelId, setCancelId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [warehouses, setWarehouses] = useState<{ id: string; name: string }[]>(
@@ -73,38 +111,6 @@ export function InboxOrdersPanel({
   const [prepaid, setPrepaid] = useState(0)
   const [note, setNote] = useState("")
   const [sendConfirmation, setSendConfirmation] = useState(true)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Reset customer edits on contact changes and dialog transitions.
-  useEffect(() => {
-    setName(contact.fullName ?? "")
-    setPhone(contact.phoneNumber ?? "")
-    setAddress(
-      contact.customFields.find((f) => f.name === "address")?.value ?? "",
-    )
-  }, [
-    contact.id,
-    contact.fullName,
-    contact.phoneNumber,
-    contact.customFields,
-    open,
-  ])
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Conversation identity determines when order state must be cleared.
-  useEffect(() => {
-    setRemoteOrders(null)
-    setOrders([])
-    setCancelId(null)
-    setOpen(false)
-  }, [contact.id, conversationId])
-  // biome-ignore lint/correctness/useExhaustiveDependencies: Start a clean form on dialog transitions and conversation changes.
-  useEffect(() => {
-    setCart([])
-    setQuery("")
-    setProducts([])
-    setShippingFee(0)
-    setDiscount(0)
-    setPrepaid(0)
-    setNote("")
-    setSendConfirmation(true)
-  }, [contact.id, conversationId, open])
   const money = (value: number | string) =>
     new Intl.NumberFormat(undefined, {
       style: "currency",
@@ -146,6 +152,7 @@ export function InboxOrdersPanel({
       return
     }
     let live = true
+    setProducts([])
     const timer = setTimeout(() => {
       client.integrationSmartSalesAPIs
         .catalog({ workspaceId, warehouseId: warehouseId || undefined, query })
@@ -170,26 +177,99 @@ export function InboxOrdersPanel({
       clearTimeout(timer)
     }
   }, [open, warehouseId, query, workspaceId, t])
+  useEffect(() => {
+    setCustomerCount(null)
+    setRemoteOrders(null)
+    if (
+      !(status?.connected && status.isActive) ||
+      phone.replace(/\D/g, "").length < 9
+    ) {
+      return
+    }
+    let live = true
+    const timer = setTimeout(() => {
+      client.integrationSmartSalesAPIs
+        .customerOrders({ workspaceId, phone })
+        .then((result) => {
+          if (!live) {
+            return
+          }
+          setRemoteOrders(result.orders)
+          setCustomerCount(result.orders.length)
+          if (result.customer) {
+            const customer = result.customer
+            setName((value) => value || customer.name)
+            setAddress((value) => value || customer.address || "")
+          }
+        })
+        .catch(() => {
+          /* A lookup failure must not block order creation. */
+        })
+    }, 400)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [phone, workspaceId, status])
+  async function reorder(order: Order) {
+    await perform(async () => {
+      const catalog = await client.integrationSmartSalesAPIs.catalog({
+        workspaceId,
+        warehouseId: order.warehouseId,
+        productIds: order.items.map((i) => i.productId),
+      })
+      const items = order.items.flatMap((item) => {
+        const product = catalog.products.find((p) => p.id === item.productId)
+        return product && product.stock > 0
+          ? [
+              {
+                ...product,
+                quantity: Math.min(item.quantity, product.stock),
+                unitPrice: Number(product.price),
+              },
+            ]
+          : []
+      })
+      setWarehouseId(order.warehouseId)
+      setProducts(catalog.products)
+      setWarehouses(catalog.warehouses)
+      setCart(items)
+      setName(order.customerName)
+      setPhone(order.customerPhone)
+      setAddress(order.customerAddress ?? "")
+      setShippingFee(0)
+      setDiscount(0)
+      setPrepaid(0)
+      setNote("")
+      if (items.length < order.items.length) {
+        toast.warning(t("reorderMissing"))
+      }
+      setTab("create")
+    })
+  }
   const subtotal = cart.reduce((sum, i) => sum + i.quantity * i.unitPrice, 0)
   const total = subtotal + shippingFee - discount
   const valid =
     cart.length > 0 &&
+    cart.length <= 100 &&
     !!warehouseId &&
     !!name.trim() &&
-    !!phone.trim() &&
+    phone.replace(/\D/g, "").length >= 9 &&
     total >= 0 &&
     total <= 2_147_483_647 &&
     prepaid <= total &&
     [shippingFee, discount, prepaid].every(
-      (v) => Number.isInteger(v) && v >= 0,
+      (v) => Number.isInteger(v) && v >= 0 && v <= 2_147_483_647,
     ) &&
     cart.every(
       (i) =>
         Number.isInteger(i.quantity) &&
         i.quantity > 0 &&
+        i.quantity <= 1_000_000 &&
         i.quantity <= i.stock &&
         Number.isInteger(i.unitPrice) &&
-        i.unitPrice >= 0,
+        i.unitPrice >= 0 &&
+        i.unitPrice <= 2_147_483_647,
     )
   async function confirmOrder(order: Order) {
     if (!conversationId) {
@@ -230,9 +310,10 @@ export function InboxOrdersPanel({
     }
   }
   async function submit() {
-    if (!valid) {
+    if (!valid || submitting.current) {
       return
     }
+    submitting.current = true
     await perform(async () => {
       const result = await client.inboxOrdersAPIs.create({
         workspaceId,
@@ -255,9 +336,12 @@ export function InboxOrdersPanel({
           note,
         },
       })
-      setOpen(false)
+      setTab("history")
       setCart([])
-      await refresh()
+      setShippingFee(0)
+      setDiscount(0)
+      setPrepaid(0)
+      setNote("")
       onContactRefresh()
       if (!result.synced) {
         toast.error(t("syncFailed"))
@@ -272,356 +356,610 @@ export function InboxOrdersPanel({
         }
       }
     })
+    submitting.current = false
   }
   if (!(status?.connected && status.isActive)) {
-    return null
+    return information
   }
   return (
-    <section className="space-y-3 border-t p-3">
-      <h3 className="font-semibold">{t("ordersTitle")}</h3>
-      <Button disabled={busy} onClick={() => setOpen(true)}>
-        {t("create")}
-      </Button>
-      {orders.length === 0 && (
-        <p className="text-muted-foreground text-sm">{t("empty")}</p>
-      )}
-      {orders.map((order) => (
-        <article
-          className="space-y-1 rounded border p-2 text-sm"
-          key={order.id}
-        >
-          <div className="flex justify-between gap-2">
-            <strong>{order.externalOrderCode ?? order.id}</strong>
-            <span className="rounded bg-muted px-2">{t(order.status)}</span>
-          </div>
-          <p>{money(order.total)}</p>
-          <p>
-            {order.items
-              .map((i) => `${i.productName} x ${i.quantity}`)
-              .join(", ")}
-          </p>
-          <time>{new Date(order.createdAt).toLocaleString()}</time>
-          {order.syncError && (
-            <p className="text-destructive">{t("syncFailed")}</p>
-          )}
-          <div className="flex flex-wrap gap-1">
-            {order.status === "synced" && conversationId && (
+    <Tabs className="min-w-0" onValueChange={setTab} value={tab}>
+      <TabsList className="sticky top-0 z-10 w-full rounded-lg bg-muted px-1 shadow-none [&>div]:w-full [&>div]:gap-1">
+        <TabsTrigger className="flex-1 px-2 py-2" value="information">
+          {t("informationTab")}
+        </TabsTrigger>
+        <TabsTrigger className="flex-1 px-2 py-2" value="create">
+          {t("createTab")}
+        </TabsTrigger>
+        <TabsTrigger className="flex-1 px-2 py-2" value="history">
+          {t("historyTab", { count: orders.length })}
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="information">
+        <Button className="mb-3 w-full" onClick={() => setTab("create")}>
+          {t("create")}
+        </Button>
+        {information}
+      </TabsContent>
+      <TabsContent className="space-y-3" value="history">
+        {orders.length === 0 && (
+          <p className="text-muted-foreground text-sm">{t("empty")}</p>
+        )}
+        {orders.map((order) => (
+          <article
+            className="space-y-1 rounded border p-2 text-sm"
+            key={order.id}
+          >
+            <div className="flex justify-between gap-2">
+              <strong className="break-all font-mono">
+                {order.externalOrderCode ?? order.id}
+              </strong>
+              <Badge className={statusColors[order.status]}>
+                {t(order.status)}
+              </Badge>
+            </div>
+            <p>
+              {t("total")}: {money(order.total)} · {t("cod")}:{" "}
+              {money(order.codAmount)}
+            </p>
+            <p>
+              {order.items
+                .map((i) => `${i.productName} x ${i.quantity}`)
+                .join(", ")}
+            </p>
+            <time>{new Date(order.createdAt).toLocaleString()}</time>
+            {order.syncError && (
+              <p className="text-destructive">{t("syncFailed")}</p>
+            )}
+            <div className="flex flex-wrap gap-1">
               <Button
                 disabled={busy}
-                onClick={() => perform(() => confirmOrder(order))}
+                onClick={() => reorder(order)}
                 size="sm"
+                type="button"
                 variant="outline"
               >
-                {t("confirm")}
+                {t("reorder")}
               </Button>
-            )}
-            {(order.status === "failed" || order.status === "pending_sync") && (
-              <Button
-                disabled={busy}
-                onClick={() =>
-                  perform(async () => {
-                    const r = await client.inboxOrdersAPIs.retry({
-                      workspaceId,
-                      orderId: order.id,
+              {order.status === "synced" && conversationId && (
+                <Button
+                  disabled={busy}
+                  onClick={() => perform(() => confirmOrder(order))}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                >
+                  {t("confirm")}
+                </Button>
+              )}
+              {(order.status === "failed" ||
+                order.status === "pending_sync") && (
+                <Button
+                  disabled={busy}
+                  onClick={() =>
+                    perform(async () => {
+                      const r = await client.inboxOrdersAPIs.retry({
+                        workspaceId,
+                        orderId: order.id,
+                      })
+                      if (!r.synced) {
+                        toast.error(t("syncFailed"))
+                      }
+                      onContactRefresh()
                     })
-                    if (!r.synced) {
-                      toast.error(t("syncFailed"))
-                    }
-                    onContactRefresh()
-                  })
-                }
-                size="sm"
-              >
-                {t("retry")}
-              </Button>
-            )}
-            {order.status !== "cancelled" && (
-              <Button
+                  }
+                  size="sm"
+                  type="button"
+                >
+                  {t("retry")}
+                </Button>
+              )}
+              {order.status !== "cancelled" && (
+                <Button
+                  disabled={busy}
+                  onClick={() => setCancelId(order.id)}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                >
+                  {t("cancel")}
+                </Button>
+              )}
+            </div>
+          </article>
+        ))}
+        {phone && (
+          <details>
+            <summary>{t("remoteOrders")}</summary>
+            <Button
+              disabled={busy}
+              onClick={() =>
+                perform(async () => {
+                  const result =
+                    await client.integrationSmartSalesAPIs.customerOrders({
+                      workspaceId,
+                      phone,
+                    })
+                  if (activeContact.current === contact.id) {
+                    setRemoteOrders(result.orders)
+                  }
+                })
+              }
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              {t("refresh")}
+            </Button>
+            {remoteOrders
+              ?.filter(
+                (remote) =>
+                  !orders.some((order) => order.externalOrderId === remote.id),
+              )
+              .map((o) => (
+                <article
+                  className="my-2 space-y-1 rounded border p-2 text-sm"
+                  key={o.id}
+                >
+                  <div className="flex justify-between gap-2">
+                    <strong className="break-all font-mono">{o.code}</strong>
+                    <Badge variant="outline">{o.status}</Badge>
+                  </div>
+                  <p>
+                    {o.items
+                      .map((item) => `${item.productName} × ${item.quantity}`)
+                      .join(", ")}
+                  </p>
+                  <p>
+                    {t("total")}: {money(o.total)} · {t("cod")}:{" "}
+                    {money(o.moneyToCollect)}
+                  </p>
+                  <time>{new Date(o.createdAt).toLocaleString()}</time>
+                </article>
+              ))}
+          </details>
+        )}
+        <AlertDialog
+          onOpenChange={(v) => {
+            if (!v) {
+              setCancelId(null)
+            }
+          }}
+          open={!!cancelId}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t("cancel")}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t("cancelDescription")}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("back")}</AlertDialogCancel>
+              <AlertDialogAction
                 disabled={busy}
-                onClick={() => setCancelId(order.id)}
-                size="sm"
-                variant="outline"
+                onClick={() => {
+                  const id = cancelId
+                  setCancelId(null)
+                  if (id) {
+                    perform(() =>
+                      client.inboxOrdersAPIs.cancel({
+                        workspaceId,
+                        orderId: id,
+                      }),
+                    )
+                  }
+                }}
               >
                 {t("cancel")}
-              </Button>
-            )}
-          </div>
-        </article>
-      ))}
-      {contact.phoneNumber && (
-        <details>
-          <summary>{t("remoteOrders")}</summary>
-          <Button
-            disabled={busy}
-            onClick={() =>
-              perform(async () => {
-                const result =
-                  await client.integrationSmartSalesAPIs.customerOrders({
-                    workspaceId,
-                    phone: contact.phoneNumber ?? "",
-                  })
-                if (activeContact.current === contact.id) {
-                  setRemoteOrders(result.orders)
-                }
-              })
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </TabsContent>
+      <TabsContent forceMount hidden={!open} value="create">
+        <form
+          onKeyDownCapture={(event) => {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault()
+              submit()
             }
-            size="sm"
-            variant="outline"
-          >
-            {t("refresh")}
-          </Button>
-          {remoteOrders?.map((o) => (
-            <p className="py-2 text-sm" key={o.id}>
-              {o.code} / {o.status} / {money(o.total)}
-            </p>
-          ))}
-        </details>
-      )}
-      <AlertDialog
-        onOpenChange={(v) => {
-          if (!v) {
-            setCancelId(null)
-          }
-        }}
-        open={!!cancelId}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("cancel")}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("cancelDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("back")}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={busy}
-              onClick={() => {
-                const id = cancelId
-                setCancelId(null)
-                if (id) {
-                  perform(() =>
-                    client.inboxOrdersAPIs.cancel({ workspaceId, orderId: id }),
-                  )
-                }
-              }}
-            >
-              {t("cancel")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <Dialog
-        onOpenChange={(v) => {
-          if (!busy) {
-            setOpen(v)
-          }
-        }}
-        open={open}
-      >
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
-          <DialogHeader>
-            <DialogTitle>{t("create")}</DialogTitle>
-          </DialogHeader>
-          <div className="grid gap-6 md:grid-cols-2">
+          }}
+          onSubmit={(event) => {
+            event.preventDefault()
+            submit()
+          }}
+        >
+          <fieldset className="min-w-0 space-y-3" disabled={busy}>
             <div className="space-y-3">
-              <label className="block">
-                {t("warehouse")}
-                <select
-                  className="w-full rounded border bg-background p-2"
-                  disabled={busy}
-                  onChange={(e) => {
-                    setWarehouseId(e.target.value)
-                    setCart([])
-                  }}
-                  value={warehouseId}
-                >
-                  {warehouses.map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <h4 className="font-semibold">{t("customer")}</h4>
-              <label className="block" htmlFor={"ssm-order-1"}>
-                {t("name")}
-                <Input
-                  id={"ssm-order-1"}
-                  onChange={(e) => setName(e.target.value)}
-                  value={name}
-                />
-              </label>
-              <label className="block" htmlFor={"ssm-order-2"}>
-                {t("phone")}
-                <Input
-                  id={"ssm-order-2"}
-                  onChange={(e) => setPhone(e.target.value)}
-                  value={phone}
-                />
-              </label>
-              <label className="block" htmlFor={"ssm-order-3"}>
-                {t("address")}
-                <Input
-                  id={"ssm-order-3"}
-                  onChange={(e) => setAddress(e.target.value)}
-                  value={address}
-                />
-              </label>
-              <label className="block" htmlFor={"ssm-order-4"}>
-                {t("search")}
-                <Input
-                  id={"ssm-order-4"}
-                  onChange={(e) => setQuery(e.target.value)}
-                  value={query}
-                />
-              </label>
-              <div className="max-h-64 space-y-1 overflow-y-auto">
-                {products.map((p) => (
-                  <button
-                    className="flex w-full justify-between rounded border p-2 text-left text-sm disabled:opacity-50"
-                    disabled={
-                      busy || p.stock < 1 || cart.some((i) => i.id === p.id)
-                    }
-                    key={p.id}
-                    onClick={() =>
-                      setCart([
-                        ...cart,
-                        { ...p, quantity: 1, unitPrice: Number(p.price) },
-                      ])
-                    }
-                    type="button"
+              <div className="space-y-3">
+                <label className="block" htmlFor="order-warehouse">
+                  {t("warehouse")}
+                  <Select
+                    disabled={busy}
+                    onValueChange={(value) => {
+                      setWarehouseId(value)
+                      setProducts([])
+                      setCart([])
+                    }}
+                    value={warehouseId}
                   >
-                    <span>
-                      {p.name}
-                      <small className="block">
-                        {p.sku} / {p.unit} / {money(p.price)}
-                      </small>
-                    </span>
-                    <span>{t("stock", { count: p.stock })}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="space-y-3">
-              <h4 className="font-semibold">{t("cart")}</h4>
-              {cart.map((item) => (
-                <div className="space-y-2 rounded border p-2" key={item.id}>
-                  <p>{item.name}</p>
-                  <div className="flex items-end gap-2">
-                    <label htmlFor={`ssm-order-5-${item.id}`}>
-                      {t("quantity")}
-                      <Input
-                        id={`ssm-order-5-${item.id}`}
-                        max={item.stock}
-                        min={1}
-                        onChange={(e) =>
-                          setCart(
-                            cart.map((i) =>
-                              i.id === item.id
-                                ? { ...i, quantity: Number(e.target.value) }
-                                : i,
-                            ),
-                          )
-                        }
-                        type="number"
-                        value={item.quantity}
-                      />
-                    </label>
-                    <label htmlFor={`ssm-order-6-${item.id}`}>
-                      {t("price")}
-                      <Input
-                        id={`ssm-order-6-${item.id}`}
-                        min={0}
-                        onChange={(e) =>
-                          setCart(
-                            cart.map((i) =>
-                              i.id === item.id
-                                ? { ...i, unitPrice: Number(e.target.value) }
-                                : i,
-                            ),
-                          )
-                        }
-                        type="number"
-                        value={item.unitPrice}
-                      />
-                    </label>
-                    <Button
-                      onClick={() =>
-                        setCart(cart.filter((i) => i.id !== item.id))
-                      }
-                      size="sm"
-                      variant="outline"
+                    <SelectTrigger
+                      aria-label={t("warehouse")}
+                      className="w-full"
+                      id="order-warehouse"
                     >
-                      {t("remove")}
-                    </Button>
-                  </div>
-                </div>
-              ))}
-              <div className="space-y-2 rounded bg-muted p-3">
-                <p>
-                  {t("subtotal")}: {money(subtotal)}
-                </p>
-                {(
-                  [
-                    { key: "discount", value: discount, set: setDiscount },
-                    {
-                      key: "shipping",
-                      value: shippingFee,
-                      set: setShippingFee,
-                    },
-                    { key: "prepaid", value: prepaid, set: setPrepaid },
-                  ] as const
-                ).map((f) => (
-                  <label
-                    className="block"
-                    htmlFor={`ssm-order-7-${f.key}`}
-                    key={f.key}
-                  >
-                    {t(f.key)}
+                      <SelectValue placeholder={t("warehouse")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {warehouses.map((w) => (
+                        <SelectItem key={w.id} value={w.id}>
+                          {w.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+                <h4 className="font-semibold">{t("customer")}</h4>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block" htmlFor={"ssm-order-1"}>
+                    {t("name")}
                     <Input
-                      id={`ssm-order-7-${f.key}`}
-                      min={0}
-                      onChange={(e) => f.set(Number(e.target.value))}
-                      type="number"
-                      value={f.value}
+                      autoComplete="name"
+                      id={"ssm-order-1"}
+                      maxLength={200}
+                      onChange={(e) => setName(e.target.value)}
+                      value={name}
                     />
                   </label>
-                ))}
-                <p className="font-semibold">
-                  {t("total")}: {money(total)}
-                </p>
-                <p className="font-semibold">
-                  {t("cod")}: {money(total - prepaid)}
-                </p>
+                  <label className="block" htmlFor={"ssm-order-2"}>
+                    {t("phone")}
+                    <Input
+                      autoComplete="tel"
+                      id={"ssm-order-2"}
+                      maxLength={40}
+                      onChange={(e) => setPhone(e.target.value)}
+                      type="tel"
+                      value={phone}
+                    />
+                  </label>
+                </div>
+                {customerCount !== null && (
+                  <Badge
+                    className={
+                      customerCount > 0
+                        ? "bg-emerald-100 text-emerald-800"
+                        : "bg-muted text-muted-foreground"
+                    }
+                  >
+                    {customerCount > 0
+                      ? t("returningCustomer", { count: customerCount })
+                      : t("newCustomer")}
+                  </Badge>
+                )}
+                <div className="flex flex-wrap gap-1">
+                  {hints.phones.map((hint) => (
+                    <Button
+                      key={hint}
+                      onClick={() => setPhone(hint)}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      + {hint}
+                    </Button>
+                  ))}
+                </div>
+                <label className="block" htmlFor={"ssm-order-3"}>
+                  {t("address")}
+                  <Textarea
+                    autoComplete="street-address"
+                    id={"ssm-order-3"}
+                    maxLength={2000}
+                    onChange={(e) => setAddress(e.target.value)}
+                    rows={2}
+                    value={address}
+                  />
+                </label>
+                <div className="flex flex-wrap gap-1">
+                  {hints.addresses.map((hint) => (
+                    <Button
+                      className="h-auto max-w-full whitespace-normal text-left"
+                      key={hint}
+                      onClick={() => setAddress(hint)}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      {hint}
+                    </Button>
+                  ))}
+                </div>
+                <label className="relative block" htmlFor={"ssm-order-4"}>
+                  <SearchIcon className="absolute bottom-2 left-2 size-4 text-muted-foreground" />
+                  {t("search")}
+                  <Input
+                    className="px-8"
+                    id={"ssm-order-4"}
+                    maxLength={200}
+                    onChange={(e) => setQuery(e.target.value)}
+                    value={query}
+                  />
+                  {query && (
+                    <Button
+                      aria-label={t("clearSearch")}
+                      className="absolute right-0 bottom-0"
+                      onClick={() => setQuery("")}
+                      size="icon"
+                      type="button"
+                      variant="ghost"
+                    >
+                      <XIcon className="size-4" />
+                    </Button>
+                  )}
+                </label>
+                <div className="max-h-64 space-y-1 overflow-y-auto">
+                  {products.map((p) => (
+                    <button
+                      className="flex w-full justify-between rounded border p-2 text-left text-sm disabled:opacity-50"
+                      disabled={
+                        busy ||
+                        p.stock < 1 ||
+                        (cart.find((i) => i.id === p.id)?.quantity ?? 0) >=
+                          p.stock
+                      }
+                      key={p.id}
+                      onClick={() =>
+                        setCart((items) =>
+                          items.some((i) => i.id === p.id)
+                            ? items.map((i) =>
+                                i.id === p.id
+                                  ? {
+                                      ...i,
+                                      quantity: Math.min(
+                                        p.stock,
+                                        i.quantity + 1,
+                                      ),
+                                    }
+                                  : i,
+                              )
+                            : [
+                                ...items,
+                                {
+                                  ...p,
+                                  quantity: 1,
+                                  unitPrice: Number(p.price),
+                                },
+                              ],
+                        )
+                      }
+                      type="button"
+                    >
+                      <span>
+                        {p.name}
+                        <small className="block">
+                          <Badge className="font-mono" variant="outline">
+                            {p.sku}
+                          </Badge>{" "}
+                          {p.unit} · {money(p.price)}
+                        </small>
+                      </span>
+                      <span className="flex flex-col items-end gap-1">
+                        <Badge className={stockColor(p.stock, p.minStock)}>
+                          {t("stock", { count: p.stock })}
+                        </Badge>
+                        {cart.find((i) => i.id === p.id) && (
+                          <Badge variant="outline">
+                            ×{cart.find((i) => i.id === p.id)?.quantity}
+                          </Badge>
+                        )}
+                      </span>
+                    </button>
+                  ))}
+                </div>
               </div>
-              <label className="block" htmlFor={"ssm-order-8"}>
-                {t("note")}
-                <Input
-                  id={"ssm-order-8"}
-                  onChange={(e) => setNote(e.target.value)}
-                  value={note}
-                />
-              </label>
-              <label className="flex gap-2">
-                <input
-                  checked={sendConfirmation}
-                  disabled={!conversationId}
-                  onChange={(e) => setSendConfirmation(e.target.checked)}
-                  type="checkbox"
-                />
-                {t("sendConfirmation")}
-              </label>
-              {!valid && cart.length > 0 && (
-                <p className="text-destructive text-sm">{t("invalid")}</p>
-              )}
-              <Button disabled={busy || !valid} onClick={submit}>
-                {t("create")}
-              </Button>
+              <div className="space-y-3">
+                <h4 className="font-semibold">{t("cart")}</h4>
+                {cart.map((item) => (
+                  <div className="space-y-2 rounded border p-2" key={item.id}>
+                    <p>
+                      {item.name}{" "}
+                      <Badge className="font-mono" variant="outline">
+                        {item.sku}
+                      </Badge>
+                    </p>
+                    <div className="grid grid-cols-[2rem_3rem_2rem_minmax(0,1fr)_2rem] items-end gap-1">
+                      <Button
+                        aria-label={t("decreaseQuantity")}
+                        className="size-8"
+                        disabled={item.quantity <= 1}
+                        onClick={() =>
+                          setCart((items) =>
+                            items.map((i) =>
+                              i.id === item.id
+                                ? { ...i, quantity: i.quantity - 1 }
+                                : i,
+                            ),
+                          )
+                        }
+                        size="icon"
+                        type="button"
+                        variant="outline"
+                      >
+                        <MinusIcon />
+                      </Button>
+                      <label
+                        className="min-w-0"
+                        htmlFor={`ssm-order-5-${item.id}`}
+                      >
+                        {t("quantity")}
+                        <Input
+                          id={`ssm-order-5-${item.id}`}
+                          max={item.stock}
+                          min={1}
+                          onChange={(e) =>
+                            setCart(
+                              cart.map((i) =>
+                                i.id === item.id
+                                  ? { ...i, quantity: Number(e.target.value) }
+                                  : i,
+                              ),
+                            )
+                          }
+                          type="number"
+                          value={item.quantity}
+                        />
+                      </label>
+                      <Button
+                        aria-label={t("increaseQuantity")}
+                        className="size-8"
+                        disabled={item.quantity >= item.stock}
+                        onClick={() =>
+                          setCart((items) =>
+                            items.map((i) =>
+                              i.id === item.id
+                                ? { ...i, quantity: i.quantity + 1 }
+                                : i,
+                            ),
+                          )
+                        }
+                        size="icon"
+                        type="button"
+                        variant="outline"
+                      >
+                        <PlusIcon />
+                      </Button>
+                      <label
+                        className="min-w-0 flex-1"
+                        htmlFor={`ssm-order-6-${item.id}`}
+                      >
+                        {t("price")}
+                        <Input
+                          id={`ssm-order-6-${item.id}`}
+                          min={0}
+                          onChange={(e) =>
+                            setCart(
+                              cart.map((i) =>
+                                i.id === item.id
+                                  ? { ...i, unitPrice: Number(e.target.value) }
+                                  : i,
+                              ),
+                            )
+                          }
+                          type="number"
+                          value={item.unitPrice}
+                        />
+                      </label>
+                      <Button
+                        aria-label={t("remove")}
+                        className="size-8 p-0"
+                        onClick={() =>
+                          setCart(cart.filter((i) => i.id !== item.id))
+                        }
+                        size="sm"
+                        type="button"
+                        variant="outline"
+                      >
+                        <TrashIcon className="size-4" />
+                      </Button>
+                    </div>
+                    <p className="text-right font-medium tabular-nums">
+                      {money(item.quantity * item.unitPrice)}
+                    </p>
+                  </div>
+                ))}
+                <div className="space-y-2 rounded bg-muted p-3">
+                  <p>
+                    {t("subtotal")}: {money(subtotal)}
+                  </p>
+                  {(
+                    [
+                      { key: "discount", value: discount, set: setDiscount },
+                      {
+                        key: "shipping",
+                        value: shippingFee,
+                        set: setShippingFee,
+                      },
+                      { key: "prepaid", value: prepaid, set: setPrepaid },
+                    ] as const
+                  ).map((f) => (
+                    <label
+                      className="block"
+                      htmlFor={`ssm-order-7-${f.key}`}
+                      key={f.key}
+                    >
+                      <span className="flex items-center justify-between">
+                        {t(f.key)}
+                        {f.key === "shipping" && (
+                          <Button
+                            onClick={() => setShippingFee(0)}
+                            size="sm"
+                            type="button"
+                            variant="ghost"
+                          >
+                            {t("freeship")}
+                          </Button>
+                        )}
+                        {f.key === "prepaid" && (
+                          <Button
+                            onClick={() => setPrepaid(Math.max(0, total))}
+                            size="sm"
+                            type="button"
+                            variant="ghost"
+                          >
+                            {t("paidInFull")}
+                          </Button>
+                        )}
+                      </span>
+                      <Input
+                        id={`ssm-order-7-${f.key}`}
+                        min={0}
+                        onChange={(e) => f.set(Number(e.target.value))}
+                        type="number"
+                        value={f.value}
+                      />
+                    </label>
+                  ))}
+                  <Separator />
+                  <p className="flex justify-between font-semibold tabular-nums">
+                    {t("total")}: {money(total)}
+                  </p>
+                  <p className="font-bold text-emerald-600 text-lg tabular-nums">
+                    {t("cod")}: {money(total - prepaid)}
+                  </p>
+                </div>
+                <label className="block" htmlFor={"ssm-order-8"}>
+                  {t("note")}
+                  <Input
+                    id={"ssm-order-8"}
+                    maxLength={4000}
+                    onChange={(e) => setNote(e.target.value)}
+                    value={note}
+                  />
+                </label>
+                <label className="flex gap-2" htmlFor="order-confirmation">
+                  <Checkbox
+                    checked={sendConfirmation}
+                    disabled={!conversationId}
+                    id="order-confirmation"
+                    onCheckedChange={(checked) =>
+                      setSendConfirmation(checked === true)
+                    }
+                  />
+                  {t("sendConfirmation")}
+                </label>
+                {!valid && cart.length > 0 && (
+                  <p className="text-destructive text-sm">{t("invalid")}</p>
+                )}
+              </div>
             </div>
+          </fieldset>
+          <div className="sticky bottom-0 border-t bg-background py-3">
+            <Button className="w-full" disabled={busy || !valid} type="submit">
+              {t("createWithCod", { cod: money(total - prepaid) })}
+            </Button>
           </div>
-        </DialogContent>
-      </Dialog>
-    </section>
+        </form>
+      </TabsContent>
+    </Tabs>
   )
 }

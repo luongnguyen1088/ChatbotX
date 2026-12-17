@@ -722,7 +722,8 @@
       "label": "Luồng",
       "placeholder": "Chọn luồng",
       "aiGenerateTextAgent": "{aiName}: Tạo văn bản Agent",
-      "aiDeleteMessageHistory": "{aiName}: Xóa lịch sử tin nhắn"
+      "aiDeleteMessageHistory": "{aiName}: Xóa lịch sử tin nhắn",
+      "aiExtractData": "{aiName}: Trích xuất dữ liệu"
     },
     "steps": {
       "label": "Bước",
@@ -1486,7 +1487,13 @@
     "sendGrid": {
       "label": "SendGrid"
     },
-    "currentVersion": "Hiện tại"
+    "currentVersion": "Hiện tại",
+    "currentPassword": {
+      "label": "Mật khẩu hiện tại"
+    },
+    "messengerTemplateId": {
+      "label": "Mẫu Messenger"
+    }
   },
   "flows": {
     "title": "Luồng",
@@ -1592,7 +1599,8 @@
       "noFlowsAvailable": "Không có flow nào",
       "splitTraffic": "Chia lưu lượng",
       "aiEditImage": "AI Chỉnh sửa hình ảnh",
-      "whatsappFlow": "Luồng WhatsApp"
+      "whatsappFlow": "Luồng WhatsApp",
+      "aiExtractData": "AI trích xuất dữ liệu"
     },
     "splitTraffic": {
       "balanceHint": "Tổng phần trăm phải bằng 100%.",
@@ -2282,7 +2290,10 @@
     "passwordResetSuccess": "Đặt lại mật khẩu thành công",
     "resetPasswordTitle": "Đặt lại mật khẩu",
     "resetPasswordDescription": "Nhập mật khẩu mới của bạn bên dưới.",
-    "signUpTitle": "Đăng ký vào {name}"
+    "signUpTitle": "Đăng ký vào {name}",
+    "changePasswordDescription": "Đặt mật khẩu mới trước khi tiếp tục.",
+    "changePasswordTitle": "Đổi mật khẩu",
+    "passwordChangeSuccess": "Đã đổi mật khẩu"
   },
   "emailTopics": {
     "title": "Chủ đề Email"
@@ -2539,7 +2550,15 @@
   },
   "zalo": {
     "title": "Zalo OA",
-    "refreshPermissions": "Làm mới quyền"
+    "refreshPermissions": "Làm mới quyền",
+    "tagSync": {
+      "enabledSince": "Đã bật từ {date}",
+      "disabled": "Đã tắt",
+      "description": "Đồng bộ các thẻ được gán tại đây với Zalo OA này.",
+      "title": "Đồng bộ thẻ",
+      "toggleSuccess": "Đã cập nhật cài đặt đồng bộ thẻ."
+    },
+    "duplicated": "Tài khoản Zalo OA này đã được kết nối với một không gian làm việc khác."
   },
   "telegram": {
     "description": "Tích hợp này cho phép bạn tạo bot Telegram.",
@@ -2617,7 +2636,16 @@
   "contacts": {
     "title": "Liên hệ",
     "exportTakingLong": "Xuất dữ liệu đang mất nhiều thời gian hơn dự kiến",
-    "exportTakingLongDescription": "Quá trình xuất vẫn đang xử lý. Bạn có thể đóng hộp thoại này và kiểm tra lại sau vài phút từ lịch sử xuất."
+    "exportTakingLongDescription": "Quá trình xuất vẫn đang xử lý. Bạn có thể đóng hộp thoại này và kiểm tra lại sau vài phút từ lịch sử xuất.",
+    "copyLink": "Sao chép liên kết",
+    "exportPreparingDescription": "Đang tạo tệp CSV. Vui lòng chờ trong giây lát.",
+    "exportDownloadCount": "Tải xuống ({count})",
+    "exportReadyDescription": "Sao chép liên kết bên dưới hoặc tải tệp trực tiếp.",
+    "linkCopied": "Đã sao chép liên kết vào bộ nhớ tạm",
+    "exportReadyTitle": "Tệp xuất đã sẵn sàng",
+    "exportPreparing": "Đang chuẩn bị tệp xuất…",
+    "exportFailed": "Xuất tệp thất bại. Vui lòng thử lại.",
+    "exportAllNotice": "Tất cả liên hệ khớp với bộ lọc hiện tại sẽ được xuất."
   },
   "errorLogs": {
     "title": "Nhật ký lỗi"
@@ -3053,6 +3081,19 @@
     "invalid": "Kiểm tra thông tin bắt buộc, tồn kho, số lượng và thanh toán.",
     "syncFailed": "Đã lưu đơn. Đồng bộ thất bại; vui lòng Đồng bộ lại.",
     "messageError": "Đã lưu đơn nhưng chưa gửi được xác nhận. Vui lòng Gửi xác nhận.",
-    "confirmation": "Đơn hàng {code}\nKhách hàng: {customer}\n{items}\nTổng: {total}\nThu hộ: {cod}\nĐịa chỉ: {address}"
+    "confirmation": "Đơn hàng {code}\nKhách hàng: {customer}\n{items}\nTổng: {total}\nThu hộ: {cod}\nĐịa chỉ: {address}",
+    "informationTab": "Thông tin",
+    "createTab": "Tạo đơn",
+    "historyTab": "Đơn hàng ({count})",
+    "reorder": "Mua lại",
+    "returningCustomer": "Khách quen • {count} đơn",
+    "newCustomer": "Khách mới",
+    "clearSearch": "Xóa tìm kiếm",
+    "increaseQuantity": "Tăng số lượng",
+    "decreaseQuantity": "Giảm số lượng",
+    "freeship": "Freeship",
+    "paidInFull": "Đã trả đủ",
+    "createWithCod": "Tạo đơn hàng • {cod}",
+    "reorderMissing": "Một số sản phẩm không còn bán đã được bỏ qua. Số lượng giới hạn theo tồn kho."
   }
 }

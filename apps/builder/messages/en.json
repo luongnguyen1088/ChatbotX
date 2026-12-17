@@ -358,7 +358,8 @@
       "blocked": "Blocked",
       "noAdminReply": "No admin reply",
       "contactCreatedAt": "Contact created at",
-      "interactedInLast24h": "Interacted in last 24 hours"
+      "interactedInLast24h": "Interacted in last 24 hours",
+      "language": "Language"
     }
   },
   "channels": {
@@ -456,7 +457,16 @@
       "startsWith": "Starts with",
       "endsWith": "Ends with",
       "isBetween": "Is between",
-      "notBetween": "Not between"
+      "notBetween": "Not between",
+      "hasNoValue": "Has no value",
+      "notInterval": "Not in interval",
+      "interval": "Interval",
+      "hasAnyValue": "Has any value",
+      "lessThanOrEqualTo": "Less than or equal to",
+      "greaterThan": "Greater than",
+      "doesNotContain": "Does not contain",
+      "lessThan": "Less than",
+      "greaterThanOrEqualTo": "Greater than or equal to"
     },
     "contactFilter": {
       "label": "Contact filter"
@@ -2163,7 +2173,8 @@
           "title": "Clone Results",
           "succeededTitle": "Succeeded",
           "close": "Close"
-        }
+        },
+        "description": "Select the Messenger channels to clone this template to. Only APPROVED templates can be cloned."
       }
     },
     "tagSync": {
@@ -2570,7 +2581,15 @@
   },
   "magicLinks": {
     "title": "Magic Links",
-    "description": "Create deep links that redirect to your URL with query parameters."
+    "description": "Create deep links that redirect to your URL with query parameters.",
+    "qrTitle": "QR code",
+    "copyTrackingLink": "Copy tracking link",
+    "qrDescription": "Share this code to open the tracking link.",
+    "pathName": "Path (name)",
+    "createDescription": "Visitors open /ml/{workspaceId}/your-name; the system redirects to your URL.",
+    "showQr": "Show QR code",
+    "variableHint": "Use double braces in the URL, for example https://example.com/?x={{utm_source}}. Values come from the tracking link query string.",
+    "pathHint": "This segment follows /ml/{workspaceId}/ in the public URL. Use only letters, numbers, underscores and hyphens."
   },
   "QRCode": {
     "title": "QR Code",
@@ -3056,6 +3075,25 @@
     "invalid": "Check required fields, stock, quantities and payment amounts.",
     "syncFailed": "Order saved. Sync failed; use Retry sync.",
     "messageError": "Order saved, but confirmation could not be sent. Try Send confirmation.",
-    "confirmation": "Order {code}\nCustomer: {customer}\n{items}\nTotal: {total}\nTo collect: {cod}\nAddress: {address}"
+    "confirmation": "Order {code}\nCustomer: {customer}\n{items}\nTotal: {total}\nTo collect: {cod}\nAddress: {address}",
+    "informationTab": "Information",
+    "createTab": "Create order",
+    "historyTab": "Orders ({count})",
+    "reorder": "Buy again",
+    "returningCustomer": "Returning customer • {count} orders",
+    "newCustomer": "New customer",
+    "clearSearch": "Clear search",
+    "increaseQuantity": "Increase quantity",
+    "decreaseQuantity": "Decrease quantity",
+    "freeship": "Free shipping",
+    "paidInFull": "Paid in full",
+    "createWithCod": "Create order • {cod}",
+    "reorderMissing": "Some products are unavailable and were left out. Quantities are limited to current stock."
+  },
+  "dialog": {
+    "deleteConfirmation": "Are you absolutely sure?\nThis action cannot be undone.\nThis will permanently delete {feature} from our servers.",
+    "disconnect": {
+      "description": "Are you sure you want to disconnect {feature}?"
+    }
   }
 }

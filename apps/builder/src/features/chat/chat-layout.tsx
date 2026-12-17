@@ -152,7 +152,7 @@ export const ChatLayout = (props: ChatLayoutProps) => {
       <ResizablePanel
         className="overflow-y-auto! h-screen px-4 py-3"
         defaultSize={`${layout[2] ?? 25}%`}
-        maxSize={"30%"}
+        maxSize={"45%"}
         minSize={"20%"}
       >
         {isFirstLoadConversation && isLoadingConversation && (
