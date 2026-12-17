@@ -3026,6 +3026,9 @@
     "description": "Connect your TikTok account to reply to direct messages.",
     "refreshToken": "Refresh Token"
   },
+  "inboxOrders": {
+    "inStockOnly": "In stock only"
+  },
   "smartSales": {
     "title": "Smart Sales Manager",
     "ordersTitle": "Orders (Smart Sales)",

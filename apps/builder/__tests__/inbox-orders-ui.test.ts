@@ -84,6 +84,57 @@ describe("extractChatOrderHints", () => {
       ])
     }
   })
+  it("ignores slang đc, delivery questions without address, and abbreviations embedded in words", () => {
+    for (const text of [
+      "Uhm chi ko gấp em ạ tại còn 3-40 kg nên em giao luc nào cung đc ý",
+      "shop. khách. ship. math. fax. atp. 1q.",
+      "gửi về tỉnh thì phí bao nhiêu shop?",
+      "nhận ở đâu vậy ạ?",
+    ]) {
+      expect(extractChatOrderHints([message(text)]).addresses).toEqual([])
+    }
+  })
+  it("strips conversational prefixes and trailing particles", () => {
+    const result = extractChatOrderHints([
+      message(
+        "Chào shop, mình tên Khách Test E2E, SĐT 0912000111, giao về 123 Nguyễn Trãi, Thanh Xuân, Hà Nội nhé",
+      ),
+    ])
+    expect(result).toEqual({
+      phones: ["0912000111"],
+      addresses: ["123 Nguyễn Trãi, Thanh Xuân, Hà Nội"],
+    })
+  })
+  it.each([
+    "ship về",
+    "gửi về",
+    "nhận ở",
+    "nhận tại",
+    "địa chỉ",
+    "đ/c",
+    "đc:",
+  ])("strips the delivery cue %s after conversational text", (cue) => {
+    expect(
+      extractChatOrderHints([message(`Chào shop, ${cue} 12 Nguyễn Trãi nha`)])
+        .addresses,
+    ).toEqual(["12 Nguyễn Trãi"])
+  })
+  it.each([
+    [
+      "Đ/c: 45 Lê Lợi, P. Bến Nghé, Q.1, TP.HCM",
+      "45 Lê Lợi, P. Bến Nghé, Q.1, TP.HCM",
+    ],
+    [
+      "Số 10 Ngõ 5 Đường Láng, Đống Đa, Hà Nội",
+      "Số 10 Ngõ 5 Đường Láng, Đống Đa, Hà Nội",
+    ],
+    ["đc：12 Lê Lợi nhá", "12 Lê Lợi"],
+    ["h. Bình Chánh", "h. Bình Chánh"],
+    ["x. Bình Hưng", "x. Bình Hưng"],
+    ["đường Nhé, xã Nha, Hà Nội", "đường Nhé, xã Nha, Hà Nội"],
+  ])("extracts the standard address %s", (text, expected) => {
+    expect(extractChatOrderHints([message(text)]).addresses).toEqual([expected])
+  })
   it("trims, collapses whitespace and bounds address length", () => {
     const result = extractChatOrderHints([
       message(`  \u0111\u01b0\u1eddng   ${"a".repeat(200)}  `),

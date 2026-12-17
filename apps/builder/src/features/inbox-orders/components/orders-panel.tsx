@@ -72,6 +72,7 @@ export function InboxOrdersPanel({
   onContactRefresh: () => void
 }) {
   const t = useTranslations("smartSales")
+  const ordersT = useTranslations("inboxOrders")
   const activeContact = useRef(contact.id)
   activeContact.current = contact.id
   const [status, setStatus] = useState<Awaited<
@@ -99,7 +100,11 @@ export function InboxOrdersPanel({
   )
   const [warehouseId, setWarehouseId] = useState("")
   const [query, setQuery] = useState("")
+  const [inStockOnly, setInStockOnly] = useState(false)
   const [products, setProducts] = useState<Product[]>([])
+  const visibleProducts = products
+    .filter((product) => !inStockOnly || product.stock > 0)
+    .sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0))
   const [cart, setCart] = useState<CartItem[]>([])
   const [name, setName] = useState(contact.fullName ?? "")
   const [phone, setPhone] = useState(contact.phoneNumber ?? "")
@@ -225,7 +230,10 @@ export function InboxOrdersPanel({
               {
                 ...product,
                 quantity: Math.min(item.quantity, product.stock),
-                unitPrice: Number(product.price),
+                unitPrice:
+                  Number(product.price) > 0
+                    ? Number(product.price)
+                    : item.price,
               },
             ]
           : []
@@ -363,14 +371,23 @@ export function InboxOrdersPanel({
   }
   return (
     <Tabs className="min-w-0" onValueChange={setTab} value={tab}>
-      <TabsList className="sticky top-0 z-10 w-full rounded-lg bg-muted px-1 shadow-none [&>div]:w-full [&>div]:gap-1">
-        <TabsTrigger className="flex-1 px-2 py-2" value="information">
+      <TabsList className="sticky top-0 z-10 w-full min-w-0 overflow-x-auto rounded-lg bg-muted px-1 shadow-none [&>div]:w-full [&>div]:min-w-0 [&>div]:gap-1">
+        <TabsTrigger
+          className="min-w-0 flex-1 truncate px-1.5 py-1.5 text-xs"
+          value="information"
+        >
           {t("informationTab")}
         </TabsTrigger>
-        <TabsTrigger className="flex-1 px-2 py-2" value="create">
+        <TabsTrigger
+          className="min-w-0 flex-1 truncate px-1.5 py-1.5 text-xs"
+          value="create"
+        >
           {t("createTab")}
         </TabsTrigger>
-        <TabsTrigger className="flex-1 px-2 py-2" value="history">
+        <TabsTrigger
+          className="min-w-0 flex-1 truncate px-1.5 py-1.5 text-xs"
+          value="history"
+        >
           {t("historyTab", { count: orders.length })}
         </TabsTrigger>
       </TabsList>
@@ -637,17 +654,25 @@ export function InboxOrdersPanel({
                   </Badge>
                 )}
                 <div className="flex flex-wrap gap-1">
-                  {hints.phones.map((hint) => (
-                    <Button
-                      key={hint}
-                      onClick={() => setPhone(hint)}
-                      size="sm"
-                      type="button"
-                      variant="outline"
-                    >
-                      + {hint}
-                    </Button>
-                  ))}
+                  {hints.phones
+                    .filter((hint) => {
+                      const norm = (v: string) => {
+                        const d = v.replace(/\D/g, "")
+                        return d.startsWith("84") ? `0${d.slice(2)}` : d
+                      }
+                      return norm(hint) !== norm(phone)
+                    })
+                    .map((hint) => (
+                      <Button
+                        key={hint}
+                        onClick={() => setPhone(hint)}
+                        size="sm"
+                        type="button"
+                        variant="outline"
+                      >
+                        + {hint}
+                      </Button>
+                    ))}
                 </div>
                 <label className="block" htmlFor={"ssm-order-3"}>
                   {t("address")}
@@ -661,18 +686,24 @@ export function InboxOrdersPanel({
                   />
                 </label>
                 <div className="flex flex-wrap gap-1">
-                  {hints.addresses.map((hint) => (
-                    <Button
-                      className="h-auto max-w-full whitespace-normal text-left"
-                      key={hint}
-                      onClick={() => setAddress(hint)}
-                      size="sm"
-                      type="button"
-                      variant="outline"
-                    >
-                      {hint}
-                    </Button>
-                  ))}
+                  {hints.addresses
+                    .filter(
+                      (hint) =>
+                        hint.trim().toLocaleLowerCase("vi") !==
+                        address.trim().toLocaleLowerCase("vi"),
+                    )
+                    .map((hint) => (
+                      <Button
+                        className="h-auto max-w-full whitespace-normal text-left"
+                        key={hint}
+                        onClick={() => setAddress(hint)}
+                        size="sm"
+                        type="button"
+                        variant="outline"
+                      >
+                        {hint}
+                      </Button>
+                    ))}
                 </div>
                 <label className="relative block" htmlFor={"ssm-order-4"}>
                   <SearchIcon className="absolute bottom-2 left-2 size-4 text-muted-foreground" />
@@ -697,8 +728,17 @@ export function InboxOrdersPanel({
                     </Button>
                   )}
                 </label>
+                <Button
+                  aria-pressed={inStockOnly}
+                  onClick={() => setInStockOnly((value) => !value)}
+                  size="sm"
+                  type="button"
+                  variant={inStockOnly ? "secondary" : "outline"}
+                >
+                  {ordersT("inStockOnly")}
+                </Button>
                 <div className="max-h-64 space-y-1 overflow-y-auto">
-                  {products.map((p) => (
+                  {visibleProducts.map((p) => (
                     <button
                       className="flex w-full justify-between rounded border p-2 text-left text-sm disabled:opacity-50"
                       disabled={
@@ -761,16 +801,30 @@ export function InboxOrdersPanel({
                 <h4 className="font-semibold">{t("cart")}</h4>
                 {cart.map((item) => (
                   <div className="space-y-2 rounded border p-2" key={item.id}>
-                    <p>
-                      {item.name}{" "}
-                      <Badge className="font-mono" variant="outline">
-                        {item.sku}
-                      </Badge>
-                    </p>
-                    <div className="grid grid-cols-[2rem_3rem_2rem_minmax(0,1fr)_2rem] items-end gap-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="min-w-0 break-words">
+                        {item.name}{" "}
+                        <Badge className="font-mono" variant="outline">
+                          {item.sku}
+                        </Badge>
+                      </p>
+                      <Button
+                        aria-label={t("remove")}
+                        className="size-8 shrink-0 p-0"
+                        onClick={() =>
+                          setCart(cart.filter((i) => i.id !== item.id))
+                        }
+                        size="sm"
+                        type="button"
+                        variant="outline"
+                      >
+                        <TrashIcon className="size-4" />
+                      </Button>
+                    </div>
+                    <div className="flex min-w-0 items-end gap-1">
                       <Button
                         aria-label={t("decreaseQuantity")}
-                        className="size-8"
+                        className="size-8 shrink-0"
                         disabled={item.quantity <= 1}
                         onClick={() =>
                           setCart((items) =>
@@ -788,11 +842,12 @@ export function InboxOrdersPanel({
                         <MinusIcon />
                       </Button>
                       <label
-                        className="min-w-0"
+                        className="w-12 shrink-0"
                         htmlFor={`ssm-order-5-${item.id}`}
                       >
                         {t("quantity")}
                         <Input
+                          className="w-12 px-1"
                           id={`ssm-order-5-${item.id}`}
                           max={item.stock}
                           min={1}
@@ -811,7 +866,7 @@ export function InboxOrdersPanel({
                       </label>
                       <Button
                         aria-label={t("increaseQuantity")}
-                        className="size-8"
+                        className="size-8 shrink-0"
                         disabled={item.quantity >= item.stock}
                         onClick={() =>
                           setCart((items) =>
@@ -834,37 +889,36 @@ export function InboxOrdersPanel({
                       >
                         {t("price")}
                         <Input
+                          className="min-w-0 flex-1 px-1"
                           id={`ssm-order-6-${item.id}`}
                           min={0}
                           onChange={(e) =>
                             setCart(
                               cart.map((i) =>
                                 i.id === item.id
-                                  ? { ...i, unitPrice: Number(e.target.value) }
+                                  ? {
+                                      ...i,
+                                      unitPrice: Number.isFinite(
+                                        e.target.valueAsNumber,
+                                      )
+                                        ? e.target.valueAsNumber
+                                        : 0,
+                                    }
                                   : i,
                               ),
                             )
                           }
                           type="number"
-                          value={item.unitPrice}
+                          value={
+                            Number.isFinite(item.unitPrice) ? item.unitPrice : 0
+                          }
                         />
                       </label>
-                      <Button
-                        aria-label={t("remove")}
-                        className="size-8 p-0"
-                        onClick={() =>
-                          setCart(cart.filter((i) => i.id !== item.id))
-                        }
-                        size="sm"
-                        type="button"
-                        variant="outline"
-                      >
-                        <TrashIcon className="size-4" />
-                      </Button>
+
+                      <p className="max-w-24 shrink-0 break-words text-right font-medium text-xs tabular-nums">
+                        {money(item.quantity * item.unitPrice)}
+                      </p>
                     </div>
-                    <p className="text-right font-medium tabular-nums">
-                      {money(item.quantity * item.unitPrice)}
-                    </p>
                   </div>
                 ))}
                 <div className="space-y-2 rounded bg-muted p-3">

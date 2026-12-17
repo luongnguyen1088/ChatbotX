@@ -3032,6 +3032,9 @@
     "description": "Kết nối tài khoản TikTok để trả lời tin nhắn trực tiếp.",
     "refreshToken": "Làm mới Token"
   },
+  "inboxOrders": {
+    "inStockOnly": "Chỉ còn hàng"
+  },
   "smartSales": {
     "title": "Smart Sales Manager",
     "ordersTitle": "Đơn hàng (Smart Sales)",

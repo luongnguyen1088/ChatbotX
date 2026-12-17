@@ -100,7 +100,7 @@ export const ChatLayout = (props: ChatLayoutProps) => {
       <ResizableHandle withHandle />
 
       {/* MESSAGE LIST */}
-      <ResizablePanel className="pt-3" defaultSize={`${layout[1] ?? 50}%`}>
+      <ResizablePanel className="pt-3" defaultSize={`${layout[1] ?? 43}%`}>
         {isFirstLoadConversation && isLoadingConversation && (
           <Loader2Icon className="mx-auto my-4 animate-spin" />
         )}
@@ -151,7 +151,7 @@ export const ChatLayout = (props: ChatLayoutProps) => {
       {/* CONTACT DETAIL */}
       <ResizablePanel
         className="overflow-y-auto! h-screen px-4 py-3"
-        defaultSize={`${layout[2] ?? 25}%`}
+        defaultSize={`${layout[2] ?? 32}%`}
         maxSize={"45%"}
         minSize={"20%"}
       >
