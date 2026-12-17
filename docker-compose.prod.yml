@@ -30,6 +30,10 @@ services:
       start_period: 20s
     networks:
       - chatbotx-network
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
 
   redis:
     image: redis:8-alpine
@@ -44,6 +48,10 @@ services:
       retries: 5
     networks:
       - chatbotx-network
+    deploy:
+      resources:
+        limits:
+          memory: 256M
 
   filesystem:
     image: rustfs/rustfs:latest
@@ -70,6 +78,10 @@ services:
     networks:
       - chatbotx-network
       - dokploy-network
+    deploy:
+      resources:
+        limits:
+          memory: 512M
 
   filesystem-init:
     image: rustfs/rc:latest
@@ -102,7 +114,7 @@ services:
       HOSTNAME: "0.0.0.0"
       RUN_DB_MIGRATE: ${RUN_DB_MIGRATE:-true}
       RUN_DB_SEED: ${RUN_DB_SEED:-false}
-      NODE_OPTIONS: ${BUILDER_NODE_OPTIONS:---max-old-space-size=2048}
+      NODE_OPTIONS: ${BUILDER_NODE_OPTIONS:---max-old-space-size=1280}
     depends_on:
       postgres:
         condition: service_healthy
@@ -125,6 +137,10 @@ services:
     networks:
       - chatbotx-network
       - dokploy-network
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
 
   worker:
     image: ${WORKER_IMAGE:-ghcr.io/luongnguyen1088/chatbotx-worker:main}
@@ -134,7 +150,7 @@ services:
       - path: .env
         required: false
     environment:
-      NODE_OPTIONS: ${WORKER_NODE_OPTIONS:---max-old-space-size=2048}
+      NODE_OPTIONS: ${WORKER_NODE_OPTIONS:---max-old-space-size=1280}
     depends_on:
       postgres:
         condition: service_healthy
@@ -146,6 +162,10 @@ services:
         condition: service_healthy
     networks:
       - chatbotx-network
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
 
   realtime:
     image: ${REALTIME_IMAGE:-ghcr.io/luongnguyen1088/chatbotx-realtime:main}
@@ -163,3 +183,7 @@ services:
     networks:
       - chatbotx-network
       - dokploy-network
+    deploy:
+      resources:
+        limits:
+          memory: 256M
