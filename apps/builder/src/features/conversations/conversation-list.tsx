@@ -13,9 +13,10 @@ import { Skeleton } from "@chatbotx.io/ui/components/ui/skeleton"
 import { SearchIcon, UserPlusIcon } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
-import { type GridComponents, Virtuoso } from "react-virtuoso"
+import { type GridComponents, type ListRange, Virtuoso } from "react-virtuoso"
+import { isDeepEqual } from "remeda"
 import { useDebouncedCallback } from "use-debounce"
 import { TagStoreProvider } from "@/features/tags/provider/tag-store-context"
 import type { ConversationFilters } from "../chat/store/chat-store"
@@ -26,6 +27,7 @@ import { ConversationFilter } from "./conversation-filter"
 import { ConversationInboxFilter } from "./conversation-inbox-filter"
 import ConversationItem from "./conversation-item"
 import { ConversationQuickRail } from "./conversation-quick-rail"
+import type { ListConversationItemResource } from "./schema/resource"
 
 export default function ConversationList({
   workspaceId,
@@ -35,16 +37,22 @@ export default function ConversationList({
   const t = useTranslations()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const {
-    conversations,
-    loadMoreConversations,
-    filters,
-    setFilters,
-    resetState,
-    nextCursorConversation,
-    isLoadingConversation,
-    setActiveConversationId,
-  } = useChatStore((state) => state)
+  const conversations = useChatStore((state) => state.conversations)
+  const loadMoreConversations = useChatStore(
+    (state) => state.loadMoreConversations,
+  )
+  const filters = useChatStore((state) => state.filters)
+  const setFilters = useChatStore((state) => state.setFilters)
+  const resetState = useChatStore((state) => state.resetState)
+  const nextCursorConversation = useChatStore(
+    (state) => state.nextCursorConversation,
+  )
+  const isLoadingConversation = useChatStore(
+    (state) => state.isLoadingConversation,
+  )
+  const setActiveConversationId = useChatStore(
+    (state) => state.setActiveConversationId,
+  )
 
   const [showSearchInput, setShowSearchInput] = useState(false)
 
@@ -59,11 +67,11 @@ export default function ConversationList({
   }, [page])
 
   // Load more items when reaching the end of the list
-  const loadMoreItems = () => {
+  const loadMoreItems = useCallback(() => {
     if (!isLoadingConversation && hasNextPage) {
       setPage((prev) => prev + 1)
     }
-  }
+  }, [isLoadingConversation, hasNextPage])
 
   const handleChange = useDebouncedCallback(() => {
     resetState()
@@ -87,23 +95,55 @@ export default function ConversationList({
     },
   })
 
+  const syncingFromStoreRef = useRef(false)
   const inboxOptions = useInboxOptionsByChannel()
   useEffect(() => {
     if (
       Object.keys(filters).length &&
-      JSON.stringify(form.getValues()) !== JSON.stringify(filters)
+      !isDeepEqual(form.getValues(), filters)
     ) {
-      form.reset(filters)
+      syncingFromStoreRef.current = true
+      try {
+        form.reset(filters)
+      } finally {
+        syncingFromStoreRef.current = false
+      }
     }
   }, [filters, form])
 
   useEffect(() => {
     const subscription = form.watch((values) => {
+      if (syncingFromStoreRef.current || isDeepEqual(values, filters)) {
+        return
+      }
       setFilters(values as ConversationFilters)
       handleChange()
     })
     return () => subscription.unsubscribe()
-  }, [form, handleChange, setFilters])
+  }, [filters, form, handleChange, setFilters])
+
+  const itemContent = useCallback(
+    (_: number, item: ListConversationItemResource) => (
+      <ConversationItem
+        conversation={item}
+        onSelect={() => {
+          const params = new URLSearchParams(searchParams.toString())
+          params.set("conversationId", item.id.toString())
+          router.replace(`?${params.toString()}`)
+          setActiveConversationId(item.id)
+        }}
+      />
+    ),
+    [router, searchParams, setActiveConversationId],
+  )
+  const rangeChanged = useCallback(
+    ({ endIndex }: ListRange) => {
+      if (endIndex >= conversations.length - 5) {
+        loadMoreItems()
+      }
+    },
+    [conversations.length, loadMoreItems],
+  )
 
   return (
     <Form {...form}>
@@ -178,27 +218,10 @@ export default function ConversationList({
             />
           )}
           <Virtuoso
-            components={{
-              List: ConversationListList,
-              Footer: ConversationListFooter,
-            }}
+            components={CONVERSATION_VIRTUOSO_COMPONENTS}
             data={conversations}
-            itemContent={(_, item) => (
-              <ConversationItem
-                conversation={item}
-                onSelect={() => {
-                  const params = new URLSearchParams(searchParams.toString())
-                  params.set("conversationId", item.id.toString())
-                  router.replace(`?${params.toString()}`)
-                  setActiveConversationId(item.id)
-                }}
-              />
-            )}
-            rangeChanged={({ endIndex }) => {
-              if (endIndex >= conversations.length - 5) {
-                loadMoreItems()
-              }
-            }}
+            itemContent={itemContent}
+            rangeChanged={rangeChanged}
           />
         </div>
       </form>
@@ -207,7 +230,9 @@ export default function ConversationList({
 }
 
 const ConversationListFooter: GridComponents["Footer"] = () => {
-  const { isLoadingConversation } = useChatStore((state) => state)
+  const isLoadingConversation = useChatStore(
+    (state) => state.isLoadingConversation,
+  )
 
   return isLoadingConversation ? (
     <div className="flex items-center space-x-2 px-3 py-2">
@@ -228,3 +253,8 @@ const ConversationListList: GridComponents["List"] = ({
     {children}
   </div>
 )
+
+const CONVERSATION_VIRTUOSO_COMPONENTS = {
+  List: ConversationListList,
+  Footer: ConversationListFooter,
+}

@@ -1,9 +1,10 @@
 "use client"
 
 import { Skeleton } from "@chatbotx.io/ui/components/ui/skeleton"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   type GridComponents,
+  type ListRange,
   Virtuoso,
   type VirtuosoHandle,
 } from "react-virtuoso"
@@ -48,40 +49,48 @@ export function WebchatMessageList() {
   }, [loadMoreMessages, initGuestSession, guestConversationId])
 
   // Load more items when reaching the end of the list
-  const loadMoreItems = () => {
+  const loadMoreItems = useCallback(() => {
     if (!isLoadMoreMessage && hasNextPage) {
       setPage((prev) => prev + 1)
     }
-  }
+  }, [isLoadMoreMessage, hasNextPage])
+
+  const itemContent = useCallback(
+    (
+      _: number,
+      item: MessageResourceWithRelations | { id: typeof TYPING_INDICATOR_ID },
+    ) =>
+      item.id === TYPING_INDICATOR_ID ? (
+        <TypingIndicator />
+      ) : (
+        <MessageItem
+          guestDisplay={true}
+          key={item.id}
+          message={item as MessageResourceWithRelations}
+          onPostback={sendPostback}
+        />
+      ),
+    [sendPostback],
+  )
+  const rangeChanged = useCallback(
+    ({ startIndex }: ListRange) => {
+      if (startIndex <= 5 && page !== 1) {
+        loadMoreItems()
+      }
+    },
+    [page, loadMoreItems],
+  )
 
   return (
     <div className="relative flex flex-1 flex-col px-3 py-3">
       <Virtuoso
         alignToBottom={true}
-        components={{
-          List: MessageComponentList,
-          Header: MessageComponentHeader,
-        }}
+        components={WEBCHAT_VIRTUOSO_COMPONENTS}
         data={data}
         followOutput
-        initialTopMostItemIndex={{ index: "LAST" }}
-        itemContent={(_, item) =>
-          item.id === TYPING_INDICATOR_ID ? (
-            <TypingIndicator />
-          ) : (
-            <MessageItem
-              guestDisplay={true}
-              key={item.id}
-              message={item as MessageResourceWithRelations}
-              onPostback={sendPostback}
-            />
-          )
-        }
-        rangeChanged={({ startIndex }) => {
-          if (startIndex <= 5 && page !== 1) {
-            loadMoreItems()
-          }
-        }}
+        initialTopMostItemIndex={INITIAL_TOP_MOST_ITEM_INDEX}
+        itemContent={itemContent}
+        rangeChanged={rangeChanged}
         ref={virtuosoRef}
       />
     </div>
@@ -125,3 +134,9 @@ const MessageComponentList: GridComponents["List"] = ({
     {children}
   </div>
 )
+
+const WEBCHAT_VIRTUOSO_COMPONENTS = {
+  List: MessageComponentList,
+  Header: MessageComponentHeader,
+}
+const INITIAL_TOP_MOST_ITEM_INDEX = { index: "LAST" as const }

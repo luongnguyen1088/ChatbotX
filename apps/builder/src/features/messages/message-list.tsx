@@ -3,7 +3,7 @@
 import { Skeleton } from "@chatbotx.io/ui/components/ui/skeleton"
 import { useTranslations } from "next-intl"
 import { useAction } from "next-safe-action/hooks"
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { type GridComponents, Virtuoso } from "react-virtuoso"
 import { toast } from "sonner"
 import { useWorkspaceId } from "@/hooks/routing"
@@ -22,18 +22,22 @@ export function MessageList() {
   const workspaceId = useWorkspaceId()
   const t = useTranslations()
 
-  const {
-    messages,
-    loadMoreMessages,
-    isLoadMoreMessage,
-    hasNextMessagePage,
-    activeConversationId,
-    setReplyToMessage,
-    markMessagesDeleted,
-    markMessagesRestored,
-    updateMessageText,
-    updateMessageAttributes,
-  } = useChatStore((state) => state)
+  const messages = useChatStore((state) => state.messages)
+  const loadMoreMessages = useChatStore((state) => state.loadMoreMessages)
+  const isLoadMoreMessage = useChatStore((state) => state.isLoadMoreMessage)
+  const hasNextMessagePage = useChatStore((state) => state.hasNextMessagePage)
+  const activeConversationId = useChatStore(
+    (state) => state.activeConversationId,
+  )
+  const setReplyToMessage = useChatStore((state) => state.setReplyToMessage)
+  const markMessagesDeleted = useChatStore((state) => state.markMessagesDeleted)
+  const markMessagesRestored = useChatStore(
+    (state) => state.markMessagesRestored,
+  )
+  const updateMessageText = useChatStore((state) => state.updateMessageText)
+  const updateMessageAttributes = useChatStore(
+    (state) => state.updateMessageAttributes,
+  )
 
   const { execute: deleteMessage } = useAction(
     deleteMessageAction.bind(null, workspaceId, activeConversationId ?? ""),
@@ -88,70 +92,81 @@ export function MessageList() {
     },
   )
 
-  const handleReplyComment = (comment: { commentId: string; text: string }) => {
-    const message = messages.find((m) => m.sourceId === comment.commentId)
-    if (message) {
-      setReplyToMessage(message)
-    }
-  }
+  const handleReplyComment = useCallback(
+    (comment: { commentId: string; text: string }) => {
+      const message = messages.find((m) => m.sourceId === comment.commentId)
+      if (message) {
+        setReplyToMessage(message)
+      }
+    },
+    [messages, setReplyToMessage],
+  )
 
-  const handleDeleteComment = ({
-    id,
-    createdAt,
-  }: {
-    id: string
-    createdAt: Date
-  }) => {
-    markMessagesDeleted([id])
-    deleteMessage({
-      id,
-      createdAt,
-    })
-  }
+  const handleDeleteComment = useCallback(
+    ({ id, createdAt }: { id: string; createdAt: Date }) => {
+      markMessagesDeleted([id])
+      deleteMessage({
+        id,
+        createdAt,
+      })
+    },
+    [markMessagesDeleted, deleteMessage],
+  )
 
-  const handleEditMessage = (message: {
-    id: string
-    createdAt: Date
-    text: string
-    newAttachmentPath?: string
-    newAttachmentPublicUrl?: string
-    newAttachmentMimeType?: string
-    newAttachmentName?: string
-    newAttachmentSize?: number
-    removeAttachment?: boolean
-  }) => {
-    editMessage({
-      messageId: message.id,
-      createdAt: message.createdAt,
-      newText: message.text,
-      newAttachmentPath: message.newAttachmentPath,
-      newAttachmentPublicUrl: message.newAttachmentPublicUrl,
-      newAttachmentMimeType: message.newAttachmentMimeType,
-      newAttachmentName: message.newAttachmentName,
-      newAttachmentSize: message.newAttachmentSize,
-      removeAttachment: message.removeAttachment,
-    })
-  }
+  const handleEditMessage = useCallback(
+    (message: {
+      id: string
+      createdAt: Date
+      text: string
+      newAttachmentPath?: string
+      newAttachmentPublicUrl?: string
+      newAttachmentMimeType?: string
+      newAttachmentName?: string
+      newAttachmentSize?: number
+      removeAttachment?: boolean
+    }) => {
+      editMessage({
+        messageId: message.id,
+        createdAt: message.createdAt,
+        newText: message.text,
+        newAttachmentPath: message.newAttachmentPath,
+        newAttachmentPublicUrl: message.newAttachmentPublicUrl,
+        newAttachmentMimeType: message.newAttachmentMimeType,
+        newAttachmentName: message.newAttachmentName,
+        newAttachmentSize: message.newAttachmentSize,
+        removeAttachment: message.removeAttachment,
+      })
+    },
+    [editMessage],
+  )
 
-  const handleChangeLikeState = (message: MessageResourceWithRelations) => {
-    const current =
-      (message.attributes as { liked?: boolean; hidden?: boolean } | null) ?? {}
-    changeMessageAttributes({
-      messageId: message.id,
-      createdAt: message.createdAt,
-      liked: !current.liked,
-    })
-  }
+  const handleChangeLikeState = useCallback(
+    (message: MessageResourceWithRelations) => {
+      const current =
+        (message.attributes as { liked?: boolean; hidden?: boolean } | null) ??
+        {}
+      changeMessageAttributes({
+        messageId: message.id,
+        createdAt: message.createdAt,
+        liked: !current.liked,
+      })
+    },
+    [changeMessageAttributes],
+  )
 
-  const handleChangeHideState = (message: MessageResourceWithRelations) => {
-    const current =
-      (message.attributes as { liked?: boolean; hidden?: boolean } | null) ?? {}
-    changeMessageAttributes({
-      messageId: message.id,
-      createdAt: message.createdAt,
-      hidden: !current.hidden,
-    })
-  }
+  const handleChangeHideState = useCallback(
+    (message: MessageResourceWithRelations) => {
+      const current =
+        (message.attributes as { liked?: boolean; hidden?: boolean } | null) ??
+        {}
+      changeMessageAttributes({
+        messageId: message.id,
+        createdAt: message.createdAt,
+        hidden: !current.hidden,
+      })
+    },
+    [changeMessageAttributes],
+  )
 
   const [firstItemIndex, setFirstItemIndex] = useState(START_INDEX)
   const prevLengthRef = useRef(0)
@@ -202,42 +217,56 @@ export function MessageList() {
     prevLengthRef.current = messages.length
   }, [messages.length])
 
-  const loadMoreItems = () => {
+  const loadMoreItems = useCallback(() => {
     if (isLoadMoreMessage || !hasNextMessagePage || messages.length === 0) {
       return
     }
     prependPendingRef.current = true
     loadMoreMessages(workspaceId, MESSAGE_LIST_PER_PAGE)
-  }
+  }, [
+    isLoadMoreMessage,
+    hasNextMessagePage,
+    messages.length,
+    loadMoreMessages,
+    workspaceId,
+  ])
+
+  const itemContent = useCallback(
+    (_: number, message: MessageResourceWithRelations) => (
+      <MessageItem
+        key={message.id}
+        message={message}
+        onChangeHide={() => handleChangeHideState(message)}
+        onChangeLike={() => handleChangeLikeState(message)}
+        onDelete={() => {
+          handleDeleteComment({
+            id: message.id,
+            createdAt: message.createdAt,
+          })
+        }}
+        onEdit={handleEditMessage}
+        onReply={handleReplyComment}
+      />
+    ),
+    [
+      handleChangeHideState,
+      handleChangeLikeState,
+      handleDeleteComment,
+      handleEditMessage,
+      handleReplyComment,
+    ],
+  )
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[#EBE6DC] px-3 dark:bg-zinc-900">
       <Virtuoso
         alignToBottom={true}
-        components={{
-          List: MessageComponentList,
-          Header: MessageComponentHeader,
-        }}
+        components={MESSAGE_VIRTUOSO_COMPONENTS}
         data={messages}
         firstItemIndex={firstItemIndex}
         followOutput
-        initialTopMostItemIndex={{ index: "LAST" }}
-        itemContent={(_, message) => (
-          <MessageItem
-            key={message.id}
-            message={message}
-            onChangeHide={() => handleChangeHideState(message)}
-            onChangeLike={() => handleChangeLikeState(message)}
-            onDelete={() => {
-              handleDeleteComment({
-                id: message.id,
-                createdAt: message.createdAt,
-              })
-            }}
-            onEdit={handleEditMessage}
-            onReply={handleReplyComment}
-          />
-        )}
+        initialTopMostItemIndex={INITIAL_TOP_MOST_ITEM_INDEX}
+        itemContent={itemContent}
         startReached={loadMoreItems}
       />
     </div>
@@ -245,7 +274,7 @@ export function MessageList() {
 }
 
 const MessageComponentHeader: GridComponents["Header"] = () => {
-  const { isLoadMoreMessage } = useChatStore((state) => state)
+  const isLoadMoreMessage = useChatStore((state) => state.isLoadMoreMessage)
 
   return (
     <>
@@ -263,10 +292,13 @@ const MessageComponentList: GridComponents["List"] = ({
   children,
   ...props
 }) => (
-  <div
-    {...props}
-    className="virtuoso-item-list flex flex-col gap-1.5 [&>div:first-child]:mt-3"
-  >
+  <div {...props} className="virtuoso-item-list flex flex-col gap-1.5 pt-3">
     {children}
   </div>
 )
+
+const MESSAGE_VIRTUOSO_COMPONENTS = {
+  List: MessageComponentList,
+  Header: MessageComponentHeader,
+}
+const INITIAL_TOP_MOST_ITEM_INDEX = { index: "LAST" as const }
