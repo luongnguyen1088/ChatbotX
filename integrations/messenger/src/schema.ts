@@ -56,28 +56,14 @@ export type MessengerActions<
   >
 }
 
-// Common attachment types
-const attachmentTypeSchema = z.enum([
-  "image",
-  "video",
-  "audio",
-  "file",
-  "template",
-])
-
-// Base attachment payload — url optional because template attachments have no url
-const baseAttachmentPayloadSchema = z.object({
-  url: z.url().optional(),
-})
-
 // Common ID schemas
 const idSchema = z.object({
   id: z.string(),
 })
 
 export const messengerAttachmentSchema = z.object({
-  type: attachmentTypeSchema,
-  payload: baseAttachmentPayloadSchema,
+  type: z.string(),
+  payload: z.object({ url: z.string().optional() }).passthrough().optional(),
 })
 export type MessengerAttachment = z.infer<typeof messengerAttachmentSchema>
 
@@ -96,31 +82,31 @@ export const messengerMessageSchema = z.object({
 export type MessengerMessage = z.infer<typeof messengerMessageSchema>
 
 export const messengerDeliverySchema = z.object({
-  mids: z.array(z.string()),
-  watermark: z.number(),
+  mids: z.array(z.string()).optional(),
+  watermark: z.number().optional(),
 })
 
 export const messengerReadSchema = z.object({
-  watermark: z.number(),
+  watermark: z.number().optional(),
 })
 
 export const messengerPostbackSchema = z.object({
-  mid: z.string(),
-  title: z.string(),
-  payload: z.string(),
+  mid: z.string().optional(),
+  title: z.string().optional(),
+  payload: z.string().optional(),
 })
 
 export const messengerReferralSchema = z.object({
-  ref: z.string(),
-  source: z.string(),
-  type: z.string(),
+  ref: z.string().optional(),
+  source: z.string().optional(),
+  type: z.string().optional(),
 })
 export type MessengerReferral = z.infer<typeof messengerReferralSchema>
 
 export const messengerMessagingEventSchema = z.object({
-  sender: idSchema,
-  recipient: idSchema,
-  timestamp: z.number(),
+  sender: idSchema.optional(),
+  recipient: idSchema.optional(),
+  timestamp: z.number().optional(),
   message: messengerMessageSchema.optional(),
   delivery: messengerDeliverySchema.optional(),
   read: messengerReadSchema.optional(),

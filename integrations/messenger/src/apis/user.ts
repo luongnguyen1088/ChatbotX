@@ -6,7 +6,7 @@ import type {
   UserCustomSettings,
 } from "@chatbotx.io/sdk"
 import { createId } from "@chatbotx.io/utils"
-import { API_URL, DEFAULT_API_VERSION } from "../constants"
+import { DEFAULT_API_VERSION } from "../constants"
 import { rescue } from "../exception"
 import { facebookGraphClient } from "../lib/http-client"
 import { logger } from "../lib/logger"
@@ -15,6 +15,8 @@ import type {
   MessengerAuthValue,
   MessengerProfileRequest,
 } from "../schema"
+
+const nameWhitespace = /\s+/
 
 export const setUserPersistentMenu = (props: {
   ctx: Context<MessengerAuthValue>
@@ -99,15 +101,14 @@ export const deleteUserPersistentMenu = (props: {
 }
 
 export const getUserProfile: ContactHandlers<MessengerAuthValue>["getProfile"] =
-  (props) => {
+  async (props) => {
     const {
       data: { sourceId },
       ctx,
     } = props
-    const endpoint = `${API_URL}/${ctx.auth.metadata.version}/${sourceId}`
-
-    return rescue(endpoint, async () => {
-      const response = await facebookGraphClient.get<FacebookUserProfile>(
+    let response: FacebookUserProfile
+    try {
+      response = await facebookGraphClient.get<FacebookUserProfile>(
         `${ctx.auth.metadata.version}/${sourceId}`,
         {
           headers: {
@@ -115,26 +116,56 @@ export const getUserProfile: ContactHandlers<MessengerAuthValue>["getProfile"] =
           },
         },
       )
-
-      const result: IncomingContact = {
-        sourceId,
-        firstName: response.first_name,
-        lastName: response.last_name,
-      }
-
-      if (response.profile_pic) {
-        try {
-          result.avatar = await getContactProfilePicture({
-            ctx,
-            pictureUrl: response.profile_pic,
-          })
-        } catch (error) {
-          logger.error(error, "getContactProfilePicture error")
+    } catch {
+      try {
+        const res = await facebookGraphClient.get<{
+          data?: { participants?: { data?: { id: string; name?: string }[] } }[]
+        }>(
+          `${ctx.auth.metadata.version}/${ctx.auth.metadata.pageId}/conversations`,
+          {
+            searchParams: {
+              platform: "MESSENGER",
+              user_id: sourceId,
+              fields: "participants",
+            },
+            headers: { Authorization: `Bearer ${ctx.auth.tokens.accessToken}` },
+          },
+        )
+        const participant = res.data?.[0]?.participants?.data?.find(
+          (item) => item.id === sourceId,
+        )
+        if (participant?.name?.trim()) {
+          const parts = participant.name.trim().split(nameWhitespace)
+          return {
+            sourceId,
+            firstName: parts[0],
+            lastName: parts.slice(1).join(" ") || undefined,
+          }
         }
+      } catch {
+        logger.warn("Failed to fetch Messenger contact profile fallback")
       }
+      return { sourceId }
+    }
 
-      return result
-    })
+    const result: IncomingContact = {
+      sourceId,
+      firstName: response.first_name,
+      lastName: response.last_name,
+    }
+
+    if (response.profile_pic) {
+      try {
+        result.avatar = await getContactProfilePicture({
+          ctx,
+          pictureUrl: response.profile_pic,
+        })
+      } catch (error) {
+        logger.error(error, "getContactProfilePicture error")
+      }
+    }
+
+    return result
   }
 
 const getContactProfilePicture = async ({

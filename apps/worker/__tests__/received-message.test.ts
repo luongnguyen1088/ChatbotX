@@ -106,6 +106,7 @@ vi.mock("@chatbotx.io/business", () => ({
   resolveTenantSettings: mockresolveTenantSettings,
   updateContactFromMessage: mockUpdateContactFromMessage,
   workspaceService: { find: mockWorkspaceFind },
+  conversationService: { findOrCreate: mockFindOrFail },
   quotaEnforcementService: {
     increment: mockQuotaIncrement,
     createNewContactWithMac: mockCreateNewContactWithMac,
@@ -487,5 +488,40 @@ describe("receiveMessage — new contact MAC gate", () => {
     // `contacts` is recorded inside createNewContactWithMac now, so the handler
     // must not increment it separately (avoids double-counting).
     expect(mockQuotaIncrement).not.toHaveBeenCalled()
+  })
+
+  test("saves the incoming message despite a failed profile lookup", async () => {
+    mockRunChannelHandler.mockImplementation((_channel, handler) => {
+      if (handler === "getProfile") {
+        throw new Error("Meta 400 code 100 subcode 33")
+      }
+      return Promise.resolve({
+        message: { ...baseIncomingMessage, attachments: [] },
+        contact: { sourceId: "psid-123", firstName: "Test" },
+        postbackAction: null,
+        quickReplyAction: null,
+        ref: null,
+      })
+    })
+    mockCreateNewContactWithMac.mockResolvedValue({
+      ok: true,
+      value: {
+        newContact: {
+          id: "contact-new",
+          workspaceId: "ws-1",
+          firstName: "Test",
+        },
+        contactInbox: fakeContactInbox,
+        conversation: fakeConversation,
+      },
+    })
+    await receiveMessage(baseProps)
+    expect(mockRunChannelHandler).toHaveBeenCalledWith(
+      "contact",
+      "getProfile",
+      expect.anything(),
+    )
+    expect(mockCreateNewContactWithMac).toHaveBeenCalled()
+    expect(mockCreateOrUpdate).toHaveBeenCalled()
   })
 })

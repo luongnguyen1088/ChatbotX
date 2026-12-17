@@ -147,6 +147,13 @@ const handleWebhookEvent = async (
         ...(entry.messaging ?? []),
         ...(entry.standby ?? []),
       ]) {
+        if (!(event.sender?.id && event.recipient?.id)) {
+          logger.debug(
+            { entryId: entry.id },
+            "Skipped Messenger event missing sender or recipient",
+          )
+          continue
+        }
         const normalizedPayload =
           webhookData.entry.length === 1 &&
           (entry.messaging?.length ?? 0) === 1 &&
@@ -190,7 +197,9 @@ const handleWebhookEvent = async (
               integrationType: "messenger",
               integrationIdentifier,
               payload: normalizedPayload,
-              action: event.postback.payload,
+              ...(event.postback.payload
+                ? { action: event.postback.payload }
+                : {}),
             },
           })
           continue
@@ -215,7 +224,20 @@ const handleWebhookEvent = async (
     }
   } catch (error) {
     // Raw errors (including Zod issues) can contain untrusted payload values.
-    logger.warn({ stage }, "Messenger webhook processing failed")
+    logger.warn(
+      {
+        stage,
+        ...(error instanceof z.ZodError
+          ? {
+              issuePaths: error.issues.slice(0, 10).map((issue) => ({
+                path: issue.path.join("."),
+                code: issue.code,
+              })),
+            }
+          : {}),
+      },
+      "Messenger webhook processing failed",
+    )
     const errorMessage =
       error instanceof MessengerWebhookException
         ? error.message

@@ -18,8 +18,12 @@ const event = (id: string, extra: object = {}) => ({
 })
 const entry = (extra: object = {}) => ({ id: "page", time: 1, ...extra })
 const queue = { add: vi.fn().mockResolvedValue(undefined) }
-async function invoke(entries: object[], signature?: string) {
-  const body = JSON.stringify({ object: "page", entry: entries })
+async function invoke(
+  entries: object[],
+  signature?: string,
+  object: unknown = "page",
+) {
+  const body = JSON.stringify({ object, entry: entries })
   return await webhookHandler({
     config: { clientSecret: "secret" } as MessengerConfig,
     req: new Request("https://example.com/webhook", {
@@ -174,6 +178,39 @@ describe("Messenger webhook batches", () => {
     expect(queue.add).not.toHaveBeenCalled()
   })
 
+  it("accepts Meta attachment, referral, postback and system variants", async () => {
+    await expect(
+      invoke([
+        entry({
+          messaging: [
+            event("media", {
+              message: {
+                mid: "media",
+                attachments: [
+                  {
+                    type: "fallback",
+                    payload: { url: "https://example.com/share" },
+                  },
+                  { type: "reel" },
+                  { type: "location" },
+                  { type: "share" },
+                ],
+              },
+            }),
+            event("ref", { message: undefined, referral: { source: "ADS" } }),
+            event("post", { message: undefined, postback: { title: "Start" } }),
+            { message_edit: { mid: "edited" } },
+            event("delivery", { message: undefined, delivery: {} }),
+            event("read", { message: undefined, read: {} }),
+          ],
+        }),
+      ]),
+    ).resolves.toBe("ok")
+    expect(queue.add).toHaveBeenCalledTimes(4)
+    expect(queue.add.mock.calls[2][1].data).not.toHaveProperty("action")
+    expect(logger.warn).not.toHaveBeenCalled()
+  })
+
   it("rejects bad signatures with safe diagnostic context", async () => {
     await expect(
       invoke([entry({ messaging: [event("1")] })], "sha256=bad"),
@@ -190,9 +227,32 @@ describe("Messenger webhook batches", () => {
       "Webhook parse failed",
     )
     expect(logger.warn).toHaveBeenCalledWith(
-      { stage: "parse" },
+      {
+        stage: "parse",
+        issuePaths: [{ path: "entry.0.time", code: "invalid_type" }],
+      },
       "Messenger webhook processing failed",
     )
     expect(queue.add).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    "private unsupported object",
+    null,
+    { toJSON: () => undefined },
+  ])("reports invalid or missing object safely (%j)", async (object) => {
+    await expect(invoke([], undefined, object)).rejects.toThrow(
+      "Webhook parse failed",
+    )
+    expect(logger.warn).toHaveBeenCalledWith(
+      {
+        stage: "parse",
+        issuePaths: [{ path: "object", code: "invalid_value" }],
+      },
+      "Messenger webhook processing failed",
+    )
+    expect(JSON.stringify(vi.mocked(logger.warn).mock.calls)).not.toContain(
+      "private unsupported object",
+    )
   })
 })

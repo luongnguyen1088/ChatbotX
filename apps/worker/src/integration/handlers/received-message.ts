@@ -510,17 +510,29 @@ const detectContactAndConversation = async (props: {
         integrationType: inbox.channel,
         integration: integrationRow,
       })
-      const userProfile = await profileIntegration.runChannelHandler(
-        "contact",
-        "getProfile",
-        {
-          ctx: profileCtx,
-          data: { sourceId: incomingContact.sourceId },
-        },
-      )
-      contactData = {
-        ...contactData,
-        ...userProfile,
+      try {
+        const userProfile = await profileIntegration.runChannelHandler(
+          "contact",
+          "getProfile",
+          {
+            ctx: profileCtx,
+            data: { sourceId: incomingContact.sourceId },
+          },
+        )
+        contactData = {
+          ...contactData,
+          ...userProfile,
+        }
+      } catch (error) {
+        logger.warn(
+          {
+            error,
+            channel: inbox.channel,
+            inboxId: inbox.id,
+            sourceId: incomingContact.sourceId,
+          },
+          "Failed to fetch contact profile; falling back to basic contact info",
+        )
       }
     }
   }

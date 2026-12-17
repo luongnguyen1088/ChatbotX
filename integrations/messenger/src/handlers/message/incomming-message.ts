@@ -12,6 +12,7 @@ import { getMessageAttachmentEntity } from "../../apis/attachment"
 import { MessengerException } from "../../exception"
 import { logger } from "../../lib/logger"
 import {
+  type FacebookMessageAttachment,
   type MessengerAuthValue,
   type MessengerMessage,
   type MessengerMessagingEvent,
@@ -28,7 +29,11 @@ const getMessageAttachments = async (
 
   try {
     const attachmentPromises = message.attachments
-      .filter((attachment) => attachment.payload.url)
+      .filter(
+        (attachment): attachment is FacebookMessageAttachment =>
+          Boolean(attachment.payload?.url) &&
+          ["image", "video", "audio", "file"].includes(attachment.type),
+      )
       .map((attachment) =>
         getMessageAttachmentEntity({ ctx, attachment }).catch((error) => {
           logger.error("Error processing attachment", error)
@@ -72,6 +77,10 @@ const getMessageEntity = async (
   ctx: Context<MessengerAuthValue>,
   messaging: MessengerMessagingEvent,
 ): Promise<ReceivedMessageResult> => {
+  if (!(messaging.sender?.id && messaging.recipient?.id)) {
+    throw new MessengerException("Missing sender or recipient")
+  }
+
   let message: IncomingMessage | null = null
   let postbackAction: string | null = null
   let quickReplyAction: string | null = null
@@ -101,16 +110,18 @@ const getMessageEntity = async (
 
   if (messaging.postback) {
     message = {
-      sourceId: messaging.postback.mid,
+      sourceId:
+        messaging.postback.mid ??
+        `postback-${messaging.sender.id}-${messaging.timestamp ?? Date.now()}`,
       messageType: messageTypes.enum.incoming,
-      text: messaging.postback.title,
+      text: messaging.postback.title ?? messaging.postback.payload,
       contentType: contentTypes.enum.text,
     }
-    postbackAction = messaging.postback.payload
+    postbackAction = messaging.postback.payload ?? null
   }
 
   if (messaging.referral) {
-    ref = messaging.referral.ref
+    ref = messaging.referral.ref ?? null
     // message = {
     //   sourceId: messaging.referral.ref,
     //   messageType: messageTypes.enum.incoming,
