@@ -72,6 +72,7 @@ test("escapes message ILIKE metacharacters, binds workspace, and keeps cursor se
   expect(query.sql).toContain('m."conversationId" = "Conversation"."id"')
   expect(query.sql).toContain('m."workspaceId" = $1')
   expect(query.sql).toContain('m."deletedAt" IS NULL')
+  expect(query.sql).toContain("m.\"createdAt\" >= NOW() - INTERVAL '90 days'")
   expect(query.sql).toContain("ESCAPE '\\'")
 })
 test("contact scope searches names/phone and all scope ORs contact and message", () => {

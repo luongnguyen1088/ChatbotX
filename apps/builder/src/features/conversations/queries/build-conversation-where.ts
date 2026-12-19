@@ -104,7 +104,7 @@ export function buildConversationWhere(
       keyword.length >= 2
         ? {
             RAW: (table: { id: SQLWrapper }) =>
-              sql`EXISTS (SELECT 1 FROM "Message" m WHERE m."conversationId" = ${table.id} AND m."workspaceId" = ${workspaceId} AND m."deletedAt" IS NULL AND m."text" ILIKE ${pattern} ESCAPE '\\')`,
+              sql`EXISTS (SELECT 1 FROM "Message" m WHERE m."conversationId" = ${table.id} AND m."workspaceId" = ${workspaceId} AND m."deletedAt" IS NULL AND m."createdAt" >= NOW() - INTERVAL '90 days' AND m."text" ILIKE ${pattern} ESCAPE '\\')`,
           }
         : { RAW: sql`false` }
     const scope = input.searchScope ?? "all"
