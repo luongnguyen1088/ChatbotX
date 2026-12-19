@@ -202,7 +202,13 @@ export const applyCoexistActivityUpdates = async (
       newestIncomingMessageAt: Date | null
     }
   >()
-  const newestByConversation = new Map<string, Date>()
+  const newestByConversation = new Map<
+    string,
+    {
+      newestMessageAt: Date
+      newestIncomingMessageAt: Date | null
+    }
+  >()
   for (const u of updates) {
     const ci = newestByContactInbox.get(u.contactInboxId)
     if (ci) {
@@ -223,8 +229,22 @@ export const applyCoexistActivityUpdates = async (
       })
     }
     const cv = newestByConversation.get(u.conversationId)
-    if (!cv || cv < u.newestMessageAt) {
-      newestByConversation.set(u.conversationId, u.newestMessageAt)
+    if (cv) {
+      if (cv.newestMessageAt < u.newestMessageAt) {
+        cv.newestMessageAt = u.newestMessageAt
+      }
+      if (
+        u.newestIncomingMessageAt &&
+        (!cv.newestIncomingMessageAt ||
+          cv.newestIncomingMessageAt < u.newestIncomingMessageAt)
+      ) {
+        cv.newestIncomingMessageAt = u.newestIncomingMessageAt
+      }
+    } else {
+      newestByConversation.set(u.conversationId, {
+        newestMessageAt: u.newestMessageAt,
+        newestIncomingMessageAt: u.newestIncomingMessageAt,
+      })
     }
   }
 
@@ -263,16 +283,33 @@ export const applyCoexistActivityUpdates = async (
 
   if (newestByConversation.size > 0) {
     const conversationRows = [...newestByConversation.entries()].map(
-      ([id, ts]) => sql`(${id}::int8, ${ts}::timestamptz)`,
+      ([id, u]) => sql`(
+        ${id}::int8,
+        ${u.newestMessageAt}::timestamptz,
+        ${u.newestIncomingMessageAt}::timestamptz
+      )`,
     )
 
     await db.execute(sql`
       UPDATE "Conversation" AS t
-      SET "lastActivityAt" = CASE
-        WHEN t."lastActivityAt" IS NULL OR t."lastActivityAt" < u.ts THEN u.ts
-        ELSE t."lastActivityAt"
-      END
-      FROM (VALUES ${sql.join(conversationRows, sql`, `)}) AS u(id, ts)
+      SET
+        "lastActivityAt" = CASE
+          WHEN t."lastActivityAt" IS NULL OR t."lastActivityAt" < u.message_ts
+            THEN u.message_ts
+          ELSE t."lastActivityAt"
+        END,
+        "contactRepliedAt" = CASE
+          WHEN
+            u.incoming_ts IS NOT NULL
+            AND (
+              t."contactRepliedAt" IS NULL
+              OR t."contactRepliedAt" < u.incoming_ts
+            )
+            THEN u.incoming_ts
+          ELSE t."contactRepliedAt"
+        END
+      FROM (VALUES ${sql.join(conversationRows, sql`, `)})
+        AS u(id, message_ts, incoming_ts)
       WHERE t."id" = u.id
     `)
   }

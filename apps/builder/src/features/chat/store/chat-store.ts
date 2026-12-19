@@ -172,6 +172,7 @@ function writePreference(key: string, value: boolean) {
 
 export const createChatStore = () => {
   let countsRequest = 0
+  let conversationsRequest = 0
   return createStore<ChatStore>((set, get) => ({
     inboxCounts: null,
     isRightPanelOpen: readPreference("chatbotx.inbox.rightPanelOpen"),
@@ -236,6 +237,7 @@ export const createChatStore = () => {
       }
 
       // fetch next conversation list
+      const requestId = ++conversationsRequest
       const {
         conversations,
         nextCursorConversation,
@@ -253,45 +255,59 @@ export const createChatStore = () => {
         ...(channel && channel !== "omnichannel" ? { channel } : {}),
         ...(inboxId && inboxId !== "all" ? { inboxId } : {}),
       }
-      const { data: newConversations, nextCursor } = await ky
-        .post<ListConversationsResponse>(
-          `/api/workspaces/${workspaceId}/conversations/list`,
-          { json: searchParams },
-        )
-        .json()
-
-      const urlParams = new URLSearchParams(
-        typeof window === "undefined" ? "" : window.location.search,
-      )
       try {
-        const queryConversationId = urlParams.get("conversationId") ?? ""
-        if (!activeConversationId && newConversations.length > 0) {
-          if (queryConversationId) {
-            const found = newConversations.find(
-              (c) => c.id === queryConversationId,
-            )
-            if (found) {
-              set({ activeConversationId: queryConversationId })
-            }
-          } else {
-            set({
-              activeConversationId: newConversations[0].id,
-            })
-          }
-        }
-      } catch {
-        //
-      }
+        const { data: newConversations, nextCursor } = await ky
+          .post<ListConversationsResponse>(
+            `/api/workspaces/${workspaceId}/conversations/list`,
+            { json: searchParams },
+          )
+          .json()
 
-      set({
-        conversations: appendUniqueConversations(
-          conversations,
-          newConversations,
-        ),
-        nextCursorConversation: nextCursor,
-        isLoadingConversation: false,
-        isFirstLoadConversation: false,
-      })
+        if (requestId !== conversationsRequest) {
+          return
+        }
+
+        const urlParams = new URLSearchParams(
+          typeof window === "undefined" ? "" : window.location.search,
+        )
+        try {
+          const queryConversationId = urlParams.get("conversationId") ?? ""
+          if (!activeConversationId && newConversations.length > 0) {
+            if (queryConversationId) {
+              const found = newConversations.find(
+                (c) => c.id === queryConversationId,
+              )
+              if (found) {
+                set({ activeConversationId: queryConversationId })
+              }
+            } else {
+              set({
+                activeConversationId: newConversations[0].id,
+              })
+            }
+          }
+        } catch {
+          //
+        }
+
+        set({
+          conversations: appendUniqueConversations(
+            conversations,
+            newConversations,
+          ),
+          nextCursorConversation: nextCursor,
+          isLoadingConversation: false,
+          isFirstLoadConversation: false,
+        })
+      } catch {
+        if (requestId === conversationsRequest) {
+          set({ isFirstLoadConversation: false })
+        }
+      } finally {
+        if (requestId === conversationsRequest) {
+          set({ isLoadingConversation: false })
+        }
+      }
     },
 
     setActiveConversationId: (activeConversationId: string | null) => {
@@ -343,6 +359,7 @@ export const createChatStore = () => {
     },
 
     resetState: () => {
+      conversationsRequest++
       set({
         isFirstLoadConversation: true,
         conversations: [],

@@ -95,6 +95,61 @@ describe("chat store conversation updates", () => {
     expect(store.getState().conversations[0]).toBe(existing)
   })
 
+  test("loadMoreConversations resets loading state on failure so subsequent filter fetches run", async () => {
+    const store = createChatStore()
+    mockKyPost.mockReturnValueOnce({
+      json: vi.fn().mockRejectedValue(new Error("network failed")),
+    })
+
+    await store.getState().loadMoreConversations("ws-1")
+    expect(store.getState().isLoadingConversation).toBe(false)
+    expect(store.getState().isFirstLoadConversation).toBe(false)
+
+    const recovered = makeConversation(
+      "conv-ok",
+      new Date("2026-01-03T00:00:00Z"),
+    )
+    mockKyPost.mockReturnValueOnce({
+      json: vi.fn().mockResolvedValue({ data: [recovered], nextCursor: null }),
+    })
+
+    await store.getState().loadMoreConversations("ws-1")
+    expect(store.getState().conversations.map((c) => c.id)).toEqual(["conv-ok"])
+  })
+
+  test("loadMoreConversations ignores stale responses after resetState", async () => {
+    const store = createChatStore()
+    let resolveStale!: (value: { data: unknown[]; nextCursor: null }) => void
+    mockKyPost.mockReturnValueOnce({
+      json: () =>
+        new Promise((resolve) => {
+          resolveStale = resolve
+        }),
+    })
+
+    const stalePromise = store.getState().loadMoreConversations("ws-1")
+    store.getState().resetState()
+
+    const fresh = makeConversation(
+      "conv-fresh",
+      new Date("2026-01-04T00:00:00Z"),
+    )
+    mockKyPost.mockReturnValueOnce({
+      json: vi.fn().mockResolvedValue({ data: [fresh], nextCursor: null }),
+    })
+    await store.getState().loadMoreConversations("ws-1")
+
+    resolveStale({
+      data: [makeConversation("conv-stale", new Date("2026-01-01T00:00:00Z"))],
+      nextCursor: null,
+    })
+    await stalePromise
+
+    expect(store.getState().conversations.map((c) => c.id)).toEqual([
+      "conv-fresh",
+    ])
+  })
+
   test("updateConversationViaMessage moves an existing conversation to the top and refreshes lastActivityAt", async () => {
     const store = createChatStore()
     const oldFirst = makeConversation(

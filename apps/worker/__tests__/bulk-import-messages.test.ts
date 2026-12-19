@@ -526,6 +526,7 @@ describe("applyCoexistActivityUpdates", () => {
     expect(conversationRows?.__join?.[0]?.values).toEqual([
       "conv-1",
       newerMessage,
+      newerIncoming,
     ])
   })
 

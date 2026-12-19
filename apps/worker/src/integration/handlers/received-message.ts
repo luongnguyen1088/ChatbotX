@@ -289,9 +289,19 @@ const saveAndBroadcastMessage = async (props: {
         .set(lastMessageUpdate)
         .where(eq(contactInboxModel.id, contactInbox.id))
 
+      const conversationUpdate: Partial<typeof conversationModel.$inferInsert> =
+        {
+          lastActivityAt: newMessage.createdAt,
+        }
+      if (incomingMessage.messageType === "outgoing") {
+        conversationUpdate.adminRepliedAt = newMessage.createdAt
+      } else {
+        conversationUpdate.contactRepliedAt = newMessage.createdAt
+      }
+
       await tx
         .update(conversationModel)
-        .set({ lastActivityAt: newMessage.createdAt })
+        .set(conversationUpdate)
         .where(eq(conversationModel.id, conversation.id))
     })
   }

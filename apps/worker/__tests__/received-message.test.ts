@@ -408,6 +408,7 @@ describe("receiveMessage — message repository branch", () => {
     })
     expect(mockDbSet).toHaveBeenCalledWith({
       lastActivityAt: fakeCreatedMessage.createdAt,
+      contactRepliedAt: fakeCreatedMessage.createdAt,
     })
   })
 
@@ -435,6 +436,7 @@ describe("receiveMessage — message repository branch", () => {
     })
     expect(mockDbSet).toHaveBeenCalledWith({
       lastActivityAt: fakeCreatedMessage.createdAt,
+      adminRepliedAt: fakeCreatedMessage.createdAt,
     })
     expect(mockDbSet).not.toHaveBeenCalledWith(
       expect.objectContaining({
