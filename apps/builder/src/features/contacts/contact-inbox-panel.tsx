@@ -6,6 +6,13 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@chatbotx.io/ui/components/ui/accordion"
+import { Skeleton } from "@chatbotx.io/ui/components/ui/skeleton"
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@chatbotx.io/ui/components/ui/tabs"
 import { useTranslations } from "next-intl"
 import { useEffect, useMemo, useState } from "react"
 import { client } from "@/lib/orpc/orpc"
@@ -15,7 +22,6 @@ import type { ContactOnSequenceWithRelations } from "../contact-sequences/schema
 import UpdateContactSequenceField from "../contact-sequences/update-contact-sequence-field"
 import { InboxOrdersPanel } from "../inbox-orders/components/orders-panel"
 import { SequenceStoreProvider } from "../sequences/provider/sequence-store-context"
-import { TagStoreProvider } from "../tags/provider/tag-store-context"
 import type { TagResource } from "../tags/schema/resource"
 import UpdateContactTagField from "./components/update-contact-tag-field"
 import { ContactDetail } from "./contact-detail"
@@ -35,7 +41,8 @@ export const ContactInboxPanel = ({
 }) => {
   const t = useTranslations()
 
-  const { conversations, updateContact } = useChatStore((state) => state)
+  const { conversations, updateContact, rightPanelTab, setRightPanelTab } =
+    useChatStore((state) => state)
 
   const storeContact = useMemo(
     () =>
@@ -96,17 +103,15 @@ export const ContactInboxPanel = ({
       {
         keyName: t("fields.tags.label"),
         content: (
-          <TagStoreProvider workspaceId={workspaceId}>
-            <UpdateContactTagField
-              contact={contactData}
-              onSuccess={(updatedTags: TagResource[]) => {
-                setContactData({ ...contactData, tags: updatedTags })
-                updateContact(contactData.id, { tags: updatedTags })
-              }}
-              tags={contactData.tags}
-              workspaceId={workspaceId}
-            />
-          </TagStoreProvider>
+          <UpdateContactTagField
+            contact={contactData}
+            onSuccess={(updatedTags: TagResource[]) => {
+              setContactData({ ...contactData, tags: updatedTags })
+              updateContact(contactData.id, { tags: updatedTags })
+            }}
+            tags={contactData.tags}
+            workspaceId={workspaceId}
+          />
         ),
       },
       {
@@ -139,7 +144,13 @@ export const ContactInboxPanel = ({
     return null
   }
 
-  const information = (
+  const information = ({
+    orderCount,
+    totalSpend,
+  }: {
+    orderCount: number
+    totalSpend: number
+  }) => (
     <div className="flex w-full flex-col gap-2">
       <ContactDetail
         activeConversationId={activeConversationId}
@@ -164,6 +175,8 @@ export const ContactInboxPanel = ({
             ))}
           </Accordion>
         }
+        orderCount={orderCount}
+        totalSpend={totalSpend}
       />
 
       <ContactNotesManage
@@ -177,7 +190,43 @@ export const ContactInboxPanel = ({
     </div>
   )
   if (!(contactData && contactData.id === storeContact.id)) {
-    return information
+    return (
+      <Tabs
+        className="flex h-full min-h-0 flex-col gap-0"
+        onValueChange={(value) =>
+          setRightPanelTab(value as "information" | "orders" | "create")
+        }
+        value={rightPanelTab}
+      >
+        <TabsList className="sticky top-0 w-full shrink-0 rounded-none border-b bg-white dark:bg-zinc-900">
+          {(
+            [
+              ["information", "informationTab"],
+              ["orders", "ordersTab"],
+              ["create", "createTab"],
+            ] as const
+          ).map(([value, label]) => (
+            <TabsTrigger
+              className="flex-1 px-1 text-xs"
+              key={value}
+              value={value}
+            >
+              {t(`smartSales.${label}`)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {["information", "orders", "create"].map((value) => (
+          <TabsContent
+            className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3"
+            key={value}
+            value={value}
+          >
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-24 w-full" />
+          </TabsContent>
+        ))}
+      </Tabs>
+    )
   }
   return (
     <InboxOrdersPanel

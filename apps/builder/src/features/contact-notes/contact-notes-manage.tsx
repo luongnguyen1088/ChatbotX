@@ -66,7 +66,7 @@ export function ContactNotesManage({
   }
 
   return (
-    <div className="flex w-full flex-col">
+    <div className="flex w-full flex-col rounded-lg border border-amber-200/80 bg-amber-50/70 p-2 dark:border-amber-800/60 dark:bg-amber-950/30">
       <div className="flex w-full">
         <Label className="flex-1 text-medium">
           {t("fields.notes.label")} ({allContactNotes.length})

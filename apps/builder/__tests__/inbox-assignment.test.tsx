@@ -2,11 +2,14 @@ import { act, type ReactNode } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { useForm } from "react-hook-form"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { useStore } from "zustand"
+import { createChatStore } from "../src/features/chat/store/chat-store"
 
 const mocks = vi.hoisted(() => ({
   send: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
+  setValue: vi.fn(),
   conversation: {
     id: "10",
     workspaceId: "1",
@@ -35,16 +38,11 @@ vi.mock("@/features/users/provider/user-store-context", () => ({
       ],
     }),
 }))
+let chatStore = createChatStore()
 vi.mock("@/features/chat/store/chat-store-provider", () => ({
-  useChatStore: (select: (s: unknown) => unknown) =>
-    select({
-      conversations: [mocks.conversation],
-      activeConversationId: "10",
-      messages: [],
-      updateConversation: mocks.update,
-      appendMessage: vi.fn(),
-      setReplyToMessage: vi.fn(),
-    }),
+  useChatStore: (
+    select: (s: ReturnType<typeof chatStore.getState>) => unknown,
+  ) => useStore(chatStore, select),
 }))
 vi.mock("@/features/messages/actions/create-message.action", () => ({
   createMessageAction: vi.fn(),
@@ -58,6 +56,8 @@ vi.mock("next-safe-action/hooks", () => ({
 vi.mock("@next-safe-action/adapter-react-hook-form/hooks", () => ({
   useHookFormAction: () => {
     const form = useForm({ defaultValues: { text: "Hello", files: [] } })
+    mocks.setValue = vi.fn(form.setValue)
+    form.setValue = mocks.setValue
     return {
       form,
       handleSubmitWithAction: mocks.send,
@@ -126,6 +126,12 @@ let container: HTMLDivElement
 let root: Root
 beforeEach(() => {
   vi.clearAllMocks()
+  chatStore = createChatStore()
+  chatStore.setState({
+    conversations: [mocks.conversation] as never,
+    activeConversationId: "10",
+    updateConversation: mocks.update,
+  })
   mocks.conversation.assignedUserId = "4"
   container = document.createElement("div")
   document.body.append(container)
@@ -202,6 +208,7 @@ test("Create Order displays collision warning, selected assignee seller and pers
       />,
     ),
   )
+  await act(async () => chatStore.getState().setRightPanelTab("orders"))
   expect(container.textContent).toContain("seller: Verified Seller")
   expect(container.textContent).toContain("assignedStaff: Other Agent")
   await click("createTab")
@@ -249,4 +256,36 @@ test("same agent, team-only and unassigned conversations have no collision", () 
   expect(
     assigneeDisplayName({ assignedUser: { email: "agent@example.com" } }),
   ).toBe("agent@example.com")
+})
+
+test("pastes a clipboard image with preview and validation, rejecting oversized images", async () => {
+  vi.stubGlobal(
+    "URL",
+    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:pasted") }),
+  )
+  await act(async () => root.render(<MessageInput />))
+  const textarea = container.querySelector("textarea") as HTMLTextAreaElement
+  async function paste(file: File) {
+    const event = new Event("paste", { bubbles: true, cancelable: true })
+    Object.defineProperty(event, "clipboardData", {
+      value: { items: [{ type: file.type, getAsFile: () => file }] },
+    })
+    await act(async () => textarea.dispatchEvent(event))
+    return event
+  }
+  const file = new File(["image"], "clipboard.png", { type: "image/png" })
+  expect((await paste(file)).defaultPrevented).toBe(true)
+  expect(mocks.setValue).toHaveBeenCalledWith(
+    "files",
+    [expect.objectContaining({ preview: "blob:pasted" })],
+    { shouldValidate: true },
+  )
+  mocks.setValue.mockClear()
+  const oversized = new File(
+    [new Uint8Array(5 * 1024 * 1024 + 1)],
+    "large.png",
+    { type: "image/png" },
+  )
+  await paste(oversized)
+  expect(mocks.setValue).not.toHaveBeenCalled()
 })

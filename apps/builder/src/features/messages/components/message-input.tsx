@@ -387,6 +387,16 @@ export const MessageInput = () => {
     name: "files",
   })
   const hasFiles = Array.isArray(files) && files.length > 0
+  useEffect(
+    () => () => {
+      for (const file of files ?? []) {
+        if (file && "preview" in file && typeof file.preview === "string") {
+          URL.revokeObjectURL(file.preview)
+        }
+      }
+    },
+    [files],
+  )
 
   // Early return if no active conversation
   if (!activeConversationId) {
@@ -395,7 +405,7 @@ export const MessageInput = () => {
 
   if (isMessengerHumanAgentWindowExpired) {
     return (
-      <div className="m-3 rounded-xl border pt-2">
+      <div className="m-2 shrink-0 rounded-xl border bg-white pt-2 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 dark:bg-zinc-900">
         <div className="flex flex-col items-center justify-center gap-3 px-4 py-6 text-center">
           <p className="text-muted-foreground text-sm">
             {t("messages.humanAgentWindowExpired")}
@@ -407,7 +417,7 @@ export const MessageInput = () => {
 
   if (isMessengerWindowClosed && !isHumanAgentUnlocked) {
     return (
-      <div className="m-3 rounded-xl border pt-2">
+      <div className="m-2 shrink-0 rounded-xl border bg-white pt-2 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 dark:bg-zinc-900">
         <div className="flex flex-col items-center justify-center gap-3 px-4 py-6 text-center">
           <p className="text-muted-foreground text-sm">
             {t("messages.messagingWindowClosed")}
@@ -442,7 +452,7 @@ export const MessageInput = () => {
 
   if (isWhatsappWindowClosed) {
     return (
-      <div className="m-3 rounded-xl border pt-2">
+      <div className="m-2 shrink-0 rounded-xl border bg-white pt-2 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 dark:bg-zinc-900">
         <div className="flex flex-col items-center justify-center gap-3 px-4 py-6 text-center">
           <p className="text-muted-foreground text-sm">
             {t("messages.messagingWindowClosed")}
@@ -453,11 +463,11 @@ export const MessageInput = () => {
   }
 
   return (
-    <div className="m-3 rounded-xl border pt-2">
+    <div className="m-2 shrink-0 rounded-xl border bg-white pt-2 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 dark:bg-zinc-900">
       {collision.banner}
       <Form {...form}>
         <form
-          aria-label="Message input form"
+          aria-label={t("inboxUpgrade.messageForm")}
           className="flex w-full flex-col"
           onSubmit={(e) => {
             e.preventDefault()
@@ -471,7 +481,7 @@ export const MessageInput = () => {
                 {replyToMessage.text || t("messages.facebookComment")}
               </span>
               <Button
-                aria-label="Clear reply"
+                aria-label={t("inboxUpgrade.clearReply")}
                 className="size-4 shrink-0 p-0"
                 onClick={() => setReplyToMessage(null)}
                 size="sm"
@@ -492,12 +502,38 @@ export const MessageInput = () => {
                   onSelect={setContent}
                 >
                   <Textarea
-                    aria-label="Type your message"
+                    aria-label={t("inboxUpgrade.typeMessage")}
                     autoComplete="off"
                     className="h-16 resize-none border-0 px-1.5 py-1 shadow-none focus:ring-0 focus-visible:ring-0 dark:bg-neutral-900"
-                    placeholder="Message..."
+                    placeholder={t("inboxUpgrade.messagePlaceholder")}
                     {...field}
                     onKeyDown={onKeyDown}
+                    onPaste={(event) => {
+                      if (isInstagramPostComment) {
+                        return
+                      }
+                      const item = Array.from(event.clipboardData.items).find(
+                        (item) => item.type.startsWith("image/"),
+                      )
+                      if (!item) {
+                        return
+                      }
+                      event.preventDefault()
+                      const file = item.getAsFile()
+                      if (!file) {
+                        return
+                      }
+                      if (file.size > 5 * 1000 * 1000) {
+                        toast.error(t("inboxUpgrade.imageTooLarge"))
+                        return
+                      }
+                      const fileWithPreview = Object.assign(file, {
+                        preview: URL.createObjectURL(file),
+                      })
+                      form.setValue("files", [fileWithPreview], {
+                        shouldValidate: true,
+                      })
+                    }}
                     ref={textareaRef}
                   />
                 </QuickRepliesPopover>
@@ -537,11 +573,17 @@ export const MessageInput = () => {
               )}
             </div>
 
-            <div className="message-toolbar flex items-center gap-2">
+            <div className="message-toolbar flex items-center gap-1">
+              <span
+                className="hidden text-muted-foreground text-xs lg:inline"
+                title={t("inboxUpgrade.savedReplyShortcut")}
+              >
+                /
+              </span>
               {!hasFiles && <InputMenu setContent={setContent} />}
               {!isInstagramPostComment && (
                 <Button
-                  aria-label="Attach file"
+                  aria-label={t("inboxUpgrade.attachFile")}
                   className="px-2 py-1.5 [&_svg]:size-5"
                   onClick={onClickAttachment}
                   type="button"
@@ -551,13 +593,13 @@ export const MessageInput = () => {
                 </Button>
               )}
               <Button
-                aria-label="Send message"
-                className="px-2 py-1.5 [&_svg]:size-5"
+                aria-label={t("inboxUpgrade.sendMessage")}
+                className="m-1 bg-blue-600 px-3 py-1.5 text-white hover:bg-blue-700 [&_svg]:size-5"
                 disabled={
                   !form.formState.isValid || form.formState.isSubmitting
                 }
                 type="submit"
-                variant="ghost"
+                variant="default"
               >
                 <SendHorizonalIcon
                   aria-hidden="true"

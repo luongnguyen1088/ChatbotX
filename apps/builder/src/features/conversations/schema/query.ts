@@ -16,6 +16,7 @@ export const listConversationsRequest = z.object({
   inboxId: zodBigintAsString().optional(),
   status: z.array(conversationStatuses).optional(),
   keyword: z.string().optional(),
+  contactTagIds: z.array(zodBigintAsString()).optional(),
   kind: z.enum(["all", "message", "comment"]).optional(),
   hasPhone: z.enum(["all", "with_phone", "without_phone"]).optional(),
   botEnabled: z.boolean().nullish(),
@@ -36,3 +37,7 @@ export type PostDetails = {
   createdAt: string
   link?: string
 }
+
+export const getConversationCountsRequest = z.object({
+  workspaceId: zodBigintAsString(),
+})

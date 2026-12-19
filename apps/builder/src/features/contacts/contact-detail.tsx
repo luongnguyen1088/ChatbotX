@@ -1,6 +1,9 @@
 "use client"
 
-import type { CustomFieldType } from "@chatbotx.io/database/partials"
+import type {
+  ChannelType,
+  CustomFieldType,
+} from "@chatbotx.io/database/partials"
 import {
   Avatar,
   AvatarFallback,
@@ -15,6 +18,7 @@ import { useChatStore } from "../chat/store/chat-store-provider"
 import { ContactCustomFieldManage } from "../custom-fields/contact-custom-field-manage"
 import { customFieldIconsMap } from "../custom-fields/provider/custom-field-hook"
 import { useCustomFieldStore } from "../custom-fields/provider/custom-field-store-context"
+import { InboxIcon } from "../inboxes/components/inbox-icon"
 import { InlineContactPhone } from "./components/inline-contact-phone"
 import { EditContactField } from "./edit-contact-field"
 import type { GetContactResponse } from "./schemas/query"
@@ -29,9 +33,13 @@ export const ContactDetail = ({
   activeConversationId,
   contact,
   details,
+  orderCount = 0,
+  totalSpend = 0,
 }: {
   activeConversationId: string | null
   details?: React.ReactNode
+  orderCount?: number
+  totalSpend?: number
   contact: GetContactResponse | null
 }) => {
   const t = useTranslations()
@@ -161,7 +169,7 @@ export const ContactDetail = ({
 
   return contact ? (
     <div className="flex flex-col">
-      <div className="my-2 flex items-center gap-3 rounded-lg border bg-background p-2">
+      <div className="my-2 flex items-center gap-3 rounded-lg border bg-white p-2 dark:bg-zinc-900">
         <Avatar className="size-10">
           <AvatarImage
             alt={contact.firstName ?? ""}
@@ -176,6 +184,17 @@ export const ContactDetail = ({
         </Avatar>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold text-sm">{contact.fullName}</p>
+          {conversations.find((item) => item.id === activeConversationId)
+            ?.contactInboxes[0]?.channel && (
+            <InboxIcon
+              channel={
+                (conversations.find((item) => item.id === activeConversationId)
+                  ?.contactInboxes[0]?.channel as ChannelType) ?? "omnichannel"
+              }
+              showLabel={false}
+              size="small"
+            />
+          )}
           <InlineContactPhone
             contactId={contact.id}
             key={contact.id}
@@ -195,7 +214,32 @@ export const ContactDetail = ({
           {t("inboxUpgrade.details")}
         </Button>
       </div>
-      <div className="flex flex-col gap-1 font-medium text-[12px] text-gray-600">
+      <div className="mb-2 grid grid-cols-2 gap-2 rounded-lg border bg-white p-2 text-xs dark:bg-zinc-900">
+        <div>
+          {t("smartSales.orderCount")}
+          <strong className="block text-base">{orderCount}</strong>
+        </div>
+        <div>
+          {t("smartSales.totalSpend")}
+          <strong className="block text-base">
+            {new Intl.NumberFormat(undefined, {
+              style: "currency",
+              currency: "VND",
+            }).format(totalSpend)}
+          </strong>
+        </div>
+      </div>
+      <div className="flex flex-col gap-1 font-medium text-[12px] text-slate-600 dark:text-zinc-300">
+        <Button
+          aria-expanded={expanded}
+          className="justify-start rounded-none border-t p-2 text-xs"
+          onClick={() => setExpanded(!expanded)}
+          size="sm"
+          type="button"
+          variant="ghost"
+        >
+          {t("fields.customFields.label")}
+        </Button>
         {expanded &&
           contactFields
             .filter((field) => field.key !== "phoneNumber")
@@ -238,7 +282,7 @@ export const ContactDetail = ({
         )}
       </div>
 
-      {expanded && details}
+      {details}
       <EditContactField
         contactId={contact.id}
         onDeleted={handleCustomFieldDeleted}

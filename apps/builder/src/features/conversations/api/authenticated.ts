@@ -3,15 +3,20 @@ import { zodBigintAsString } from "@chatbotx.io/utils"
 import z from "zod"
 import { workspaceAuthorizedMidddleware } from "@/middlewares/auth"
 import { authorizedAPI } from "@/orpc"
+import { getConversationCounts } from "../queries/get-conversation-counts.query"
 import { getPostDetailsQuery } from "../queries/get-post-details.query"
 import {
   findConversation,
   listConversations,
 } from "../queries/list-conversations.query"
-import { listConversationsRequest } from "../schema/query"
+import {
+  getConversationCountsRequest,
+  listConversationsRequest,
+} from "../schema/query"
 import {
   findConversationRequest,
   findConversationResponse,
+  getConversationCountsResponse,
   listConversationsResponse,
 } from "../schema/resource"
 
@@ -24,6 +29,17 @@ const postDetailsSchema = z.object({
 })
 
 export const conversationsAuthenticatedAPI = {
+  getConversationCountsAuthenticatedAPI: authorizedAPI
+    .route({
+      method: "GET",
+      path: "/workspaces/{workspaceId}/conversations/counts",
+      summary: "Get inbox counts",
+      tags: ["Conversations"],
+    })
+    .input(getConversationCountsRequest)
+    .use(workspaceAuthorizedMidddleware, (input) => input.workspaceId)
+    .output(getConversationCountsResponse)
+    .handler(({ input }) => getConversationCounts(input.workspaceId)),
   listConversationsAuthenticatedAPI: authorizedAPI
     .route({
       method: "POST",

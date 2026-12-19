@@ -2,6 +2,8 @@ import { act, type ReactNode } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { useForm } from "react-hook-form"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { useStore } from "zustand"
+import { createChatStore } from "../src/features/chat/store/chat-store"
 
 vi.mock("@/lib/auth/auth-client", () => ({
   authClient: { useSession: () => ({ data: { user: { id: "3" } } }) },
@@ -18,10 +20,11 @@ const mocks = vi.hoisted(() => ({
   status: vi.fn(),
   remote: vi.fn(),
 }))
-vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string, values?: Record<string, unknown>) =>
-    values?.count === undefined ? key : `${key} ${values.count}`,
-}))
+vi.mock("next-intl", () => {
+  const translate = (key: string, values?: Record<string, unknown>) =>
+    values?.count === undefined ? key : `${key} ${values.count}`
+  return { useTranslations: () => translate }
+})
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 vi.mock(
   "../src/features/contact-notes/actions/create-contact-note.action",
@@ -47,9 +50,11 @@ vi.mock("@next-safe-action/adapter-react-hook-form/hooks", () => ({
     }
   },
 }))
+let chatStore = createChatStore()
 vi.mock("../src/features/chat/store/chat-store-provider", () => ({
-  useChatStore: (selector: (state: unknown) => unknown) =>
-    selector({ messages: [], conversations: [] }),
+  useChatStore: (
+    selector: (state: ReturnType<typeof chatStore.getState>) => unknown,
+  ) => useStore(chatStore, selector),
 }))
 vi.mock("@/lib/orpc/orpc", () => ({
   client: {
@@ -57,6 +62,9 @@ vi.mock("@/lib/orpc/orpc", () => ({
     integrationSmartSalesAPIs: {
       getIntegrationStatus: mocks.status,
       customerOrders: mocks.remote,
+      catalog: vi
+        .fn()
+        .mockResolvedValue({ products: [], warehouses: [], warehouseId: "1" }),
     },
   },
 }))
@@ -69,6 +77,7 @@ const { InboxOrdersPanel } = await import(
 let container: HTMLDivElement
 let root: Root
 beforeEach(() => {
+  chatStore = createChatStore()
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -157,7 +166,7 @@ test("inline notes submit on Enter and leave Shift+Enter, IME and empty input al
   )
   expect(mocks.createNote).not.toHaveBeenCalled()
 })
-test("Information contains order cards and confirmation with exactly two tabs", async () => {
+test("shows three tabs with order history and confirmation in Orders", async () => {
   const order = {
     id: "o1",
     sellerName: "Verified Seller",
@@ -195,8 +204,9 @@ test("Information contains order cards and confirmation with exactly two tabs", 
     Array.from(container.querySelectorAll('[role="tab"]')).map(
       (tab) => tab.textContent,
     ),
-  ).toEqual(["informationTab1", "createTab"])
+  ).toEqual(["informationTab", "ordersTab1", "createTab"])
   expect(container.textContent).toContain("Contact information")
+  await act(async () => chatStore.getState().setRightPanelTab("orders"))
   expect(container.textContent).toContain("#ORDER-1")
   expect(container.textContent).toContain("Alice")
   expect(container.textContent).toContain("Call first")
@@ -212,7 +222,7 @@ test("Information contains order cards and confirmation with exactly two tabs", 
   expect(container.textContent).toContain("seller: Verified Seller")
 })
 
-test("deduplicates synced remote orders by ID and code in the Information count", async () => {
+test("deduplicates synced remote orders by ID and code in the Orders count", async () => {
   mocks.list.mockResolvedValue([
     {
       id: "o1",
@@ -257,9 +267,43 @@ test("deduplicates synced remote orders by ID and code in the Information count"
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 450))
   })
-  expect(container.querySelector('[role="tab"]')?.textContent).toBe(
-    "informationTab2",
-  )
+  expect(
+    container.querySelector('[role="tab"][data-state="inactive"]')?.textContent,
+  ).toBe("ordersTab2")
+  await act(async () => chatStore.getState().setRightPanelTab("orders"))
   expect(container.querySelectorAll("article")).toHaveLength(2)
   expect(container.textContent).toContain("CODE-3")
+})
+
+test("consumes a pending phone and keeps create draft mounted across tab switches with a fixed footer", async () => {
+  chatStore.setState({
+    pendingOrderPhone: "0987654321",
+    rightPanelTab: "create",
+  })
+  await render(
+    <InboxOrdersPanel
+      contact={
+        {
+          id: "c1",
+          fullName: "Alice",
+          phoneNumber: "",
+          customFields: [],
+        } as never
+      }
+      conversationId="conv1"
+      information={<div>Information</div>}
+      onContactRefresh={vi.fn()}
+      workspaceId="1"
+    />,
+  )
+  const phone = container.querySelector<HTMLInputElement>('input[type="tel"]')
+  expect(phone?.value).toBe("0987654321")
+  expect(chatStore.getState().pendingOrderPhone).toBeNull()
+  expect(
+    container.querySelector('[data-order-footer="true"]')?.className,
+  ).toContain("shrink-0")
+  await act(async () => chatStore.getState().setRightPanelTab("information"))
+  await act(async () => chatStore.getState().setRightPanelTab("create"))
+  expect(container.querySelector('input[type="tel"]')).toBe(phone)
+  expect(phone?.value).toBe("0987654321")
 })

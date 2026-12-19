@@ -77,9 +77,8 @@ export default function ConversationItem({
   conversation,
   onSelect,
 }: ConversationItemProps) {
-  const { activeConversationId, readConversation } = useChatStore(
-    (state) => state,
-  )
+  const { activeConversationId, readConversation, loadInboxCounts } =
+    useChatStore((state) => state)
   const t = useTranslations("inboxUpgrade")
   const unreadCount =
     conversation.unreadCount ??
@@ -101,7 +100,7 @@ export default function ConversationItem({
 
   const contactAvatar = useMemo(
     () => (
-      <Avatar className="h-12 w-12">
+      <Avatar className="h-10 w-10">
         <AvatarImage
           alt={conversation.contact?.fullName ?? ""}
           className="object-cover"
@@ -126,6 +125,7 @@ export default function ConversationItem({
     {
       onSuccess: () => {
         readConversation(conversation.id)
+        loadInboxCounts(conversation.workspaceId)
       },
       onError: ({ error }) => {
         if (error.serverError) {
@@ -146,8 +146,10 @@ export default function ConversationItem({
     <div className="w-full">
       <Button
         className={cn(
-          "h-auto w-full justify-center px-3 py-2 font-normal hover:bg-zinc-200 hover:text-foreground dark:hover:bg-muted",
-          isActive ? "bg-zinc-200 dark:bg-muted!" : "",
+          "h-auto w-full justify-center rounded-none border-l-[3px] border-l-transparent px-2 py-2 font-normal hover:bg-zinc-200 hover:text-foreground dark:hover:bg-muted",
+          isActive
+            ? "border-l-blue-600 bg-blue-50/75 dark:bg-blue-950/40!"
+            : "",
         )}
         onClick={() => onSelect()}
         type="button"
@@ -221,24 +223,6 @@ export default function ConversationItem({
               {conversation.messages?.[0]?.text ?? " "}
             </span>
           </div>
-          {(conversation.assignedUserId ||
-            conversation.assignedInboxTeamId) && (
-            <div
-              className="mt-1 max-w-full truncate rounded bg-muted px-1 text-xs"
-              title={
-                conversation.assignedUser?.name ||
-                conversation.assignedUser?.email ||
-                conversation.assignedInboxTeam?.name ||
-                ""
-              }
-            >
-              {conversation.assignedUser?.name ||
-                conversation.assignedUser?.email ||
-                conversation.assignedInboxTeam?.name ||
-                conversation.assignedUserId ||
-                conversation.assignedInboxTeamId}
-            </div>
-          )}
           <div className="mt-1 flex min-w-0 items-center gap-1">
             <div className="flex min-w-0 flex-1 gap-1 overflow-hidden">
               {tags.slice(0, 3).map((tag) => (
@@ -256,6 +240,24 @@ export default function ConversationItem({
                 </span>
               )}
             </div>
+            {(conversation.assignedUserId ||
+              conversation.assignedInboxTeamId) && (
+              <div
+                className="max-w-20 truncate rounded bg-muted px-1 text-[10px]"
+                title={
+                  conversation.assignedUser?.name ||
+                  conversation.assignedUser?.email ||
+                  conversation.assignedInboxTeam?.name ||
+                  ""
+                }
+              >
+                {conversation.assignedUser?.name ||
+                  conversation.assignedUser?.email ||
+                  conversation.assignedInboxTeam?.name ||
+                  conversation.assignedUserId ||
+                  conversation.assignedInboxTeamId}
+              </div>
+            )}
             {conversation.contact?.phoneNumber && (
               <PhoneIcon
                 aria-label={t("with_phone")}

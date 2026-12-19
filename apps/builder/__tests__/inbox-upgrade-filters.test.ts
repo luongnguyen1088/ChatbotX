@@ -53,6 +53,7 @@ describe("Pancake conversation metadata", () => {
           OR: [
             { firstName: { ilike: "%alice%" } },
             { lastName: { ilike: "%alice%" } },
+            { phoneNumber: { ilike: "%alice%" } },
           ],
         },
         { phoneNumber: { isNotNull: true, ne: "" } },
@@ -73,7 +74,11 @@ describe("Pancake conversation metadata", () => {
     expect(where.contact).toMatchObject({
       AND: [
         {
-          OR: [{ firstName: { ilike: "%a%" } }, { lastName: { ilike: "%a%" } }],
+          OR: [
+            { firstName: { ilike: "%a%" } },
+            { lastName: { ilike: "%a%" } },
+            { phoneNumber: { ilike: "%a%" } },
+          ],
           AND: [{ OR: [{ email: "test@example.com" }] }],
         },
         { OR: [{ phoneNumber: { isNull: true } }, { phoneNumber: "" }] },
@@ -140,4 +145,57 @@ test("tag schemas accept preset hex or clear and reject invalid CSS colors", () 
       false,
     )
   }
+})
+
+test("matches any selected live contact tag without replacing phone, blocked, keyword or advanced constraints", () => {
+  const where = buildConversationWhere(
+    "1",
+    {
+      keyword: "0912",
+      hasPhone: "with_phone",
+      contactTagIds: ["12", "13"],
+      contactFilter: { operator: "and", conditions: [] },
+    },
+    null,
+  )
+  expect(where.contact).toMatchObject({
+    AND: [
+      {
+        AND: [
+          {
+            blockedAt: { isNull: true },
+            OR: [
+              { firstName: { ilike: "%0912%" } },
+              { lastName: { ilike: "%0912%" } },
+              { phoneNumber: { ilike: "%0912%" } },
+            ],
+            AND: [{ OR: [{ email: "test@example.com" }] }],
+          },
+          { phoneNumber: { isNotNull: true, ne: "" } },
+        ],
+      },
+      { tags: { id: { in: ["12", "13"] }, deletedAt: { isNull: true } } },
+    ],
+  })
+  expect(
+    buildConversationWhere("1", { contactTagIds: [] }, null).contact,
+  ).toEqual({ blockedAt: { isNull: true } })
+})
+
+const { normalizeVietnamesePhone, findPhoneMatchesInText } = await import(
+  "../src/features/inbox-orders/utils/chat-hints"
+)
+test("normalizes Vietnamese phone prefixes and preserves exact text match offsets", () => {
+  expect(normalizeVietnamesePhone("+84 912 345 678")).toBe("0912345678")
+  expect(normalizeVietnamesePhone("0912.345.678")).toBe("0912345678")
+  const text = "Call +84 912 345 678 or 0987-654-321."
+  const matches = findPhoneMatchesInText(text)
+  expect(matches.map((match) => match.normalized)).toEqual([
+    "0912345678",
+    "0987654321",
+  ])
+  for (const match of matches) {
+    expect(text.slice(match.start, match.end)).toBe(match.raw)
+  }
+  expect(findPhoneMatchesInText("abc0912345678 123456789012345")).toEqual([])
 })

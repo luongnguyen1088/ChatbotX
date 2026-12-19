@@ -5,8 +5,9 @@ import {
   eq,
   inArray,
   isNull,
+  sql,
 } from "@chatbotx.io/database/client"
-import { conversationModel } from "@chatbotx.io/database/schema"
+import { contactModel, conversationModel } from "@chatbotx.io/database/schema"
 import type {
   AttachmentModel,
   ContactCustomFieldModel,
@@ -38,6 +39,18 @@ import { notFoundException } from "../errors"
 import { broadcastToWorkspaceParty } from "../platform/realtime-broadcast"
 
 const BOT_DISABLE_DURATION_MS = 24 * 60 * 60 * 1000
+
+export type InboxCounts = {
+  all: number
+  unread: number
+  noAdminReply: number
+  mine: number
+  unassigned: number
+  followUp: number
+  withPhone: number
+  message: number
+  comment: number
+}
 
 export type TriggerContext = {
   triggerSource: string
@@ -99,6 +112,60 @@ class ConversationService extends BaseService {
   protected readonly cachePrefix: string = "conversations"
 
   // ─── Reads (cached) ──────────────────────────────────────────────────────
+
+  async getInboxCounts({
+    workspaceId,
+    userId,
+  }: {
+    workspaceId: string
+    userId: string
+  }): Promise<InboxCounts> {
+    const [counts] = await db
+      .select({
+        all: sql<number>`count(*)`.mapWith(Number),
+        unread:
+          sql<number>`count(*) filter (where ${conversationModel.contactRepliedAt} is not null and (${conversationModel.agentLastReadAt} is null or ${conversationModel.contactRepliedAt} > ${conversationModel.agentLastReadAt}))`.mapWith(
+            Number,
+          ),
+        noAdminReply:
+          sql<number>`count(*) filter (where ${conversationModel.contactRepliedAt} is not null and (${conversationModel.adminRepliedAt} is null or ${conversationModel.contactRepliedAt} > ${conversationModel.adminRepliedAt}))`.mapWith(
+            Number,
+          ),
+        mine: sql<number>`count(*) filter (where ${conversationModel.assignedUserId} = ${userId})`.mapWith(
+          Number,
+        ),
+        unassigned:
+          sql<number>`count(*) filter (where ${conversationModel.assignedUserId} is null and ${conversationModel.assignedInboxTeamId} is null)`.mapWith(
+            Number,
+          ),
+        followUp:
+          sql<number>`count(*) filter (where ${conversationModel.followed} = true)`.mapWith(
+            Number,
+          ),
+        withPhone:
+          sql<number>`count(*) filter (where ${contactModel.phoneNumber} is not null and ${contactModel.phoneNumber} <> '')`.mapWith(
+            Number,
+          ),
+        message:
+          sql<number>`count(*) filter (where ${conversationModel.sourceId} is null)`.mapWith(
+            Number,
+          ),
+        comment:
+          sql<number>`count(*) filter (where ${conversationModel.sourceId} is not null)`.mapWith(
+            Number,
+          ),
+      })
+      .from(conversationModel)
+      .innerJoin(contactModel, eq(conversationModel.contactId, contactModel.id))
+      .where(
+        and(
+          eq(conversationModel.workspaceId, workspaceId),
+          isNull(conversationModel.archivedAt),
+          isNull(contactModel.blockedAt),
+        ),
+      )
+    return counts
+  }
 
   async findByUncached(props: {
     tx?: DatabaseClient

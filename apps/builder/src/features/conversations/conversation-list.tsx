@@ -5,12 +5,12 @@ import {
   channelTypes,
   conversationBotCategories,
 } from "@chatbotx.io/database/partials"
-import { InputField } from "@chatbotx.io/ui/components/form/input-field"
 import { SelectField } from "@chatbotx.io/ui/components/form/select-field"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
 import { Form } from "@chatbotx.io/ui/components/ui/form"
+import { Input } from "@chatbotx.io/ui/components/ui/input"
 import { Skeleton } from "@chatbotx.io/ui/components/ui/skeleton"
-import { SearchIcon, UserPlusIcon } from "lucide-react"
+import { SearchIcon, UserPlusIcon, XIcon } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -18,7 +18,8 @@ import { useForm } from "react-hook-form"
 import { type GridComponents, type ListRange, Virtuoso } from "react-virtuoso"
 import { isDeepEqual } from "remeda"
 import { useDebouncedCallback } from "use-debounce"
-import { TagStoreProvider } from "@/features/tags/provider/tag-store-context"
+import { useTagStore } from "@/features/tags/provider/tag-store-context"
+import { getTagColor } from "@/features/tags/utils/tag-colors"
 import type { ConversationFilters } from "../chat/store/chat-store"
 import { useChatStore } from "../chat/store/chat-store-provider"
 import { CreateContactDialog } from "../contacts/create-contact-dialog"
@@ -54,7 +55,7 @@ export default function ConversationList({
     (state) => state.setActiveConversationId,
   )
 
-  const [showSearchInput, setShowSearchInput] = useState(false)
+  const tags = useTagStore((state) => state.tags)
 
   // Check if there are more pages to load
   const hasNextPage =
@@ -98,10 +99,7 @@ export default function ConversationList({
   const syncingFromStoreRef = useRef(false)
   const inboxOptions = useInboxOptionsByChannel()
   useEffect(() => {
-    if (
-      Object.keys(filters).length &&
-      !isDeepEqual(form.getValues(), filters)
-    ) {
+    if (!isDeepEqual(form.getValues(), filters)) {
       syncingFromStoreRef.current = true
       try {
         form.reset(filters)
@@ -117,10 +115,27 @@ export default function ConversationList({
         return
       }
       setFilters(values as ConversationFilters)
-      handleChange()
     })
     return () => subscription.unsubscribe()
-  }, [filters, form, handleChange, setFilters])
+  }, [filters, form, setFilters])
+
+  const previousFilters = useRef(filters)
+  useEffect(() => {
+    if (!isDeepEqual(previousFilters.current, filters)) {
+      previousFilters.current = filters
+      handleChange()
+    }
+  }, [filters, handleChange])
+
+  const hasFilters = Object.entries(filters).some(([key, value]) => {
+    if (key === "contactFilter") {
+      return !!filters.contactFilter?.conditions.length
+    }
+    if (Array.isArray(value)) {
+      return value.length > 0
+    }
+    return !!value && value !== "all" && value !== "omnichannel"
+  })
 
   const itemContent = useCallback(
     (_: number, item: ListConversationItemResource) => (
@@ -147,8 +162,33 @@ export default function ConversationList({
 
   return (
     <Form {...form}>
-      <form className="flex h-full min-w-0 flex-col">
-        <ConversationQuickRail compact />
+      <form
+        className="flex h-full min-h-0 min-w-0 flex-col"
+        onSubmit={(event) => event.preventDefault()}
+      >
+        <ConversationQuickRail compact workspaceId={workspaceId} />
+        <div className="relative mb-2 shrink-0">
+          <SearchIcon className="absolute top-2.5 left-2 size-4 text-muted-foreground" />
+          <Input
+            aria-label={t("inboxUpgrade.searchPlaceholder")}
+            className="h-9 pr-8 pl-8"
+            data-inbox-search="true"
+            placeholder={t("inboxUpgrade.searchPlaceholder")}
+            {...form.register("keyword")}
+          />
+          {filters.keyword && (
+            <Button
+              aria-label={t("inboxUpgrade.clearSearch")}
+              className="absolute top-0 right-0 size-9"
+              onClick={() => form.setValue("keyword", "")}
+              size="icon"
+              type="button"
+              variant="ghost"
+            >
+              <XIcon className="size-4" />
+            </Button>
+          )}
+        </div>
         <div className="mb-2 flex min-w-0 flex-wrap items-center gap-1">
           <div className="min-w-0 flex-1 basis-20">
             <SelectField
@@ -170,18 +210,6 @@ export default function ConversationList({
             />
           </div>
 
-          <Button
-            className="px-2"
-            onClick={() => {
-              setShowSearchInput(!showSearchInput)
-            }}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            <SearchIcon className={filters.keyword ? "text-primary" : ""} />
-          </Button>
-
           <CreateContactDialog
             trigger={
               <Button className="px-2" size="sm" variant="outline">
@@ -191,9 +219,7 @@ export default function ConversationList({
             workspaceId={workspaceId}
           />
 
-          <TagStoreProvider workspaceId={workspaceId}>
-            <ConversationFilter />
-          </TagStoreProvider>
+          <ConversationFilter />
         </div>
 
         {inboxOptions.length > 0 && (
@@ -202,21 +228,46 @@ export default function ConversationList({
           </div>
         )}
 
-        <div className="min-w-0 flex-1">
-          {showSearchInput && (
-            <InputField
-              className="mb-2"
-              name="keyword"
-              placeholder={t("actions.search")}
-              {...{
-                onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault()
-                  }
-                },
-              }}
-            />
-          )}
+        <fieldset
+          aria-label={t("inboxUpgrade.tagFilters")}
+          className="mb-2 flex shrink-0 gap-1 overflow-x-auto"
+        >
+          {[...tags]
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map((tag) => (
+              <button
+                aria-pressed={!!filters.contactTagIds?.includes(tag.id)}
+                className="shrink-0 rounded border px-2 py-1 text-xs aria-pressed:ring-2 aria-pressed:ring-blue-600"
+                key={tag.id}
+                onClick={() =>
+                  setFilters({
+                    ...filters,
+                    contactTagIds: filters.contactTagIds?.includes(tag.id)
+                      ? filters.contactTagIds.filter((id) => id !== tag.id)
+                      : [...(filters.contactTagIds ?? []), tag.id],
+                  })
+                }
+                style={getTagColor(tag.name, tag.color)}
+                type="button"
+              >
+                {tag.name}
+              </button>
+            ))}
+        </fieldset>
+        {hasFilters && (
+          <div className="mb-2 flex shrink-0 items-center justify-between rounded bg-blue-50 px-2 text-blue-900 text-xs dark:bg-blue-950 dark:text-blue-100">
+            <span>{t("inboxUpgrade.filtersActive")}</span>
+            <Button
+              className="h-7 px-1 text-xs"
+              onClick={() => setFilters({})}
+              type="button"
+              variant="ghost"
+            >
+              {t("inboxUpgrade.resetFilters")}
+            </Button>
+          </div>
+        )}
+        <div className="min-h-0 min-w-0 flex-1">
           <Virtuoso
             components={CONVERSATION_VIRTUOSO_COMPONENTS}
             data={conversations}

@@ -58,6 +58,11 @@ vi.mock("../src/features/contacts/create-contact-dialog", () => ({
   CreateContactDialog: () => null,
 }))
 vi.mock("../src/features/tags/provider/tag-store-context", () => ({
+  useTagStore: (
+    selector: (state: {
+      tags: { id: string; name: string; color: string }[]
+    }) => unknown,
+  ) => selector({ tags: [{ id: "12", name: "VIP", color: "#DBEAFE" }] }),
   TagStoreProvider: ({ children }: { children: React.ReactNode }) => children,
 }))
 vi.mock("../src/features/inboxes/provider/inbox-hook", () => ({
@@ -134,7 +139,12 @@ test("React 19 StrictMode settles across rapid renders, filters and conversation
       typeof store.getState
     >["conversations"],
     messages: [
-      { id: "m1", messageType: "outgoing", type: "text" },
+      {
+        id: "m1",
+        messageType: "outgoing",
+        type: "text",
+        createdAt: new Date(),
+      },
     ] as unknown as ReturnType<typeof store.getState>["messages"],
     hasNextMessagePage: false,
     nextCursorConversation: null,
@@ -166,8 +176,8 @@ test("React 19 StrictMode settles across rapid renders, filters and conversation
     await render()
   }
   await act(async () => vi.advanceTimersByTime(500))
-  // Store-driven resets must never feed back through watch into a reload.
-  expect(mocks.loadConversations).toHaveBeenCalledTimes(2)
+  // Store-driven rail/tag changes coalesce into a single reload without watch feedback.
+  expect(mocks.loadConversations).toHaveBeenCalledTimes(3)
   expect(mocks.loadMessages).toHaveBeenCalledTimes(20)
   expect(errors.mock.calls.flat().join(" ")).not.toMatch(UPDATE_DEPTH_ERROR)
 })
@@ -188,4 +198,21 @@ test("filter equality ignores object key order and local edits reload exactly on
   await act(async () => vi.advanceTimersByTime(500))
   expect(mocks.loadConversations).toHaveBeenCalledTimes(3)
   expect(errors.mock.calls.flat().join(" ")).not.toMatch(UPDATE_DEPTH_ERROR)
+})
+
+test("search is always visible and the quick tag strip filters in one click and resets", async () => {
+  await render()
+  expect(container.querySelector('[data-inbox-search="true"]')).not.toBeNull()
+  const tag = Array.from(container.querySelectorAll("button")).find(
+    (item) => item.textContent === "VIP",
+  )
+  await act(async () => tag?.click())
+  expect(store.getState().filters.contactTagIds).toEqual(["12"])
+  await act(async () => vi.advanceTimersByTime(500))
+  expect(mocks.loadConversations).toHaveBeenCalledTimes(3)
+  const reset = Array.from(container.querySelectorAll("button")).find(
+    (item) => item.textContent === "inboxUpgrade.resetFilters",
+  )
+  await act(async () => reset?.click())
+  expect(store.getState().filters).toEqual({})
 })

@@ -5,13 +5,14 @@ import {
   RealtimeEventType,
 } from "@chatbotx.io/partysocket-config"
 import usePartySocket from "partysocket/react"
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import { useWorkspaceId } from "@/hooks/routing"
 import { authClient } from "@/lib/auth/auth-client"
 import { client } from "@/lib/orpc/orpc"
 import type { MessageResourceWithRelations } from "../messages/schema/resource"
 import { useTenantSettings } from "../tenant"
 import { useChatStore } from "./store/chat-store-provider"
+import { playIncomingMessageSound } from "./utils/notification-sound"
 
 export function ChatRealtime() {
   const workspaceId = useWorkspaceId()
@@ -19,6 +20,8 @@ export function ChatRealtime() {
   const assignmentVersions = useRef(new Map<string, number>())
 
   const {
+    loadInboxCounts,
+    soundEnabled,
     handleNewMessage,
     markMessagesDeleted,
     assignMessageCommentId,
@@ -27,6 +30,26 @@ export function ChatRealtime() {
     updateConversations,
     updateConversation,
   } = useChatStore((state) => state)
+
+  const countsTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const soundRef = useRef(soundEnabled)
+  soundRef.current = soundEnabled
+  useEffect(
+    () => () => {
+      if (countsTimer.current) {
+        clearTimeout(countsTimer.current)
+      }
+    },
+    [],
+  )
+  function refreshCounts() {
+    if (countsTimer.current) {
+      clearTimeout(countsTimer.current)
+    }
+    countsTimer.current = setTimeout(() => {
+      loadInboxCounts(workspaceId)
+    }, 400)
+  }
 
   usePartySocket({
     host: wsUrl,
@@ -48,6 +71,14 @@ export function ChatRealtime() {
         const { eventType, data } = JSON.parse(e.data) as RealtimeEventData
         switch (eventType) {
           case RealtimeEventType.messageCreated:
+            if (
+              (data as MessageResourceWithRelations).messageType ===
+                "incoming" &&
+              soundRef.current
+            ) {
+              playIncomingMessageSound()
+            }
+            refreshCounts()
             handleNewMessage(data as MessageResourceWithRelations)
             break
           case RealtimeEventType.messageDeleted:
@@ -77,6 +108,7 @@ export function ChatRealtime() {
             })
             break
           case RealtimeEventType.conversationAssigned:
+            refreshCounts()
             updateConversations(data.conversationIds, {
               assignedUserId: data.assignedUserId,
               assignedInboxTeamId: data.assignedInboxTeamId,

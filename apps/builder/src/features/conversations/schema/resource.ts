@@ -55,3 +55,15 @@ export const findConversationResponse = z.object({
   data: listConversationsItemResource,
 })
 export type FindConversationResponse = z.infer<typeof findConversationResponse>
+
+export const getConversationCountsResponse = z.object({
+  all: z.number().int().nonnegative(),
+  unread: z.number().int().nonnegative(),
+  noAdminReply: z.number().int().nonnegative(),
+  mine: z.number().int().nonnegative(),
+  unassigned: z.number().int().nonnegative(),
+  followUp: z.number().int().nonnegative(),
+  withPhone: z.number().int().nonnegative(),
+  message: z.number().int().nonnegative(),
+  comment: z.number().int().nonnegative(),
+})

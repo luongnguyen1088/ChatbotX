@@ -55,16 +55,16 @@ export function QuickTagBar({ workspaceId }: { workspaceId: string }) {
   return (
     <fieldset
       aria-label={t("quickTags")}
-      className="flex flex-wrap items-center gap-1 border-t bg-background px-3 py-2"
+      className="flex shrink-0 items-center gap-1 overflow-x-auto border-t bg-background px-3 py-2"
     >
       {[...tags]
         .sort((a, b) => a.name.localeCompare(b.name))
-        .map((tag) => {
+        .map((tag, index) => {
           const active = selected.some((item) => item.id === tag.id)
           return (
             <button
               aria-pressed={active}
-              className="h-6 max-w-32 truncate rounded border border-transparent px-2 text-xs disabled:opacity-60 aria-pressed:border-current aria-pressed:font-semibold"
+              className="h-6 max-w-32 shrink-0 truncate rounded border border-transparent px-2 text-xs disabled:opacity-60 aria-pressed:border-current aria-pressed:font-semibold aria-pressed:ring-1 aria-pressed:ring-current"
               disabled={pending}
               key={tag.id}
               onClick={() => toggle(tag)}
@@ -73,10 +73,14 @@ export function QuickTagBar({ workspaceId }: { workspaceId: string }) {
             >
               {active && <span aria-hidden="true">✓ </span>}
               {tag.name}
+              {index < 9 && (
+                <kbd className="ml-1 text-[10px] opacity-70">{index + 1}</kbd>
+              )}
             </button>
           )
         })}
       <CreateTagDialog
+        compact
         folderId={null}
         onCreated={() => {
           refreshTags()

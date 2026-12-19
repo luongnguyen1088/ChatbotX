@@ -28,6 +28,7 @@ import { createTagRequest } from "./schema/action"
 type CreateTagDialogProps = {
   workspaceId: string
   onCreated?: () => void
+  compact?: boolean
   folderId: string | null
 }
 
@@ -35,6 +36,7 @@ export const CreateTagDialog = ({
   workspaceId,
   folderId,
   onCreated,
+  compact = false,
 }: CreateTagDialogProps) => {
   const t = useTranslations()
   const router = useRouter()
@@ -93,9 +95,17 @@ export const CreateTagDialog = ({
   return (
     <Dialog onOpenChange={handleOpenChange} open={open}>
       <DialogTrigger asChild>
-        <Button size="sm">
+        <Button
+          aria-label={t("messages.createFeature", {
+            feature: t("fields.tag.label"),
+          })}
+          className={compact ? "size-6 shrink-0 p-0" : undefined}
+          size="sm"
+          type="button"
+        >
           <PlusIcon />
-          {t("messages.createFeature", { feature: t("fields.tag.label") })}
+          {!compact &&
+            t("messages.createFeature", { feature: t("fields.tag.label") })}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-screen max-w-xl overflow-y-scroll">

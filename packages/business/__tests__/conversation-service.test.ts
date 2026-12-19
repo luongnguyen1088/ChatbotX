@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
-const { invalidateCacheByTags, set, update, where } = vi.hoisted(() => {
+const { select, invalidateCacheByTags, set, update, where } = vi.hoisted(() => {
   const where = vi.fn().mockResolvedValue(undefined)
   const set = vi.fn(() => ({ where }))
   return {
+    select: vi.fn(),
     invalidateCacheByTags: vi.fn().mockResolvedValue(undefined),
     set,
     update: vi.fn(() => ({ set })),
@@ -14,7 +15,7 @@ const { invalidateCacheByTags, set, update, where } = vi.hoisted(() => {
 vi.mock("@chatbotx.io/database/client", async (importOriginal) => {
   const original =
     await importOriginal<typeof import("@chatbotx.io/database/client")>()
-  return { ...original, db: { update } }
+  return { ...original, db: { update, select } }
 })
 vi.mock("@chatbotx.io/redis", () => ({
   invalidateCacheByTags,
@@ -166,5 +167,66 @@ describe("conversationService.claimIfUnassigned", () => {
       }),
     ).toBeUndefined()
     expect(invalidateCacheByTags).not.toHaveBeenCalled()
+  })
+})
+
+describe("conversationService.getInboxCounts", () => {
+  test("uses a single scoped aggregate and integer decoders for all nine counters", async () => {
+    const { PgDialect } = await import("drizzle-orm/pg-core")
+    const dialect = new PgDialect()
+    const counts = {
+      all: 8,
+      unread: 3,
+      noAdminReply: 4,
+      mine: 2,
+      unassigned: 1,
+      followUp: 2,
+      withPhone: 5,
+      message: 6,
+      comment: 2,
+    }
+    const aggregateWhere = vi.fn().mockResolvedValue([counts])
+    const innerJoin = vi.fn(() => ({ where: aggregateWhere }))
+    const from = vi.fn(() => ({ innerJoin }))
+    select.mockReturnValue({ from })
+    const result = await conversationService.getInboxCounts({
+      workspaceId: "101",
+      userId: "202",
+    })
+    expect(result).toEqual(counts)
+    expect(select).toHaveBeenCalledTimes(1)
+    expect(from).toHaveBeenCalledTimes(1)
+    expect(innerJoin).toHaveBeenCalledTimes(1)
+    const predicate = dialect.sqlToQuery(aggregateWhere.mock.calls[0][0])
+    expect(predicate.params).toContain("101")
+    expect(predicate.sql).toContain('"archivedAt" is null')
+    expect(predicate.sql).toContain('"blockedAt" is null')
+    const fields = select.mock.calls[0][0]
+    for (const [key, expression] of Object.entries(fields)) {
+      const sql = expression as import("drizzle-orm").SQL
+      expect(sql.decoder.mapFromDriverValue("8")).toBe(8)
+      const query = dialect.sqlToQuery(sql)
+      expect(query.sql).toContain("count(*)")
+      if (key !== "all") {
+        expect(query.sql).toContain("filter (where")
+      }
+    }
+    const unread = dialect.sqlToQuery(fields.unread).sql
+    expect(unread).toContain('"contactRepliedAt" is not null')
+    expect(unread).toContain('"agentLastReadAt" is null or')
+    expect(dialect.sqlToQuery(fields.noAdminReply).sql).toContain(
+      '"adminRepliedAt" is null or',
+    )
+    expect(dialect.sqlToQuery(fields.mine).params).toEqual(["202"])
+    expect(dialect.sqlToQuery(fields.unassigned).sql).toContain(
+      '"assignedInboxTeamId" is null',
+    )
+    expect(dialect.sqlToQuery(fields.withPhone).sql).toContain("<> ''")
+    expect(dialect.sqlToQuery(fields.message).sql).toContain(
+      '"sourceId" is null',
+    )
+    expect(dialect.sqlToQuery(fields.comment).sql).toContain(
+      '"sourceId" is not null',
+    )
   })
 })

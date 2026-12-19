@@ -28,6 +28,7 @@ import { useState } from "react"
 import type { AttachmentResource } from "@/features/attachments/schema/resource"
 import { useAttachmentUrl } from "@/features/attachments/utils"
 import type { MessageResourceWithRelations } from "../schema/resource"
+import { IncomingPhoneText } from "./incoming-phone-text"
 import { MessageActions, MessageActionsEditor } from "./message-actions"
 import { MessageBubble } from "./message-bubble"
 
@@ -66,9 +67,9 @@ export const MessageItem = (props: MessageItemProps) => {
   const [isEditing, setIsEditing] = useState(false)
 
   const variants: Record<"left" | "right" | "full", string> = {
-    left: "px-4 py-3 rounded-xl bg-white text-zinc-900 border border-black/5 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100",
+    left: "px-3 py-2 rounded-xl bg-white text-slate-900 border border-slate-200/80 shadow-2xs dark:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-100",
     right:
-      "px-4 py-3 rounded-xl bg-[#E2FFC8] text-zinc-900 border border-emerald-500/15 shadow-2xs dark:bg-emerald-900/70 dark:text-emerald-50",
+      "px-3 py-2 rounded-xl bg-[#EBF4FF] text-slate-900 border border-blue-200/80 shadow-2xs dark:bg-blue-950/70 dark:border-blue-800/70 dark:text-blue-50",
     full: "text-center w-full text-muted-foreground",
   }
 
@@ -94,6 +95,29 @@ export const MessageItem = (props: MessageItemProps) => {
   const isLiked = attributes?.liked === true
   const isHidden = attributes?.hidden === true
   const hasAttachments = !!message.attachments?.length
+
+  let renderedText: React.ReactNode = message.text
+  if (
+    !guestDisplay &&
+    message.messageType === "incoming" &&
+    message.senderType === "contact" &&
+    !isDeleted
+  ) {
+    renderedText = (
+      <IncomingPhoneText
+        contactId={message.contact?.id ?? ""}
+        text={message.text ?? ""}
+        workspaceId={message.workspaceId}
+      />
+    )
+  }
+  let senderLabel: "senderContact" | "senderBot" | "senderAgent" = "senderAgent"
+  if (message.senderType === "contact") {
+    senderLabel = "senderContact"
+  }
+  if (message.senderType === "bot") {
+    senderLabel = "senderBot"
+  }
 
   return (
     <MessageBubble
@@ -121,7 +145,7 @@ export const MessageItem = (props: MessageItemProps) => {
                       hiddenLabel={t("commentHidden")}
                       isDeleted={isDeleted}
                       isHidden={isHidden}
-                      text={message.text}
+                      text={renderedText}
                     />
                   </pre>
                 )}
@@ -158,7 +182,7 @@ export const MessageItem = (props: MessageItemProps) => {
                       {t("messageDeleted")}
                     </span>
                   ) : (
-                    message.text
+                    renderedText
                   )}
                 </pre>
               </div>
@@ -169,6 +193,9 @@ export const MessageItem = (props: MessageItemProps) => {
           </>
         )}
         {RenderContentAttributes(props)}
+        <span className="px-1 text-[10px] text-slate-600 dark:text-zinc-400">
+          {t(senderLabel)}
+        </span>
         <time className="px-1 text-[10px] text-zinc-600 dark:text-zinc-400">
           {format(new Date(message.createdAt), "HH:mm")}
         </time>
@@ -227,7 +254,7 @@ const CommentText = (props: {
   hiddenLabel: string
   isDeleted: boolean
   isHidden: boolean
-  text: string | null
+  text: React.ReactNode
 }) => {
   const { deletedLabel, hiddenLabel, isDeleted, isHidden, text } = props
   if (isDeleted) {

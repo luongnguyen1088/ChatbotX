@@ -96,6 +96,7 @@ export function buildConversationWhere(
       OR: [
         { firstName: { ilike: `%${keyword}%` } },
         { lastName: { ilike: `%${keyword}%` } },
+        { phoneNumber: { ilike: `%${keyword}%` } },
       ],
     }
   }
@@ -169,6 +170,19 @@ export function buildConversationWhere(
         ? { phoneNumber: { isNotNull: true, ne: "" } }
         : { OR: [{ phoneNumber: { isNull: true } }, { phoneNumber: "" }] }
     where.contact = { AND: [where.contact ?? {}, phone] }
+  }
+  if (input.contactTagIds?.length) {
+    where.contact = {
+      AND: [
+        where.contact ?? {},
+        {
+          tags: {
+            id: { in: input.contactTagIds },
+            deletedAt: { isNull: true },
+          },
+        },
+      ],
+    }
   }
   return where
 }

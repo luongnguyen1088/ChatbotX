@@ -102,6 +102,8 @@ const fixture = (overrides = {}) =>
 let container: HTMLDivElement
 let root: Root
 beforeEach(() => {
+  localStorage.clear()
+  mocks.updateTags.mockReset()
   store = createChatStore()
   container = document.createElement("div")
   document.body.append(container)
@@ -163,8 +165,8 @@ describe("Inbox compact list and quick tags", () => {
     )
     await render(<QuickTagBar workspaceId="1" />)
     await click(
-      Array.from(container.querySelectorAll("button")).find(
-        (button) => button.textContent === "VIP",
+      Array.from(container.querySelectorAll("button")).find((button) =>
+        button.textContent?.startsWith("VIP"),
       ) ?? null,
     )
     expect(
@@ -264,4 +266,34 @@ test("assignee rail toggles mine and unassigned and All clears assignment", asyn
   await click(container.querySelector('[aria-label="mine"]'))
   await click(container.querySelector('[aria-label="all"]'))
   expect(store.getState().filters.assignedId).toBe("all")
+})
+
+test("rail caps counts, clears every filter and persists sound preference", async () => {
+  const loadInboxCounts = vi.fn()
+  store.setState({
+    loadInboxCounts,
+    inboxCounts: {
+      all: 200,
+      unread: 120,
+      noAdminReply: 4,
+      mine: 3,
+      unassigned: 2,
+      followUp: 1,
+      withPhone: 0,
+      message: 200,
+      comment: 0,
+    },
+    filters: { keyword: "Alice", contactTagIds: ["t1"] },
+  })
+  await render(<ConversationQuickRail workspaceId="1" />)
+  expect(loadInboxCounts).toHaveBeenCalledWith("1")
+  expect(
+    container.querySelector('[aria-label="unread"]')?.textContent,
+  ).toContain("99+")
+  await click(container.querySelector('[aria-label="resetFilters"]'))
+  expect(store.getState().filters).toEqual({})
+  await click(container.querySelector('[aria-label="soundOn"]'))
+  expect(store.getState().soundEnabled).toBe(false)
+  expect(localStorage.getItem("chatbotx.inbox.soundEnabled")).toBe("false")
+  expect(createChatStore().getState().soundEnabled).toBe(false)
 })

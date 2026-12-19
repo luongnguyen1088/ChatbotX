@@ -40,8 +40,7 @@ export function extractChatOrderHints(messages: readonly HintMessage[]) {
   for (const message of incoming) {
     const text = message.text ?? ""
     for (const match of text.matchAll(phonePattern)) {
-      const digits = match[0].replace(/\D/g, "")
-      phones.add(digits.startsWith("84") ? `0${digits.slice(2)}` : digits)
+      phones.add(normalizeVietnamesePhone(match[0]))
     }
     for (const line of text.split(linePattern)) {
       const explicitCue = explicitLabelCuePattern.exec(line)
@@ -74,4 +73,20 @@ export function extractChatOrderHints(messages: readonly HintMessage[]) {
     }
   }
   return { phones: [...phones], addresses: [...addresses] }
+}
+
+export function normalizeVietnamesePhone(raw: string): string {
+  const digits = raw.replace(/\D/g, "")
+  return digits.startsWith("84") ? `0${digits.slice(2)}` : digits
+}
+
+export function findPhoneMatchesInText(
+  text: string,
+): Array<{ raw: string; normalized: string; start: number; end: number }> {
+  return [...text.matchAll(phonePattern)].map((match) => ({
+    raw: match[0],
+    normalized: normalizeVietnamesePhone(match[0]),
+    start: match.index,
+    end: match.index + match[0].length,
+  }))
 }

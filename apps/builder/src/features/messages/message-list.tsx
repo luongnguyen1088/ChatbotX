@@ -1,6 +1,7 @@
 "use client"
 
 import { Skeleton } from "@chatbotx.io/ui/components/ui/skeleton"
+import { format, isSameDay, isToday, isYesterday } from "date-fns"
 import { useTranslations } from "next-intl"
 import { useAction } from "next-safe-action/hooks"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -233,20 +234,23 @@ export function MessageList() {
 
   const itemContent = useCallback(
     (_: number, message: MessageResourceWithRelations) => (
-      <MessageItem
-        key={message.id}
-        message={message}
-        onChangeHide={() => handleChangeHideState(message)}
-        onChangeLike={() => handleChangeLikeState(message)}
-        onDelete={() => {
-          handleDeleteComment({
-            id: message.id,
-            createdAt: message.createdAt,
-          })
-        }}
-        onEdit={handleEditMessage}
-        onReply={handleReplyComment}
-      />
+      <>
+        <MessageDateDivider message={message} />
+        <MessageItem
+          key={message.id}
+          message={message}
+          onChangeHide={() => handleChangeHideState(message)}
+          onChangeLike={() => handleChangeLikeState(message)}
+          onDelete={() => {
+            handleDeleteComment({
+              id: message.id,
+              createdAt: message.createdAt,
+            })
+          }}
+          onEdit={handleEditMessage}
+          onReply={handleReplyComment}
+        />
+      </>
     ),
     [
       handleChangeHideState,
@@ -258,7 +262,7 @@ export function MessageList() {
   )
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[#EBE6DC] px-3 dark:bg-zinc-900">
+    <div className="flex min-h-0 flex-1 flex-col bg-slate-50/80 px-3 dark:bg-zinc-950">
       <Virtuoso
         alignToBottom={true}
         components={MESSAGE_VIRTUOSO_COMPONENTS}
@@ -302,3 +306,38 @@ const MESSAGE_VIRTUOSO_COMPONENTS = {
   Header: MessageComponentHeader,
 }
 const INITIAL_TOP_MOST_ITEM_INDEX = { index: "LAST" as const }
+
+function dateLabel(date: Date, t: (key: string) => string) {
+  if (isToday(date)) {
+    return t("inboxUpgrade.today")
+  }
+  if (isYesterday(date)) {
+    return t("inboxUpgrade.yesterday")
+  }
+  return format(date, "dd/MM/yyyy")
+}
+
+function MessageDateDivider({
+  message,
+}: {
+  message: MessageResourceWithRelations
+}) {
+  const t = useTranslations()
+  const previous = useChatStore(
+    (state) =>
+      state.messages[
+        state.messages.findIndex((item) => item.id === message.id) - 1
+      ],
+  )
+  const date = new Date(message.createdAt)
+  if (previous && isSameDay(new Date(previous.createdAt), date)) {
+    return null
+  }
+  return (
+    <div className="flex justify-center py-3">
+      <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-slate-600 text-xs dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+        {dateLabel(date, t)}
+      </span>
+    </div>
+  )
+}

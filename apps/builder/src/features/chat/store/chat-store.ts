@@ -1,3 +1,4 @@
+import type { InboxCounts } from "@chatbotx.io/business"
 import type {
   ChannelType,
   ConversationBotCategory,
@@ -26,12 +27,18 @@ export type ConversationFilters = {
   status?: ConversationStatus[]
   kind?: "all" | "message" | "comment"
   hasPhone?: "all" | "with_phone" | "without_phone"
+  contactTagIds?: string[]
   keyword?: string
   tags?: ("noAdminReply" | "unread" | "followUp" | "archived" | "blocked")[]
   contactFilter?: ContactFilterRequest["contactFilter"]
 }
 
 export type ChatState = {
+  inboxCounts: InboxCounts | null
+  isRightPanelOpen: boolean
+  rightPanelTab: "information" | "orders" | "create"
+  pendingOrderPhone: string | null
+  soundEnabled: boolean
   // conversation list
   isFirstLoadConversation: boolean
   conversations: ListConversationsResponse["data"]
@@ -67,6 +74,12 @@ export type ConversationAssignmentPatch = Partial<
 }
 
 export type ChatActions = {
+  loadInboxCounts: (workspaceId: string) => Promise<void>
+  toggleRightPanel: () => void
+  setRightPanelOpen: (open: boolean) => void
+  setRightPanelTab: (tab: ChatState["rightPanelTab"]) => void
+  setPendingOrderPhone: (phone: string | null) => void
+  toggleSound: () => void
   // Conversation actions
   prependConversation: (newConversation: ListConversationItemResource) => void
   loadMoreConversations: (workspaceId: string) => Promise<void>
@@ -137,8 +150,60 @@ const appendUniqueConversations = (
   ]
 }
 
+function readPreference(key: string): boolean {
+  try {
+    return (
+      typeof window === "undefined" ||
+      window.localStorage.getItem(key) !== "false"
+    )
+  } catch {
+    return true
+  }
+}
+function writePreference(key: string, value: boolean) {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(key, String(value))
+    }
+  } catch {
+    /* Storage may be unavailable. */
+  }
+}
+
 export const createChatStore = () => {
+  let countsRequest = 0
   return createStore<ChatStore>((set, get) => ({
+    inboxCounts: null,
+    isRightPanelOpen: readPreference("chatbotx.inbox.rightPanelOpen"),
+    rightPanelTab: "information",
+    pendingOrderPhone: null,
+    soundEnabled: readPreference("chatbotx.inbox.soundEnabled"),
+    loadInboxCounts: async (workspaceId) => {
+      const request = ++countsRequest
+      try {
+        const inboxCounts =
+          await client.conversationsAPI.getConversationCountsAuthenticatedAPI({
+            workspaceId,
+          })
+        if (request === countsRequest) {
+          set({ inboxCounts })
+        }
+      } catch {
+        /* Counts must never interrupt the inbox. */
+      }
+    },
+    setRightPanelOpen: (open) => {
+      writePreference("chatbotx.inbox.rightPanelOpen", open)
+      set({ isRightPanelOpen: open })
+    },
+    toggleRightPanel: () => get().setRightPanelOpen(!get().isRightPanelOpen),
+    setRightPanelTab: (rightPanelTab) => set({ rightPanelTab }),
+    setPendingOrderPhone: (pendingOrderPhone) => set({ pendingOrderPhone }),
+    toggleSound: () => {
+      const soundEnabled = !get().soundEnabled
+      writePreference("chatbotx.inbox.soundEnabled", soundEnabled)
+      set({ soundEnabled })
+    },
     // default conversation state
     isFirstLoadConversation: true,
     conversations: [],
@@ -179,11 +244,12 @@ export const createChatStore = () => {
       } = get()
       set({ isLoadingConversation: true })
 
-      const { channel, inboxId, ...otherFilters } = filters
+      const { channel, inboxId, contactTagIds, ...otherFilters } = filters
       const searchParams = {
         perPage: "20",
         cursor: nextCursorConversation ?? "",
         ...otherFilters,
+        ...(contactTagIds?.length ? { contactTagIds } : {}),
         ...(channel && channel !== "omnichannel" ? { channel } : {}),
         ...(inboxId && inboxId !== "all" ? { inboxId } : {}),
       }
@@ -509,6 +575,10 @@ export const createChatStore = () => {
         const { filters } = get()
         const contactInboxes = newConversation.data.contactInboxes
         if (
+          (filters.contactTagIds?.length &&
+            !newConversation.data.contact?.tags?.some((tag) =>
+              filters.contactTagIds?.includes(tag.id),
+            )) ||
           (filters.kind === "message" && !!newConversation.data.sourceId) ||
           (filters.kind === "comment" && !newConversation.data.sourceId) ||
           (filters.hasPhone === "with_phone" &&

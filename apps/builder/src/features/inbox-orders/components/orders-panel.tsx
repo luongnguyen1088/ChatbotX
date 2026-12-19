@@ -79,7 +79,9 @@ export function InboxOrdersPanel({
   onContactRefresh,
   information,
 }: {
-  information: React.ReactNode
+  information:
+    | React.ReactNode
+    | ((metrics: { orderCount: number; totalSpend: number }) => React.ReactNode)
   workspaceId: string
   conversationId: string | null
   contact: GetContactResponse
@@ -129,7 +131,12 @@ export function InboxOrdersPanel({
         ) && all.findIndex((item) => item.id === remote.id) === index,
     ) ?? []
   const orderCount = orders.length + uniqueRemoteOrders.length
-  const [tab, setTab] = useState("information")
+  const tab = useChatStore((state) => state.rightPanelTab) ?? "information"
+  const setTab = useChatStore((state) => state.setRightPanelTab)
+  const pendingOrderPhone = useChatStore((state) => state.pendingOrderPhone)
+  const setPendingOrderPhone = useChatStore(
+    (state) => state.setPendingOrderPhone,
+  )
   const open = tab === "create"
   const messages = useChatStore((state) => state.messages)
   const channel = useChatStore(
@@ -157,6 +164,12 @@ export function InboxOrdersPanel({
   const [cart, setCart] = useState<CartItem[]>([])
   const [name, setName] = useState(contact.fullName ?? "")
   const [phone, setPhone] = useState(contact.phoneNumber ?? "")
+  useEffect(() => {
+    if (pendingOrderPhone) {
+      setPhone(pendingOrderPhone)
+      setPendingOrderPhone(null)
+    }
+  }, [pendingOrderPhone, setPendingOrderPhone])
   const [address, setAddress] = useState(
     contact.customFields.find((f) => f.name === "address")?.value ?? "",
   )
@@ -431,17 +444,27 @@ export function InboxOrdersPanel({
     })
     submitting.current = false
   }
-  if (!(status?.connected && status.isActive)) {
-    return information
-  }
+  const connected = status?.connected && status.isActive
   return (
-    <Tabs className="min-w-0" onValueChange={setTab} value={tab}>
-      <TabsList className="sticky top-0 z-10 w-full min-w-0 overflow-x-auto rounded-lg bg-muted px-1 shadow-none [&>div]:w-full [&>div]:min-w-0 [&>div]:gap-1">
+    <Tabs
+      className="flex h-full min-h-0 min-w-0 flex-col gap-0 overflow-hidden"
+      onValueChange={(value) =>
+        setTab(value as "information" | "orders" | "create")
+      }
+      value={tab}
+    >
+      <TabsList className="sticky top-0 z-10 w-full min-w-0 shrink-0 overflow-x-auto rounded-none border-b bg-white px-1 shadow-none dark:bg-zinc-900 [&>div]:w-full [&>div]:min-w-0 [&>div]:gap-1">
         <TabsTrigger
           className="min-w-0 flex-1 truncate px-1.5 py-1.5 text-xs"
           value="information"
         >
           {t("informationTab")}
+        </TabsTrigger>
+        <TabsTrigger
+          className="min-w-0 flex-1 truncate px-1.5 py-1.5 text-xs"
+          value="orders"
+        >
+          {t("ordersTab")}
           {orderCount > 0 && (
             <Badge className="ml-1" variant="secondary">
               {orderCount}
@@ -455,8 +478,31 @@ export function InboxOrdersPanel({
           {t("createTab")}
         </TabsTrigger>
       </TabsList>
-      <TabsContent className="space-y-3" value="information">
-        {information}
+      <TabsContent
+        className="min-h-0 flex-1 overflow-y-auto px-3 py-3"
+        value="information"
+      >
+        {typeof information === "function"
+          ? information({
+              orderCount,
+              totalSpend:
+                orders.reduce(
+                  (sum, order) =>
+                    sum +
+                    (order.status === "cancelled" ? 0 : Number(order.total)),
+                  0,
+                ) +
+                uniqueRemoteOrders.reduce(
+                  (sum, order) => sum + Number(order.total),
+                  0,
+                ),
+            })
+          : information}
+      </TabsContent>
+      <TabsContent
+        className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3"
+        value="orders"
+      >
         <h3 className="border-t pt-3 font-semibold text-sm">
           {t("historyTab", { count: orderCount })}
         </h3>
@@ -686,473 +732,510 @@ export function InboxOrdersPanel({
           </AlertDialogContent>
         </AlertDialog>
       </TabsContent>
-      <TabsContent forceMount hidden={!open} value="create">
-        {collision.banner}
-        <label className="mb-3 block" htmlFor="order-seller">
-          {ordersT("seller")}
-        </label>
-        <Select
-          onValueChange={(userId) =>
-            setSellerSelection({ key: sellerKey, userId })
-          }
-          value={sellerUserId}
-        >
-          <SelectTrigger aria-label={ordersT("seller")} id="order-seller">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {members
-              .filter((member) => member.user)
-              .map((member) => (
-                <SelectItem key={member.user.id} value={member.user.id}>
-                  {member.user.name}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
-        <form
-          onKeyDownCapture={(event) => {
-            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-              event.preventDefault()
-              collision.guard(() => {
-                submit()
-              })
+      <TabsContent
+        className="flex min-h-0 flex-1 flex-col overflow-hidden data-[state=inactive]:hidden"
+        forceMount
+        hidden={!open}
+        value="create"
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+          {!connected && (
+            <p className="text-muted-foreground text-sm">
+              {t("integrationUnavailable")}
+            </p>
+          )}
+          {collision.banner}
+          <label className="mb-3 block" htmlFor="order-seller">
+            {ordersT("seller")}
+          </label>
+          <Select
+            onValueChange={(userId) =>
+              setSellerSelection({ key: sellerKey, userId })
             }
-          }}
-          onSubmit={(event) => {
-            event.preventDefault()
-            collision.guard(submit)
-          }}
-        >
-          <fieldset className="min-w-0 space-y-3" disabled={busy}>
-            <div className="space-y-3">
+            value={sellerUserId}
+          >
+            <SelectTrigger aria-label={ordersT("seller")} id="order-seller">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {members
+                .filter((member) => member.user)
+                .map((member) => (
+                  <SelectItem key={member.user.id} value={member.user.id}>
+                    {member.user.name}
+                  </SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
+          <form
+            id="inbox-create-order"
+            onKeyDownCapture={(event) => {
+              if (event.nativeEvent.isComposing || event.key === "Process") {
+                return
+              }
+              if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault()
+                collision.guard(() => {
+                  submit()
+                })
+              }
+            }}
+            onSubmit={(event) => {
+              event.preventDefault()
+              collision.guard(submit)
+            }}
+          >
+            <fieldset className="min-w-0 space-y-3" disabled={busy}>
               <div className="space-y-3">
-                <label className="block" htmlFor="order-warehouse">
-                  {t("warehouse")}
-                  <Select
-                    disabled={busy}
-                    onValueChange={(value) => {
-                      setWarehouseId(value)
-                      setProducts([])
-                      setCart([])
-                    }}
-                    value={warehouseId}
-                  >
-                    <SelectTrigger
-                      aria-label={t("warehouse")}
-                      className="w-full"
-                      id="order-warehouse"
+                <div className="space-y-3">
+                  <label className="block" htmlFor="order-warehouse">
+                    {t("warehouse")}
+                    <Select
+                      disabled={busy}
+                      onValueChange={(value) => {
+                        setWarehouseId(value)
+                        setProducts([])
+                        setCart([])
+                      }}
+                      value={warehouseId}
                     >
-                      <SelectValue placeholder={t("warehouse")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {warehouses.map((w) => (
-                        <SelectItem key={w.id} value={w.id}>
-                          {w.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
-                <h4 className="font-semibold">{t("customer")}</h4>
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="block" htmlFor={"ssm-order-1"}>
-                    {t("name")}
-                    <Input
-                      autoComplete="name"
-                      id={"ssm-order-1"}
-                      maxLength={200}
-                      onChange={(e) => setName(e.target.value)}
-                      value={name}
-                    />
+                      <SelectTrigger
+                        aria-label={t("warehouse")}
+                        className="w-full"
+                        id="order-warehouse"
+                      >
+                        <SelectValue placeholder={t("warehouse")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {warehouses.map((w) => (
+                          <SelectItem key={w.id} value={w.id}>
+                            {w.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </label>
-                  <label className="block" htmlFor={"ssm-order-2"}>
-                    {t("phone")}
-                    <Input
-                      autoComplete="tel"
-                      id={"ssm-order-2"}
-                      maxLength={40}
-                      onChange={(e) => setPhone(e.target.value)}
-                      type="tel"
-                      value={phone}
-                    />
-                  </label>
-                </div>
-                {customerCount !== null && (
-                  <Badge
-                    className={
-                      customerCount > 0
-                        ? "bg-emerald-100 text-emerald-800"
-                        : "bg-muted text-muted-foreground"
-                    }
-                  >
-                    {customerCount > 0
-                      ? t("returningCustomer", { count: customerCount })
-                      : t("newCustomer")}
-                  </Badge>
-                )}
-                <div className="flex flex-wrap gap-1">
-                  {hints.phones
-                    .filter((hint) => {
-                      const norm = (v: string) => {
-                        const d = v.replace(/\D/g, "")
-                        return d.startsWith("84") ? `0${d.slice(2)}` : d
+                  <h4 className="font-semibold">{t("customer")}</h4>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block" htmlFor={"ssm-order-1"}>
+                      {t("name")}
+                      <Input
+                        autoComplete="name"
+                        id={"ssm-order-1"}
+                        maxLength={200}
+                        onChange={(e) => setName(e.target.value)}
+                        value={name}
+                      />
+                    </label>
+                    <label className="block" htmlFor={"ssm-order-2"}>
+                      {t("phone")}
+                      <Input
+                        autoComplete="tel"
+                        id={"ssm-order-2"}
+                        maxLength={40}
+                        onChange={(e) => setPhone(e.target.value)}
+                        type="tel"
+                        value={phone}
+                      />
+                    </label>
+                  </div>
+                  {customerCount !== null && (
+                    <Badge
+                      className={
+                        customerCount > 0
+                          ? "bg-emerald-100 text-emerald-800"
+                          : "bg-muted text-muted-foreground"
                       }
-                      return norm(hint) !== norm(phone)
-                    })
-                    .map((hint) => (
-                      <Button
-                        key={hint}
-                        onClick={() => setPhone(hint)}
-                        size="sm"
-                        type="button"
-                        variant="outline"
-                      >
-                        + {hint}
-                      </Button>
-                    ))}
-                </div>
-                <label className="block" htmlFor={"ssm-order-3"}>
-                  {t("address")}
-                  <Textarea
-                    autoComplete="street-address"
-                    id={"ssm-order-3"}
-                    maxLength={2000}
-                    onChange={(e) => setAddress(e.target.value)}
-                    rows={2}
-                    value={address}
-                  />
-                </label>
-                <div className="flex flex-wrap gap-1">
-                  {hints.addresses
-                    .filter(
-                      (hint) =>
-                        hint.trim().toLocaleLowerCase("vi") !==
-                        address.trim().toLocaleLowerCase("vi"),
-                    )
-                    .map((hint) => (
-                      <Button
-                        className="h-auto max-w-full whitespace-normal text-left"
-                        key={hint}
-                        onClick={() => setAddress(hint)}
-                        size="sm"
-                        type="button"
-                        variant="outline"
-                      >
-                        {hint}
-                      </Button>
-                    ))}
-                </div>
-                <label className="relative block" htmlFor={"ssm-order-4"}>
-                  <SearchIcon className="absolute bottom-2 left-2 size-4 text-muted-foreground" />
-                  {t("search")}
-                  <Input
-                    className="px-8"
-                    id={"ssm-order-4"}
-                    maxLength={200}
-                    onChange={(e) => setQuery(e.target.value)}
-                    value={query}
-                  />
-                  {query && (
-                    <Button
-                      aria-label={t("clearSearch")}
-                      className="absolute right-0 bottom-0"
-                      onClick={() => setQuery("")}
-                      size="icon"
-                      type="button"
-                      variant="ghost"
                     >
-                      <XIcon className="size-4" />
-                    </Button>
+                      {customerCount > 0
+                        ? t("returningCustomer", { count: customerCount })
+                        : t("newCustomer")}
+                    </Badge>
                   )}
-                </label>
-                <Button
-                  aria-pressed={inStockOnly}
-                  onClick={() => setInStockOnly((value) => !value)}
-                  size="sm"
-                  type="button"
-                  variant={inStockOnly ? "secondary" : "outline"}
-                >
-                  {ordersT("inStockOnly")}
-                </Button>
-                <div className="max-h-64 space-y-1 overflow-y-auto">
-                  {visibleProducts.map((p) => (
-                    <button
-                      className="flex w-full justify-between rounded border p-2 text-left text-sm disabled:opacity-50"
-                      disabled={
-                        busy ||
-                        p.stock < 1 ||
-                        (cart.find((i) => i.id === p.id)?.quantity ?? 0) >=
-                          p.stock
-                      }
-                      key={p.id}
-                      onClick={() =>
-                        setCart((items) =>
-                          items.some((i) => i.id === p.id)
-                            ? items.map((i) =>
-                                i.id === p.id
-                                  ? {
-                                      ...i,
-                                      quantity: Math.min(
-                                        p.stock,
-                                        i.quantity + 1,
-                                      ),
-                                    }
-                                  : i,
-                              )
-                            : [
-                                ...items,
-                                {
-                                  ...p,
-                                  quantity: 1,
-                                  unitPrice: Number(p.price),
-                                },
-                              ],
-                        )
-                      }
-                      type="button"
-                    >
-                      <span>
-                        {p.name}
-                        <small className="block">
-                          <Badge className="font-mono" variant="outline">
-                            {p.sku}
-                          </Badge>{" "}
-                          {p.unit} · {money(p.price)}
-                        </small>
-                      </span>
-                      <span className="flex flex-col items-end gap-1">
-                        <Badge className={stockColor(p.stock, p.minStock)}>
-                          {t("stock", { count: p.stock })}
-                        </Badge>
-                        {cart.find((i) => i.id === p.id) && (
-                          <Badge variant="outline">
-                            ×{cart.find((i) => i.id === p.id)?.quantity}
-                          </Badge>
-                        )}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="space-y-3">
-                <h4 className="font-semibold">{t("cart")}</h4>
-                {cart.map((item) => (
-                  <div className="space-y-2 rounded border p-2" key={item.id}>
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="min-w-0 break-words">
-                        {item.name}{" "}
-                        <Badge className="font-mono" variant="outline">
-                          {item.sku}
-                        </Badge>
-                      </p>
-                      <Button
-                        aria-label={t("remove")}
-                        className="size-8 shrink-0 p-0"
-                        onClick={() =>
-                          setCart(cart.filter((i) => i.id !== item.id))
+                  <div className="flex flex-wrap gap-1">
+                    {hints.phones
+                      .filter((hint) => {
+                        const norm = (v: string) => {
+                          const d = v.replace(/\D/g, "")
+                          return d.startsWith("84") ? `0${d.slice(2)}` : d
                         }
-                        size="sm"
-                        type="button"
-                        variant="outline"
-                      >
-                        <TrashIcon className="size-4" />
-                      </Button>
-                    </div>
-                    <div className="flex flex-wrap items-end gap-2">
-                      <div className="flex shrink-0 items-end gap-1">
+                        return norm(hint) !== norm(phone)
+                      })
+                      .map((hint) => (
                         <Button
-                          aria-label={t("decreaseQuantity")}
-                          className="size-8 shrink-0"
-                          disabled={item.quantity <= 1}
-                          onClick={() =>
-                            setCart((items) =>
-                              items.map((i) =>
-                                i.id === item.id
-                                  ? { ...i, quantity: i.quantity - 1 }
-                                  : i,
-                              ),
-                            )
-                          }
-                          size="icon"
+                          key={hint}
+                          onClick={() => setPhone(hint)}
+                          size="sm"
                           type="button"
                           variant="outline"
                         >
-                          <MinusIcon />
+                          + {hint}
                         </Button>
-                        <label
-                          className="w-12 shrink-0"
-                          htmlFor={`ssm-order-5-${item.id}`}
+                      ))}
+                  </div>
+                  <label className="block" htmlFor={"ssm-order-3"}>
+                    {t("address")}
+                    <Textarea
+                      autoComplete="street-address"
+                      id={"ssm-order-3"}
+                      maxLength={2000}
+                      onChange={(e) => setAddress(e.target.value)}
+                      rows={2}
+                      value={address}
+                    />
+                  </label>
+                  <div className="flex flex-wrap gap-1">
+                    {hints.addresses
+                      .filter(
+                        (hint) =>
+                          hint.trim().toLocaleLowerCase("vi") !==
+                          address.trim().toLocaleLowerCase("vi"),
+                      )
+                      .map((hint) => (
+                        <Button
+                          className="h-auto max-w-full whitespace-normal text-left"
+                          key={hint}
+                          onClick={() => setAddress(hint)}
+                          size="sm"
+                          type="button"
+                          variant="outline"
                         >
-                          {t("quantity")}
+                          {hint}
+                        </Button>
+                      ))}
+                  </div>
+                  <label className="relative block" htmlFor={"ssm-order-4"}>
+                    <SearchIcon className="absolute bottom-2 left-2 size-4 text-muted-foreground" />
+                    {t("search")}
+                    <Input
+                      className="px-8"
+                      id={"ssm-order-4"}
+                      maxLength={200}
+                      onChange={(e) => setQuery(e.target.value)}
+                      value={query}
+                    />
+                    {query && (
+                      <Button
+                        aria-label={t("clearSearch")}
+                        className="absolute right-0 bottom-0"
+                        onClick={() => setQuery("")}
+                        size="icon"
+                        type="button"
+                        variant="ghost"
+                      >
+                        <XIcon className="size-4" />
+                      </Button>
+                    )}
+                  </label>
+                  <Button
+                    aria-pressed={inStockOnly}
+                    onClick={() => setInStockOnly((value) => !value)}
+                    size="sm"
+                    type="button"
+                    variant={inStockOnly ? "secondary" : "outline"}
+                  >
+                    {ordersT("inStockOnly")}
+                  </Button>
+                  <div className="max-h-64 space-y-1 overflow-y-auto">
+                    {visibleProducts.map((p) => (
+                      <button
+                        className="flex w-full justify-between rounded border p-2 text-left text-sm disabled:opacity-50"
+                        disabled={
+                          busy ||
+                          p.stock < 1 ||
+                          (cart.find((i) => i.id === p.id)?.quantity ?? 0) >=
+                            p.stock
+                        }
+                        key={p.id}
+                        onClick={() =>
+                          setCart((items) =>
+                            items.some((i) => i.id === p.id)
+                              ? items.map((i) =>
+                                  i.id === p.id
+                                    ? {
+                                        ...i,
+                                        quantity: Math.min(
+                                          p.stock,
+                                          i.quantity + 1,
+                                        ),
+                                      }
+                                    : i,
+                                )
+                              : [
+                                  ...items,
+                                  {
+                                    ...p,
+                                    quantity: 1,
+                                    unitPrice: Number(p.price),
+                                  },
+                                ],
+                          )
+                        }
+                        type="button"
+                      >
+                        <span>
+                          {p.name}
+                          <small className="block">
+                            <Badge className="font-mono" variant="outline">
+                              {p.sku}
+                            </Badge>{" "}
+                            {p.unit} · {money(p.price)}
+                          </small>
+                        </span>
+                        <span className="flex flex-col items-end gap-1">
+                          <Badge className={stockColor(p.stock, p.minStock)}>
+                            {t("stock", { count: p.stock })}
+                          </Badge>
+                          {cart.find((i) => i.id === p.id) && (
+                            <Badge variant="outline">
+                              ×{cart.find((i) => i.id === p.id)?.quantity}
+                            </Badge>
+                          )}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <h4 className="font-semibold">{t("cart")}</h4>
+                  {cart.map((item) => (
+                    <div className="space-y-2 rounded border p-2" key={item.id}>
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 break-words">
+                          {item.name}{" "}
+                          <Badge className="font-mono" variant="outline">
+                            {item.sku}
+                          </Badge>
+                        </p>
+                        <Button
+                          aria-label={t("remove")}
+                          className="size-8 shrink-0 p-0"
+                          onClick={() =>
+                            setCart(cart.filter((i) => i.id !== item.id))
+                          }
+                          size="sm"
+                          type="button"
+                          variant="outline"
+                        >
+                          <TrashIcon className="size-4" />
+                        </Button>
+                      </div>
+                      <div className="flex flex-wrap items-end gap-2">
+                        <div className="flex shrink-0 items-end gap-1">
+                          <Button
+                            aria-label={t("decreaseQuantity")}
+                            className="size-8 shrink-0"
+                            disabled={item.quantity <= 1}
+                            onClick={() =>
+                              setCart((items) =>
+                                items.map((i) =>
+                                  i.id === item.id
+                                    ? { ...i, quantity: i.quantity - 1 }
+                                    : i,
+                                ),
+                              )
+                            }
+                            size="icon"
+                            type="button"
+                            variant="outline"
+                          >
+                            <MinusIcon />
+                          </Button>
+                          <label
+                            className="w-12 shrink-0"
+                            htmlFor={`ssm-order-5-${item.id}`}
+                          >
+                            {t("quantity")}
+                            <Input
+                              className="w-12 px-1"
+                              id={`ssm-order-5-${item.id}`}
+                              max={item.stock}
+                              min={1}
+                              onChange={(e) =>
+                                setCart(
+                                  cart.map((i) =>
+                                    i.id === item.id
+                                      ? {
+                                          ...i,
+                                          quantity: Number(e.target.value),
+                                        }
+                                      : i,
+                                  ),
+                                )
+                              }
+                              type="number"
+                              value={item.quantity}
+                            />
+                          </label>
+                          <Button
+                            aria-label={t("increaseQuantity")}
+                            className="size-8 shrink-0"
+                            disabled={item.quantity >= item.stock}
+                            onClick={() =>
+                              setCart((items) =>
+                                items.map((i) =>
+                                  i.id === item.id
+                                    ? { ...i, quantity: i.quantity + 1 }
+                                    : i,
+                                ),
+                              )
+                            }
+                            size="icon"
+                            type="button"
+                            variant="outline"
+                          >
+                            <PlusIcon />
+                          </Button>
+                        </div>
+                        <label
+                          className="min-w-24 flex-1"
+                          htmlFor={`ssm-order-6-${item.id}`}
+                        >
+                          {t("price")}
                           <Input
-                            className="w-12 px-1"
-                            id={`ssm-order-5-${item.id}`}
-                            max={item.stock}
-                            min={1}
+                            className="w-full px-2"
+                            id={`ssm-order-6-${item.id}`}
+                            min={0}
                             onChange={(e) =>
                               setCart(
                                 cart.map((i) =>
                                   i.id === item.id
-                                    ? { ...i, quantity: Number(e.target.value) }
+                                    ? {
+                                        ...i,
+                                        unitPrice: Number.isFinite(
+                                          e.target.valueAsNumber,
+                                        )
+                                          ? e.target.valueAsNumber
+                                          : 0,
+                                      }
                                     : i,
                                 ),
                               )
                             }
                             type="number"
-                            value={item.quantity}
+                            value={
+                              Number.isFinite(item.unitPrice)
+                                ? item.unitPrice
+                                : 0
+                            }
                           />
                         </label>
-                        <Button
-                          aria-label={t("increaseQuantity")}
-                          className="size-8 shrink-0"
-                          disabled={item.quantity >= item.stock}
-                          onClick={() =>
-                            setCart((items) =>
-                              items.map((i) =>
-                                i.id === item.id
-                                  ? { ...i, quantity: i.quantity + 1 }
-                                  : i,
-                              ),
-                            )
-                          }
-                          size="icon"
-                          type="button"
-                          variant="outline"
-                        >
-                          <PlusIcon />
-                        </Button>
+
+                        <p className="ml-auto max-w-24 shrink-0 break-words text-right font-medium text-xs tabular-nums">
+                          {money(item.quantity * item.unitPrice)}
+                        </p>
                       </div>
+                    </div>
+                  ))}
+                  <div className="space-y-2 rounded bg-muted p-3">
+                    <p>
+                      {t("subtotal")}: {money(subtotal)}
+                    </p>
+                    {(
+                      [
+                        { key: "discount", value: discount, set: setDiscount },
+                        {
+                          key: "shipping",
+                          value: shippingFee,
+                          set: setShippingFee,
+                        },
+                        { key: "prepaid", value: prepaid, set: setPrepaid },
+                      ] as const
+                    ).map((f) => (
                       <label
-                        className="min-w-24 flex-1"
-                        htmlFor={`ssm-order-6-${item.id}`}
+                        className="block"
+                        htmlFor={`ssm-order-7-${f.key}`}
+                        key={f.key}
                       >
-                        {t("price")}
+                        <span className="flex items-center justify-between">
+                          {t(f.key)}
+                          {f.key === "shipping" && (
+                            <Button
+                              onClick={() => setShippingFee(0)}
+                              size="sm"
+                              type="button"
+                              variant="ghost"
+                            >
+                              {t("freeship")}
+                            </Button>
+                          )}
+                          {f.key === "prepaid" && (
+                            <Button
+                              onClick={() => setPrepaid(Math.max(0, total))}
+                              size="sm"
+                              type="button"
+                              variant="ghost"
+                            >
+                              {t("paidInFull")}
+                            </Button>
+                          )}
+                        </span>
                         <Input
-                          className="w-full px-2"
-                          id={`ssm-order-6-${item.id}`}
+                          id={`ssm-order-7-${f.key}`}
                           min={0}
-                          onChange={(e) =>
-                            setCart(
-                              cart.map((i) =>
-                                i.id === item.id
-                                  ? {
-                                      ...i,
-                                      unitPrice: Number.isFinite(
-                                        e.target.valueAsNumber,
-                                      )
-                                        ? e.target.valueAsNumber
-                                        : 0,
-                                    }
-                                  : i,
-                              ),
-                            )
-                          }
+                          onChange={(e) => f.set(Number(e.target.value))}
                           type="number"
-                          value={
-                            Number.isFinite(item.unitPrice) ? item.unitPrice : 0
-                          }
+                          value={f.value}
                         />
                       </label>
-
-                      <p className="ml-auto max-w-24 shrink-0 break-words text-right font-medium text-xs tabular-nums">
-                        {money(item.quantity * item.unitPrice)}
-                      </p>
-                    </div>
+                    ))}
+                    <Separator />
+                    <p className="flex justify-between font-semibold tabular-nums">
+                      {t("total")}: {money(total)}
+                    </p>
+                    <p className="font-bold text-emerald-600 text-lg tabular-nums">
+                      {t("cod")}: {money(total - prepaid)}
+                    </p>
                   </div>
-                ))}
-                <div className="space-y-2 rounded bg-muted p-3">
-                  <p>
-                    {t("subtotal")}: {money(subtotal)}
-                  </p>
-                  {(
-                    [
-                      { key: "discount", value: discount, set: setDiscount },
-                      {
-                        key: "shipping",
-                        value: shippingFee,
-                        set: setShippingFee,
-                      },
-                      { key: "prepaid", value: prepaid, set: setPrepaid },
-                    ] as const
-                  ).map((f) => (
-                    <label
-                      className="block"
-                      htmlFor={`ssm-order-7-${f.key}`}
-                      key={f.key}
-                    >
-                      <span className="flex items-center justify-between">
-                        {t(f.key)}
-                        {f.key === "shipping" && (
-                          <Button
-                            onClick={() => setShippingFee(0)}
-                            size="sm"
-                            type="button"
-                            variant="ghost"
-                          >
-                            {t("freeship")}
-                          </Button>
-                        )}
-                        {f.key === "prepaid" && (
-                          <Button
-                            onClick={() => setPrepaid(Math.max(0, total))}
-                            size="sm"
-                            type="button"
-                            variant="ghost"
-                          >
-                            {t("paidInFull")}
-                          </Button>
-                        )}
-                      </span>
-                      <Input
-                        id={`ssm-order-7-${f.key}`}
-                        min={0}
-                        onChange={(e) => f.set(Number(e.target.value))}
-                        type="number"
-                        value={f.value}
-                      />
-                    </label>
-                  ))}
-                  <Separator />
-                  <p className="flex justify-between font-semibold tabular-nums">
-                    {t("total")}: {money(total)}
-                  </p>
-                  <p className="font-bold text-emerald-600 text-lg tabular-nums">
-                    {t("cod")}: {money(total - prepaid)}
-                  </p>
+                  <label className="block" htmlFor={"ssm-order-8"}>
+                    {t("note")}
+                    <Input
+                      id={"ssm-order-8"}
+                      maxLength={4000}
+                      onChange={(e) => setNote(e.target.value)}
+                      value={note}
+                    />
+                  </label>
+                  <label className="flex gap-2" htmlFor="order-confirmation">
+                    <Checkbox
+                      checked={sendConfirmation}
+                      disabled={!conversationId}
+                      id="order-confirmation"
+                      onCheckedChange={(checked) =>
+                        setSendConfirmation(checked === true)
+                      }
+                    />
+                    {t("sendConfirmation")}
+                  </label>
+                  {!valid && cart.length > 0 && (
+                    <p className="text-destructive text-sm">{t("invalid")}</p>
+                  )}
                 </div>
-                <label className="block" htmlFor={"ssm-order-8"}>
-                  {t("note")}
-                  <Input
-                    id={"ssm-order-8"}
-                    maxLength={4000}
-                    onChange={(e) => setNote(e.target.value)}
-                    value={note}
-                  />
-                </label>
-                <label className="flex gap-2" htmlFor="order-confirmation">
-                  <Checkbox
-                    checked={sendConfirmation}
-                    disabled={!conversationId}
-                    id="order-confirmation"
-                    onCheckedChange={(checked) =>
-                      setSendConfirmation(checked === true)
-                    }
-                  />
-                  {t("sendConfirmation")}
-                </label>
-                {!valid && cart.length > 0 && (
-                  <p className="text-destructive text-sm">{t("invalid")}</p>
-                )}
               </div>
-            </div>
-          </fieldset>
-          <div className="sticky bottom-0 border-t bg-background py-3">
-            <Button className="w-full" disabled={busy || !valid} type="submit">
-              {t("createWithCod", { cod: money(total - prepaid) })}
-            </Button>
+            </fieldset>
+          </form>
+        </div>
+        <div
+          className="shrink-0 border-t bg-background px-3 py-2.5"
+          data-order-footer="true"
+        >
+          <div className="mb-2 flex justify-between gap-2 font-semibold text-sm tabular-nums">
+            <span>
+              {t("total")}: {money(total)}
+            </span>
+            <span className="text-blue-700 dark:text-blue-300">
+              {t("cod")}: {money(total - prepaid)}
+            </span>
           </div>
-        </form>
+          <Button
+            className="w-full bg-blue-600 text-white hover:bg-blue-700"
+            disabled={!connected || busy || !valid}
+            form="inbox-create-order"
+            type="submit"
+          >
+            {t("createWithCod", { cod: money(total - prepaid) })}
+          </Button>
+        </div>
       </TabsContent>
     </Tabs>
   )

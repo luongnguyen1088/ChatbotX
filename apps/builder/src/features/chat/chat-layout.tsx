@@ -32,6 +32,7 @@ import { MessageList } from "../messages/message-list"
 import { QuickTagBar } from "../tags/components/quick-tag-bar"
 import { TagStoreProvider } from "../tags/provider/tag-store-context"
 import { ChatRealtime } from "./chat-realtime"
+import { useInboxShortcuts } from "./hooks/use-inbox-shortcuts"
 import { useChatStore } from "./store/chat-store-provider"
 
 type ChatLayoutProps = {
@@ -39,9 +40,17 @@ type ChatLayoutProps = {
   layout?: [number, number, number]
 }
 
-export const ChatLayout = (props: ChatLayoutProps) => {
+export const ChatLayout = (props: ChatLayoutProps) => (
+  <TagStoreProvider workspaceId={props.workspaceId}>
+    <ChatLayoutContent {...props} />
+  </TagStoreProvider>
+)
+
+const ChatLayoutContent = (props: ChatLayoutProps) => {
   const t = useTranslations()
   const { workspaceId, layout = [25, 50, 25] } = props
+  useInboxShortcuts(workspaceId)
+  const isRightPanelOpen = useChatStore((state) => state.isRightPanelOpen)
 
   const {
     conversations,
@@ -89,8 +98,8 @@ export const ChatLayout = (props: ChatLayoutProps) => {
   }, [activeConversationId, conversations])
 
   return (
-    <div className="flex h-full min-w-0">
-      <ConversationQuickRail />
+    <div className="flex h-full min-h-0 min-w-0 overflow-hidden">
+      <ConversationQuickRail workspaceId={workspaceId} />
       <ResizablePanelGroup className="h-full min-w-0 flex-1 items-stretch">
         {/* CONVERSATION LIST */}
         <ResizablePanel
@@ -105,12 +114,15 @@ export const ChatLayout = (props: ChatLayoutProps) => {
         <ResizableHandle withHandle />
 
         {/* MESSAGE LIST */}
-        <ResizablePanel className="pt-3" defaultSize={`${layout[1] ?? 43}%`}>
+        <ResizablePanel
+          className="min-h-0 overflow-hidden"
+          defaultSize={`${layout[1] ?? 43}%`}
+        >
           {isFirstLoadConversation && isLoadingConversation && (
             <Loader2Icon className="mx-auto my-4 animate-spin" />
           )}
           {activeConversation && (
-            <div className="flex h-full w-full flex-col">
+            <div className="flex h-full min-h-0 w-full flex-col">
               <MessageHead />
               {isConversationActive(activeConversation) && (
                 <Button
@@ -126,9 +138,7 @@ export const ChatLayout = (props: ChatLayoutProps) => {
                 </Button>
               )}
               <MessageList />
-              <TagStoreProvider workspaceId={workspaceId}>
-                <QuickTagBar workspaceId={workspaceId} />
-              </TagStoreProvider>
+              <QuickTagBar workspaceId={workspaceId} />
               <MessageInput />
             </div>
           )}
@@ -154,11 +164,16 @@ export const ChatLayout = (props: ChatLayoutProps) => {
           <ChatRealtime />
         </ResizablePanel>
 
-        <ResizableHandle withHandle />
+        {isRightPanelOpen && <ResizableHandle withHandle />}
 
         {/* CONTACT DETAIL */}
+
         <ResizablePanel
-          className="overflow-y-auto! h-screen px-4 py-3"
+          className={
+            isRightPanelOpen
+              ? "flex h-full min-h-0 flex-col overflow-hidden bg-background"
+              : "hidden!"
+          }
           defaultSize={`${layout[2] ?? 32}%`}
           maxSize={"45%"}
           minSize={"20%"}
