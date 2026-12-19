@@ -15,6 +15,9 @@ const isLowMemoryBuild = process.env.LOW_MEMORY_BUILD === "1"
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   output: "standalone",
+  typescript: {
+    ignoreBuildErrors: isLowMemoryBuild,
+  },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }],
   },

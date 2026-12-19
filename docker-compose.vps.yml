@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: ./apps/builder/docker/Dockerfile
       args:
-        BUILD_NODE_OPTIONS: "${BUILDER_BUILD_NODE_OPTIONS:---max-old-space-size=4096}"
+        BUILD_NODE_OPTIONS: "${BUILDER_BUILD_NODE_OPTIONS:---max-old-space-size=3584}"
         LOW_MEMORY_BUILD: "${LOW_MEMORY_BUILD:-1}"
 
   worker:
