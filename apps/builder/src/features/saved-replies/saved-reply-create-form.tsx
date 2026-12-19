@@ -8,8 +8,10 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useHookFormAction } from "@next-safe-action/adapter-react-hook-form/hooks"
 import { Loader2Icon } from "lucide-react"
 import { useTranslations } from "next-intl"
+import { useState } from "react"
 import { toast } from "sonner"
 import { createSavedReplyAction } from "./actions/create-saved-reply.action"
+import { SavedReplyExtras } from "./saved-reply-extras"
 import { createSavedReplyRequest } from "./schema/mutation"
 import type { SavedReplyResource } from "./schema/resource"
 
@@ -24,6 +26,7 @@ const SavedReplyCreateForm = ({
   onCancel,
   onSaved,
 }: SavedReplyCreateFormProps) => {
+  const [uploading, setUploading] = useState(false)
   const t = useTranslations()
 
   const {
@@ -53,6 +56,8 @@ const SavedReplyCreateForm = ({
       formProps: {
         mode: "onChange",
         defaultValues: {
+          category: "",
+          attachments: [],
           shortcut: "",
           text: "",
         },
@@ -67,23 +72,31 @@ const SavedReplyCreateForm = ({
         <InputField
           label={t("fields.shortcut.label")}
           name="shortcut"
-          placeholder="/hello"
+          placeholder={t("inboxPass2.shortcutPlaceholder")}
           required
         />
 
         <TextareaField
           label={t("fields.messages.label")}
           name="text"
-          placeholder="..."
+          placeholder={t("inboxPass2.replyPlaceholder")}
           required
         />
 
+        <SavedReplyExtras
+          onUploadingChange={setUploading}
+          workspaceId={workspaceId}
+        />
         <div className="flex items-center justify-between pt-2">
           <Button onClick={onCancel} type="button" variant="outline">
             {t("actions.cancel")}
           </Button>
           <Button
-            disabled={!form.formState.isValid || form.formState.isSubmitting}
+            disabled={
+              uploading ||
+              !form.formState.isValid ||
+              form.formState.isSubmitting
+            }
             type="submit"
           >
             {form.formState.isSubmitting ? (

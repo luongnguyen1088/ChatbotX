@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import enMessages from "../messages/en.json"
@@ -129,4 +130,16 @@ describe("Vietnamese messages", () => {
       expect(message).not.toMatch(unnaturalTerminology)
     }
   })
+})
+
+test("locale files are valid UTF-8 without BOM and new inbox labels retain Vietnamese accents", () => {
+  for (const locale of ["en", "vi"]) {
+    const bytes = readFileSync(`messages/${locale}.json`)
+    expect([...bytes.subarray(0, 3)]).not.toEqual([239, 187, 191])
+    expect(Buffer.from(bytes.toString("utf8"), "utf8").equals(bytes)).toBe(true)
+  }
+  for (const value of Object.values(viMessages.inboxPass2)) {
+    expect(value).not.toContain("?")
+    expect(value).not.toContain("\uFFFD")
+  }
 })

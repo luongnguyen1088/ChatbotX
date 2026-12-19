@@ -7,6 +7,8 @@ import { createChatStore } from "../src/features/chat/store/chat-store"
 const mocks = vi.hoisted(() => ({
   params: new URLSearchParams("conversationId=1"),
   replace: vi.fn(),
+  read: vi.fn(),
+  archive: vi.fn(),
   follow: vi.fn(),
   unfollow: vi.fn(),
   unread: vi.fn(),
@@ -100,6 +102,23 @@ vi.mock("../src/features/chat/store/chat-store-provider", () => ({
   useChatStore: (
     selector: (state: ReturnType<typeof store.getState>) => unknown,
   ) => useStore(store, selector),
+}))
+vi.mock(
+  "../src/features/messages/actions/private-reply-comment.action",
+  () => ({ privateReplyCommentAction: vi.fn() }),
+)
+vi.mock(
+  "../src/features/conversations/actions/read-conversation.action",
+  () => ({ readConversationAction: mocks.read }),
+)
+vi.mock(
+  "../src/features/conversations/actions/archive-conversation.action",
+  () => ({ archiveConversationAction: mocks.archive }),
+)
+vi.mock("@/lib/auth/auth-client", () => ({
+  authClient: {
+    useSession: () => ({ data: { user: { id: "3", name: "Me" } } }),
+  },
 }))
 const { default: MessageHead } = await import(
   "../src/features/messages/message-head"
@@ -203,7 +222,10 @@ test("phone chip copies and saves the normalized phone before opening create ord
   await click("+84 912 345 678")
   await click("copyPhone")
   expect(mocks.copy).toHaveBeenCalledWith("0912345678")
-  await click("savePhoneOrder")
+  const saveActions = Array.from(document.querySelectorAll("button")).filter(
+    (item) => item.textContent === "savePhoneOrder",
+  )
+  await act(async () => saveActions.at(-1)?.click())
   expect(mocks.updatePhone).toHaveBeenCalledWith("10", "20", {
     phoneNumber: "0912345678",
   })
@@ -278,4 +300,88 @@ test("only live incoming customer text gets interactive phone highlights", async
     ),
   )
   expect(container.textContent).not.toContain("0912345678")
+})
+
+test("Alt+N focuses composer and Alt+R/S/E dispatch bound actions and update local state", async () => {
+  mocks.read.mockResolvedValue({})
+  mocks.unread.mockResolvedValue({ data: { agentLastReadAt: null } })
+  mocks.follow.mockResolvedValue({})
+  mocks.unfollow.mockResolvedValue({})
+  mocks.archive.mockResolvedValue({})
+  await act(async () =>
+    root.render(
+      <>
+        <Shortcuts />
+        <textarea data-inbox-composer="true" />
+      </>,
+    ),
+  )
+  async function press(key: string) {
+    await act(async () =>
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key,
+          altKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      ),
+    )
+  }
+  await press("n")
+  expect(store.getState().composerMode).toBe("internal_note")
+  expect(document.activeElement).toBe(container.querySelector("textarea"))
+  await press("n")
+  expect(store.getState().composerMode).toBe("reply")
+  await press("r")
+  expect(mocks.unread).toHaveBeenCalledWith("10", "1")
+  await press("r")
+  expect(mocks.read).toHaveBeenCalledWith("10", "1")
+  await press("s")
+  expect(mocks.follow).toHaveBeenCalledWith("10", "1")
+  await press("s")
+  expect(mocks.unfollow).toHaveBeenCalledWith("10", "1")
+  await press("e")
+  expect(mocks.archive).toHaveBeenCalledWith("10", { ids: ["1"] })
+  expect(store.getState().conversations.some((c) => c.id === "1")).toBe(false)
+})
+
+test("private activity note shows author and amber styling and never renders for guests", async () => {
+  const message = {
+    id: "100",
+    messageType: "activity",
+    contentAttributes: { internalNote: true, authorName: "Mai" },
+    text: "Call back tomorrow",
+    createdAt: new Date(),
+  } as never
+  await act(async () => root.render(<MessageItem message={message} />))
+  expect(container.textContent).toContain("internalNote")
+  expect(container.textContent).toContain("Mai")
+  expect(container.querySelector(".bg-amber-50")).not.toBeNull()
+  await act(async () =>
+    root.render(<MessageItem guestDisplay message={message} />),
+  )
+  expect(container.textContent).toBe("")
+})
+
+test("one click captures phone and address into an order without waiting for contact save", async () => {
+  await act(async () =>
+    root.render(
+      <IncomingPhoneText
+        contactId="20"
+        text={
+          "0912345678\n\u0110\u1ecba ch\u1ec9: 12 \u0111\u01b0\u1eddng L\u00ea L\u1ee3i, Qu\u1eadn 1"
+        }
+        workspaceId="10"
+      />,
+    ),
+  )
+  await click("captureOrder")
+  expect(store.getState().orderPrefill).toEqual({
+    phone: "0912345678",
+    address: expect.stringContaining("12"),
+    token: expect.any(Number),
+  })
+  expect(store.getState().rightPanelTab).toBe("create")
+  expect(mocks.updatePhone).not.toHaveBeenCalled()
 })

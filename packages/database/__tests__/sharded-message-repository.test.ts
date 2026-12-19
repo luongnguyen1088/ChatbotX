@@ -1,3 +1,4 @@
+import { PgDialect } from "drizzle-orm/pg-core"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { MessageShardUnavailableError } from "../src/errors"
 import type {
@@ -894,4 +895,31 @@ describe("ShardedMessageRepository.findAIContextMessages", () => {
       MessageShardUnavailableError,
     )
   })
+})
+
+test("guest message type filtering is applied inside the paginated shard SQL query", async () => {
+  const shardClient = makeReadShardClient([])
+  const shard = makeShardInfo("tr:s1", "s1")
+  const manager = {
+    getShardsForTimeRange: vi.fn().mockResolvedValue([shard]),
+    getWriteShardInfo: vi.fn().mockResolvedValue(null),
+    withShardClientForRead: vi.fn(
+      (_shard: unknown, fn: (client: unknown) => Promise<unknown>) =>
+        fn(shardClient),
+    ),
+  }
+  const repo = new ShardedMessageRepository(manager as never)
+  await repo.listByConversation({
+    workspaceId: "1",
+    conversationId: "2",
+    messageTypes: ["incoming", "outgoing"],
+    pagination: { limit: 20 },
+  })
+  const select = shardClient.select.mock.results[0].value
+  const query = new PgDialect().sqlToQuery(select.where.mock.calls[0][0])
+  expect(query.sql).toContain('"messageType" in')
+  expect(query.params).toEqual(
+    expect.arrayContaining(["1", "2", "incoming", "outgoing"]),
+  )
+  expect(query.params).not.toContain("activity")
 })

@@ -1,8 +1,10 @@
 "use server"
 
 import {
+  broadcastToWorkspaceParty,
   conversationService,
   resolveTenantSettings,
+  uploadExternalInboxImages,
 } from "@chatbotx.io/business"
 import { ChatbotXException } from "@chatbotx.io/business/errors"
 import { getPublicFileUrl } from "@chatbotx.io/business/utils"
@@ -80,6 +82,37 @@ export const createMessage = async (props: {
 }) => {
   const { conversation, parsedInput, user, contactInbox } = props
 
+  if (parsedInput.isInternalNote) {
+    if (!("text" in parsedInput && parsedInput.text?.trim())) {
+      throw new ChatbotXException("Internal note requires text")
+    }
+    const repository = await createMessageRepository()
+    const message = await repository.create({
+      workspaceId: conversation.workspaceId,
+      conversationId: conversation.id,
+      contactInboxId: contactInbox.id,
+      messageType: "activity",
+      senderType: "user",
+      senderId: user?.id ?? null,
+      contentType: "text",
+      text: parsedInput.text.trim(),
+      contentAttributes: {
+        internalNote: true,
+        authorName: user?.name ?? user?.email ?? "Agent",
+      },
+    })
+    await broadcastToWorkspaceParty(conversation.workspaceId, {
+      eventType: RealtimeEventType.messageCreated,
+      data: { ...message, clientId: parsedInput.clientId, attachments: [] },
+    })
+    return {
+      ...message,
+      attachments: [],
+      claimedAssigneeUserId: null,
+      assignment: undefined,
+    }
+  }
+
   if ("flowId" in parsedInput) {
     await integrationQueue.add(IntegrationJobAction.sendFlow, {
       type: IntegrationJobAction.sendFlow,
@@ -104,6 +137,14 @@ export const createMessage = async (props: {
       parsedInput.files,
       `public/space/${conversation.workspaceId}/conversations/${conversation.id}`,
     )
+  }
+
+  if (parsedInput.externalAttachments?.length) {
+    const externalFiles = await uploadExternalInboxImages(
+      parsedInput.externalAttachments,
+      `public/space/${conversation.workspaceId}/conversations/${conversation.id}`,
+    )
+    uploadedFiles.push(...externalFiles)
   }
 
   const repository = await createMessageRepository()

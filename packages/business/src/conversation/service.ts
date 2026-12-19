@@ -478,6 +478,7 @@ class ConversationService extends BaseService {
     conversations: { id: string; contactId: string }[]
     assignedUserId: string | null
     assignedInboxTeamId: string | null
+    onlyIfUnassigned?: boolean
     assignedBy?: string
     triggerContext: TriggerContext
     tx?: DatabaseClient
@@ -498,19 +499,30 @@ class ConversationService extends BaseService {
         and(
           eq(conversationModel.workspaceId, workspaceId),
           inArray(conversationModel.id, ids),
+          props.onlyIfUnassigned
+            ? isNull(conversationModel.assignedUserId)
+            : undefined,
         ),
       )
       .returning()
-    await this.invalidate({ workspaceId, ids })
+    if (updated.length === 0) {
+      return []
+    }
+    const updatedIds = updated.map((conversation) => conversation.id)
+    await this.invalidate({ workspaceId, ids: updatedIds })
     await broadcastToWorkspaceParty(workspaceId, {
       eventType: RealtimeEventType.conversationAssigned,
-      data: { conversationIds: ids, assignedUserId, assignedInboxTeamId },
+      data: {
+        conversationIds: updatedIds,
+        assignedUserId,
+        assignedInboxTeamId,
+      },
     }).catch(() => {
       /* Assignment persists even if realtime is unavailable. */
     })
 
     const assignedTo = assignedUserId || assignedInboxTeamId
-    for (const conv of conversations) {
+    for (const conv of updated) {
       if (assignedTo) {
         await emitConversationAssigned(
           workspaceId,

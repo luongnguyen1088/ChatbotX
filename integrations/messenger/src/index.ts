@@ -1,4 +1,5 @@
 export * from "./apis/auth"
+export { sendPrivateReply } from "./apis/comment"
 export * from "./integration"
 export { isRevokedTokenError, mapToChannelError } from "./lib/error-mapper"
 export {

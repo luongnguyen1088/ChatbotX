@@ -137,6 +137,7 @@ export function ConversationQuickRail({
 }
 
 export function InboxUtilityActions() {
+  const pass2 = useTranslations("inboxPass2")
   const t = useTranslations("inboxUpgrade")
   const { soundEnabled, toggleSound } = useChatStore((state) => state)
   return (
@@ -169,6 +170,19 @@ export function InboxUtilityActions() {
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-80" side="bottom">
+          {(
+            [
+              ["Alt+N", "noteShortcut"],
+              ["Alt+R", "readShortcut"],
+              ["Alt+S", "starShortcut"],
+              ["Alt+E", "archiveShortcut"],
+            ] as const
+          ).map(([keys, label]) => (
+            <p className="flex justify-between gap-3 py-1 text-xs" key={keys}>
+              <kbd>{keys}</kbd>
+              <span>{pass2(label)}</span>
+            </p>
+          ))}
           <p className="mb-2 font-semibold">{t("shortcuts")}</p>
           {(
             [

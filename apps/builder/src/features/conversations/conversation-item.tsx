@@ -25,6 +25,7 @@ import { useTranslations } from "next-intl"
 import { useAction } from "next-safe-action/hooks"
 import { useEffect, useMemo } from "react"
 import { toast } from "sonner"
+import { PresenceViewers } from "../chat/presence-viewers"
 import { useChatStore } from "../chat/store/chat-store-provider"
 import {
   getContactAvatarColor,
@@ -38,6 +39,8 @@ import type { ListConversationItemResource } from "./schema/resource"
 
 type ConversationItemProps = {
   conversation: ListConversationItemResource
+  selectionMode?: boolean
+  selected?: boolean
   onSelect: () => void
 }
 
@@ -75,9 +78,12 @@ const assignedIcon = (conversation: ListConversationItemResource) => {
 export default function ConversationItem({
   conversation,
   onSelect,
+  selectionMode = false,
+  selected = false,
 }: ConversationItemProps) {
   const { activeConversationId, readConversation, loadInboxCounts } =
     useChatStore((state) => state)
+  const pass2 = useTranslations("inboxPass2")
   const t = useTranslations("inboxUpgrade")
   const unreadCount =
     conversation.unreadCount ??
@@ -136,16 +142,29 @@ export default function ConversationItem({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: execute is not a dependency
   useEffect(() => {
-    if (isActive) {
+    if (isActive && !selectionMode) {
       execute()
     }
-  }, [isActive])
+  }, [isActive, selectionMode])
 
   return (
-    <div className="w-full">
+    <div className="relative w-full">
+      {selectionMode && (
+        <input
+          aria-label={pass2("selectConversation", {
+            name: conversation.contact?.fullName ?? "",
+          })}
+          checked={selected}
+          className="absolute top-5 left-2 z-10 size-4 accent-blue-600"
+          onChange={onSelect}
+          type="checkbox"
+        />
+      )}
       <button
+        aria-pressed={selectionMode ? selected : undefined}
         className={cn(
           "flex w-full cursor-pointer items-start gap-2.5 border-slate-100 border-b border-l-[3px] border-l-transparent px-3 py-2.5 text-left transition-colors hover:bg-slate-50/90 dark:border-zinc-800/70 dark:hover:bg-zinc-800/50",
+          selectionMode && "pl-8",
           isActive ? "border-l-blue-600 bg-blue-50/75 dark:bg-blue-950/35" : "",
         )}
         onClick={() => onSelect()}
@@ -153,6 +172,7 @@ export default function ConversationItem({
       >
         <div className="relative">
           {contactAvatar}
+          <PresenceViewers conversationId={conversation.id} />
           {unreadCount > 0 && (
             <span
               aria-label={t("unreadCount", { count: unreadCount })}

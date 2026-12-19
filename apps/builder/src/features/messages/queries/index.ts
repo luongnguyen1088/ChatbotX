@@ -53,6 +53,7 @@ const presignAttachments = async <T extends { originPath: string }>(
 
 export const listMessages = async (
   input: ListMessagesRequest,
+  options: { messageTypes?: ("incoming" | "outgoing" | "activity")[] } = {},
 ): Promise<ListMessagesResponse> => {
   const { storageUrl } = await resolveTenantSettings({
     workspaceId: input.workspaceId,
@@ -77,6 +78,7 @@ export const listMessages = async (
   const result = await repository.listByConversation({
     workspaceId: input.workspaceId,
     conversationId: input.conversationId,
+    ...(options.messageTypes ? { messageTypes: options.messageTypes } : {}),
     sinceTime: getSafeSinceTime(conversation?.createdAt),
     pagination: {
       limit: input.perPage ?? 20,

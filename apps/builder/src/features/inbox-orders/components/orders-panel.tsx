@@ -1,5 +1,9 @@
 "use client"
 import {
+  buildVietQrUrl,
+  DEFAULT_WORKSPACE_INBOX_SETTINGS,
+} from "@chatbotx.io/business/inbox-helpers"
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -39,6 +43,7 @@ import {
   TrashIcon,
   XIcon,
 } from "lucide-react"
+import Image from "next/image"
 import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -48,6 +53,7 @@ import { useAssignmentCollision } from "@/features/conversations/assignment-coll
 import { assigneeDisplayName } from "@/features/conversations/utils/assignee"
 import { createMessageAction } from "@/features/messages/actions/create-message.action"
 import { useUserStore } from "@/features/users/provider/user-store-context"
+import { getInboxSettingsAction } from "@/features/workspaces/actions/inbox-settings.action"
 import { authClient } from "@/lib/auth/auth-client"
 import { client } from "@/lib/orpc/orpc"
 import { extractChatOrderHints } from "../utils/chat-hints"
@@ -87,6 +93,27 @@ export function InboxOrdersPanel({
   contact: GetContactResponse
   onContactRefresh: () => void
 }) {
+  const p2 = useTranslations("inboxPass2")
+  const [qr, setQr] = useState(DEFAULT_WORKSPACE_INBOX_SETTINGS.vietQr)
+  const [qrPreviewId, setQrPreviewId] = useState<string | null>(null)
+  const orderPrefill = useChatStore((state) => state.orderPrefill)
+  const clearOrderPrefill = useChatStore((state) => state.clearOrderPrefill)
+  useEffect(() => {
+    let live = true
+    getInboxSettingsAction
+      .bind(null, workspaceId)()
+      .then((result) => {
+        if (live && result?.data) {
+          setQr(result.data.vietQr)
+        }
+      })
+      .catch(() => {
+        /* Optional QR settings. */
+      })
+    return () => {
+      live = false
+    }
+  }, [workspaceId])
   const t = useTranslations("smartSales")
   const ordersT = useTranslations("inboxOrders")
   const session = authClient.useSession()
@@ -173,13 +200,25 @@ export function InboxOrdersPanel({
   const [address, setAddress] = useState(
     contact.customFields.find((f) => f.name === "address")?.value ?? "",
   )
+  useEffect(() => {
+    if (!orderPrefill) {
+      return
+    }
+    if (orderPrefill.phone) {
+      setPhone(orderPrefill.phone)
+    }
+    if (orderPrefill.address) {
+      setAddress(orderPrefill.address)
+    }
+    clearOrderPrefill()
+  }, [orderPrefill, clearOrderPrefill])
   const [shippingFee, setShippingFee] = useState(0)
   const [discount, setDiscount] = useState(0)
   const [prepaid, setPrepaid] = useState(0)
   const [note, setNote] = useState("")
   const [sendConfirmation, setSendConfirmation] = useState(true)
   const money = (value: number | string) =>
-    new Intl.NumberFormat(undefined, {
+    new Intl.NumberFormat("vi-VN", {
       style: "currency",
       currency: "VND",
     }).format(Number(value))
@@ -345,7 +384,7 @@ export function InboxOrdersPanel({
     if (!conversationId) {
       return
     }
-    const text = t("confirmation", {
+    let text = t("confirmation", {
       code: order.externalOrderCode ?? order.id,
       customer: order.customerName,
       items: order.items
@@ -355,11 +394,35 @@ export function InboxOrdersPanel({
       cod: money(order.codAmount),
       address: order.customerAddress ?? "",
     })
+    text += `\n${p2("shippingFee", { amount: money(order.shippingFee) })}`
+    const qrUrl =
+      qr.enabled && qr.bankBin && qr.accountNumber
+        ? buildVietQrUrl({
+            ...qr,
+            amount: Math.max(0, Number(order.codAmount)),
+            addInfo:
+              `${qr.notePrefix} ${order.externalOrderCode ?? order.id}`.trim(),
+          })
+        : null
+    if (qrUrl) {
+      text +=
+        "\n" +
+        p2("bankDetails", {
+          bank: qr.bankShortName,
+          account: qr.accountNumber,
+          name: qr.accountName,
+        })
+    }
     const result = await createMessageAction.bind(
       null,
       workspaceId,
       conversationId,
-    )({ text })
+    )({
+      text,
+      ...(qrUrl
+        ? { externalAttachments: [{ url: qrUrl, mimeType: "image/png" }] }
+        : {}),
+    })
     if (result?.serverError || result?.validationErrors) {
       throw new Error(t("messageError"))
     }
@@ -422,7 +485,7 @@ export function InboxOrdersPanel({
           assignedInboxTeam: null,
         })
       }
-      setTab("information")
+      setTab("orders")
       setCart([])
       setShippingFee(0)
       setDiscount(0)
@@ -588,6 +651,35 @@ export function InboxOrdersPanel({
             {order.syncError && (
               <p className="text-destructive">{t("syncFailed")}</p>
             )}
+            {qr.enabled && qr.bankBin && qr.accountNumber && (
+              <div>
+                <Button
+                  onClick={() =>
+                    setQrPreviewId(qrPreviewId === order.id ? null : order.id)
+                  }
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  {p2("qrPreview")}
+                </Button>
+                {qrPreviewId === order.id && (
+                  <Image
+                    alt={p2("qrPreview")}
+                    className="mx-auto max-w-full rounded border"
+                    height={240}
+                    src={buildVietQrUrl({
+                      ...qr,
+                      amount: Math.max(0, Number(order.codAmount)),
+                      addInfo:
+                        `${qr.notePrefix} ${order.externalOrderCode ?? order.id}`.trim(),
+                    })}
+                    unoptimized
+                    width={200}
+                  />
+                )}
+              </div>
+            )}
             <div className="flex flex-wrap gap-1">
               <Button
                 disabled={busy}
@@ -599,18 +691,23 @@ export function InboxOrdersPanel({
                 <RotateCcwIcon className="size-3" />
                 {t("reorder")}
               </Button>
-              {order.status === "synced" && conversationId && (
-                <Button
-                  disabled={busy}
-                  onClick={() => perform(() => confirmOrder(order))}
-                  size="sm"
-                  type="button"
-                  variant="outline"
-                >
-                  <SendIcon className="size-3" />
-                  {t("confirm")}
-                </Button>
-              )}
+              {(order.status === "synced" || order.status === "pending_sync") &&
+                conversationId && (
+                  <Button
+                    disabled={busy}
+                    onClick={() =>
+                      collision.guard(() => {
+                        perform(() => confirmOrder(order))
+                      })
+                    }
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                  >
+                    <SendIcon className="size-3" />
+                    {p2("sendQr")}
+                  </Button>
+                )}
               {(order.status === "failed" ||
                 order.status === "pending_sync") && (
                 <Button

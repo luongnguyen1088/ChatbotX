@@ -1,4 +1,4 @@
-import { boolean, index, pgTable, text } from "drizzle-orm/pg-core"
+import { boolean, index, jsonb, pgTable, text } from "drizzle-orm/pg-core"
 import {
   bigintAsString,
   ROOT_TENANT_ID,
@@ -7,12 +7,35 @@ import {
 import { userModel } from "./auth-user"
 import { tenantModel } from "./enterprise/tenant"
 
+export type WorkspaceInboxSettings = {
+  autoAssign?: {
+    enabled: boolean
+    mode: "round_robin"
+    onlyOnline: boolean
+    keepPreviousAssignee: boolean
+    agentUserIds: string[]
+  }
+  vietQr?: {
+    enabled: boolean
+    bankBin: string
+    bankShortName: string
+    accountNumber: string
+    accountName: string
+    template: "compact2" | "compact" | "qr_only" | "print"
+    notePrefix: string
+    autoTagOnOrder: boolean
+    autoTagName: string
+  }
+  facebookComments?: { autoHideMode: "off" | "phone_only" | "all" }
+}
+
 export const workspaceModel = pgTable(
   "Workspace",
   {
     ...sharedColumns,
     name: text().notNull(),
     defaultReply: text(),
+    inboxSettings: jsonb().$type<WorkspaceInboxSettings>(),
     targetCountry: text(),
     language: text().notNull().default("en"),
     timezone: text().notNull().default("UTC"),

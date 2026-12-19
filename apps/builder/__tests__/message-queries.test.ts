@@ -1,4 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from "vitest"
+import {
+  findMessage,
+  listMessages,
+  publicFindContactMessage,
+} from "../src/features/messages/queries"
 
 const mocks = vi.hoisted(() => {
   const repo = {
@@ -53,10 +58,6 @@ vi.mock("@chatbotx.io/filesystem", () => ({
 vi.mock("@/lib/auth/utils", () => ({
   assertCurrentUserCanAccessChatbot: mocks.assertCurrentUserCanAccessChatbot,
 }))
-
-const { findMessage, listMessages, publicFindContactMessage } = await import(
-  "../src/features/messages/queries"
-)
 
 describe("message queries", () => {
   beforeEach(() => {
@@ -137,5 +138,18 @@ describe("message queries", () => {
     expect(mocks.db.query.conversationModel.findFirst).toHaveBeenCalledWith({
       where: { id: "conv-1", workspaceId: "ws-1" },
     })
+  })
+  test("guest history excludes private activity at the repository boundary before pagination", async () => {
+    await listMessages(
+      { workspaceId: "ws-1", conversationId: "conv-1", perPage: 20 },
+      { messageTypes: ["incoming", "outgoing"] },
+    )
+    expect(mocks.repo.listByConversation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: "ws-1",
+        conversationId: "conv-1",
+        messageTypes: ["incoming", "outgoing"],
+      }),
+    )
   })
 })

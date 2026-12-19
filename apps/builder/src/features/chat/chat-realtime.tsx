@@ -11,15 +11,19 @@ import { authClient } from "@/lib/auth/auth-client"
 import { client } from "@/lib/orpc/orpc"
 import type { MessageResourceWithRelations } from "../messages/schema/resource"
 import { useTenantSettings } from "../tenant"
+import { heartbeatInboxPresenceAction } from "./actions/presence-heartbeat.action"
 import { useChatStore } from "./store/chat-store-provider"
 import { playIncomingMessageSound } from "./utils/notification-sound"
 
 export function ChatRealtime() {
   const workspaceId = useWorkspaceId()
+  const session = authClient.useSession()
   const { wsUrl } = useTenantSettings()
   const assignmentVersions = useRef(new Map<string, number>())
 
   const {
+    activeConversationId,
+    setPresence,
     loadInboxCounts,
     soundEnabled,
     handleNewMessage,
@@ -51,7 +55,18 @@ export function ChatRealtime() {
     }, 400)
   }
 
-  usePartySocket({
+  const view = useRef({
+    conversationId: activeConversationId,
+    name: session.data?.user.name ?? "",
+    image: session.data?.user.image,
+  })
+  view.current = {
+    conversationId: activeConversationId,
+    name: session.data?.user.name ?? "",
+    image: session.data?.user.image,
+  }
+  const socketRef = useRef<ReturnType<typeof usePartySocket> | null>(null)
+  const socket = usePartySocket({
     host: wsUrl,
     room: workspaceId,
     party: "workspaces",
@@ -65,11 +80,17 @@ export function ChatRealtime() {
       }
     },
 
-    // onOpen() {},
+    onOpen(event) {
+      const target = socketRef.current ?? (event.target as WebSocket)
+      target.send(JSON.stringify({ type: "presence:view", ...view.current }))
+    },
     onMessage(e) {
       try {
         const { eventType, data } = JSON.parse(e.data) as RealtimeEventData
         switch (eventType) {
+          case RealtimeEventType.presenceUpdated:
+            setPresence(data)
+            break
           case RealtimeEventType.messageCreated:
             if (
               (data as MessageResourceWithRelations).messageType ===
@@ -147,6 +168,43 @@ export function ChatRealtime() {
     // onClose() {},
     // onError() {},
   })
+
+  socketRef.current = socket
+  useEffect(() => {
+    if (socket.readyState === 1) {
+      socket.send(
+        JSON.stringify({
+          type: "presence:view",
+          conversationId: activeConversationId,
+          name: session.data?.user.name ?? "",
+          image: session.data?.user.image,
+        }),
+      )
+    }
+  }, [
+    socket,
+    activeConversationId,
+    session.data?.user.name,
+    session.data?.user.image,
+  ])
+  useEffect(() => {
+    const heartbeat = () => {
+      if (document.visibilityState === "visible") {
+        heartbeatInboxPresenceAction
+          .bind(null, workspaceId)()
+          .catch(() => {
+            /* Presence is best effort. */
+          })
+      }
+    }
+    heartbeat()
+    const timer = setInterval(heartbeat, 30_000)
+    document.addEventListener("visibilitychange", heartbeat)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener("visibilitychange", heartbeat)
+    }
+  }, [workspaceId])
 
   return <div />
 }

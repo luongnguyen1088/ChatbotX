@@ -3,6 +3,21 @@ import { rescue } from "../exception"
 import { facebookGraphClient } from "../lib/http-client"
 import type { MessengerAuthValue } from "../schema"
 
+/** Meta permits one private reply within seven days, with pages_messaging. */
+export function sendPrivateReply(
+  auth: MessengerAuthValue,
+  commentId: string,
+  text: string,
+): Promise<{ recipient_id: string; message_id: string }> {
+  const endpoint = `${auth.version ?? DEFAULT_API_VERSION}/${auth.metadata.pageId}/messages`
+  return rescue(endpoint, () =>
+    facebookGraphClient.post(endpoint, {
+      headers: { Authorization: `Bearer ${auth.tokens.accessToken}` },
+      json: { recipient: { comment_id: commentId }, message: { text } },
+    }),
+  )
+}
+
 export const sendComment = (
   auth: MessengerAuthValue,
   commentId: string,

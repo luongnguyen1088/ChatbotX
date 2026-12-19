@@ -1,9 +1,13 @@
 import {
   createInboxOrderSchema,
+  ensureInboxTag,
+  getWorkspaceInboxSettings,
   inboxOrderService,
+  tagService,
 } from "@chatbotx.io/business"
 import { zodBigintAsString } from "@chatbotx.io/utils"
 import { z } from "zod"
+import { logger } from "@/lib/log"
 import { workspaceAuthorizedMidddleware } from "@/middlewares/auth"
 import { authorizedAPI } from "@/orpc"
 
@@ -41,16 +45,41 @@ export const inboxOrdersAPIs = {
       }),
     )
     .use(workspaceAuthorizedMidddleware, (i) => i.workspaceId)
-    .handler(({ input, context }) =>
-      publicSync(
+    .handler(async ({ input, context }) => {
+      const result = await publicSync(
         inboxOrderService.createOrderFromInbox({
           ...input,
           userId: context.user.id,
           sellerName: context.user.name,
           sellerEmail: context.user.email,
         }),
-      ),
-    ),
+      )
+      let autoTagged = false
+      try {
+        const settings = await getWorkspaceInboxSettings(input.workspaceId)
+        if (
+          settings.vietQr.autoTagOnOrder &&
+          settings.vietQr.autoTagName.trim()
+        ) {
+          const tag = await ensureInboxTag(
+            input.workspaceId,
+            settings.vietQr.autoTagName,
+          )
+          await tagService.attachToContact({
+            workspaceId: input.workspaceId,
+            contactId: input.contactId,
+            tagIds: [tag.id],
+          })
+          autoTagged = true
+        }
+      } catch (err) {
+        logger.warn(
+          { err, workspaceId: input.workspaceId },
+          "Order created but automatic inbox tag failed",
+        )
+      }
+      return { ...result, autoTagged }
+    }),
   retry: authorizedAPI
     .input(order)
     .use(workspaceAuthorizedMidddleware, (i) => i.workspaceId)

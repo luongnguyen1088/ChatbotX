@@ -63,6 +63,7 @@ export interface PaginatedMessages {
 
 export interface ListMessagesQuery {
   conversationId?: string
+  messageTypes?: ("incoming" | "outgoing" | "activity")[]
   pagination: Pagination
   sinceTime?: Date
   workspaceId: string

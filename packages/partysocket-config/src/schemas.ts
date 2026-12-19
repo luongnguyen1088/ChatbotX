@@ -1,4 +1,5 @@
 export const RealtimeEventType = {
+  presenceUpdated: "presence:updated",
   messageCreated: "messageCreated",
   messageDeleted: "messageDeleted",
   messageUpdated: "messageUpdated",
@@ -81,6 +82,7 @@ export type RealtimeEventNotifyExportResult = {
 }
 
 export type RealtimeEventData =
+  | RealtimeEventPresenceUpdated
   | RealtimeEventCreateMessage
   | RealtimeEventMessageDeleted
   | RealtimeEventMessageIdAssigned
@@ -88,3 +90,14 @@ export type RealtimeEventData =
   | RealtimeEventContactCommon
   | RealtimeEventConversationAssigned
   | RealtimeEventTyping
+
+export type RealtimeEventPresenceUpdated = {
+  eventType: typeof RealtimeEventType.presenceUpdated
+  data: {
+    onlineUserIds: string[]
+    viewersByConversation: Record<
+      string,
+      Array<{ userId: string; name: string; image?: string | null }>
+    >
+  }
+}

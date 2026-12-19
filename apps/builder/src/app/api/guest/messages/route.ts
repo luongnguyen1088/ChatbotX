@@ -32,11 +32,14 @@ export async function GET(req: NextRequest) {
 
     const conversation = contactInbox.conversation
 
-    const result = await listMessages({
-      ...data,
-      workspaceId: conversation.workspaceId,
-      conversationId: conversation.id,
-    })
+    const result = await listMessages(
+      {
+        ...data,
+        workspaceId: conversation.workspaceId,
+        conversationId: conversation.id,
+      },
+      { messageTypes: ["incoming", "outgoing"] },
+    )
 
     return NextResponse.json(result)
   } catch (e) {

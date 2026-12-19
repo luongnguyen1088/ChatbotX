@@ -9,6 +9,7 @@ export const warehouseSchema = z.object({
   isDefault: z.boolean(),
 })
 export const productSchema = z.object({
+  imageUrl: z.url().nullish(),
   id: z.string(),
   name: z.string(),
   sku: z.string().nullable(),

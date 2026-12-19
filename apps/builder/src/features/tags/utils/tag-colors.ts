@@ -7,6 +7,10 @@ export const TAG_COLOR_PRESETS = [
   "#FFEDD5",
   "#CFFAFE",
   "#FCE7F3",
+  "#E0E7FF",
+  "#CCFBF1",
+  "#ECFCCB",
+  "#F1F5F9",
 ] as const
 const hexColor = /^#[0-9a-f]{6}$/i
 

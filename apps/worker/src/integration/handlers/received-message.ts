@@ -2,7 +2,11 @@ import {
   broadcastToWorkspaceParty,
   buildContext,
   contactService,
+  containsVietnamesePhone,
   conversationService,
+  getOnlineInboxAgentIds,
+  getWorkspaceInboxSettings,
+  pickNextRoundRobinAgent,
   quotaEnforcementService,
   resolveTenantSettings,
   updateContactFromMessage,
@@ -42,6 +46,8 @@ import {
 } from "@chatbotx.io/sdk"
 import { createId } from "@chatbotx.io/utils"
 import {
+  ChatJobAction,
+  chatQueue,
   IntegrationJobAction,
   type IntegrationJobDeleteIncomingComment,
   type IntegrationJobReceiveComment,
@@ -305,6 +311,92 @@ const saveAndBroadcastMessage = async (props: {
         .set(conversationUpdate)
         .where(eq(conversationModel.id, conversation.id))
     })
+  }
+
+  if (isNew && incomingMessage.messageType === "incoming") {
+    let settings:
+      | Awaited<ReturnType<typeof getWorkspaceInboxSettings>>
+      | undefined
+    try {
+      settings = await getWorkspaceInboxSettings(inbox.workspaceId)
+    } catch (err) {
+      logger.warn({ err }, "Unable to load inbox settings")
+    }
+    try {
+      const autoAssign = settings?.autoAssign
+      if (
+        autoAssign?.enabled &&
+        autoAssign.agentUserIds.length > 0 &&
+        !(conversation.assignedUserId && autoAssign.keepPreviousAssignee)
+      ) {
+        const online = autoAssign.onlyOnline
+          ? new Set(await getOnlineInboxAgentIds(inbox.workspaceId))
+          : null
+        const eligible = autoAssign.agentUserIds.filter(
+          (id) => !online || online.has(id),
+        )
+        const next = await pickNextRoundRobinAgent(inbox.workspaceId, eligible)
+        if (next) {
+          const updated = await conversationService.updateAssignment({
+            workspaceId: inbox.workspaceId,
+            conversations: [conversation],
+            onlyIfUnassigned: autoAssign.keepPreviousAssignee,
+            assignedUserId: next,
+            assignedInboxTeamId: null,
+            triggerContext: {
+              triggerSource: "worker",
+              triggerHandler: "receiveMessage",
+              triggerType: "round_robin",
+            },
+          })
+          if (updated[0]) {
+            Object.assign(conversation, updated[0])
+          }
+        }
+      }
+    } catch (err) {
+      logger.warn(
+        { err, conversationId: conversation.id },
+        "Inbox auto-assignment failed",
+      )
+    }
+    try {
+      const mode = settings?.facebookComments.autoHideMode ?? "off"
+      if (
+        inbox.channel === "messenger" &&
+        newMessage.type === "comment" &&
+        (mode === "all" ||
+          (mode === "phone_only" &&
+            containsVietnamesePhone(newMessage.text ?? "")))
+      ) {
+        const attributes = {
+          ...newMessage.attributes,
+          liked: newMessage.attributes?.liked ?? false,
+          hidden: true,
+        }
+        await repository.updateMessageAttributes(
+          newMessage.id,
+          inbox.workspaceId,
+          attributes,
+          newMessage.createdAt,
+        )
+        newMessage.attributes = attributes
+        await chatQueue.add(ChatJobAction.changeChannelMessageState, {
+          type: ChatJobAction.changeChannelMessageState,
+          data: {
+            conversation,
+            contactInbox,
+            message: { id: newMessage.id, createdAt: newMessage.createdAt },
+            hidden: true,
+          },
+        })
+      }
+    } catch (err) {
+      logger.warn(
+        { err, messageId: newMessage.id },
+        "Inbox comment auto-hide failed",
+      )
+    }
   }
 
   try {

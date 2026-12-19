@@ -8,9 +8,10 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useHookFormAction } from "@next-safe-action/adapter-react-hook-form/hooks"
 import { Loader2Icon } from "lucide-react"
 import { useTranslations } from "next-intl"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { editSavedReplyAction } from "./actions/edit-saved-reply.action"
+import { SavedReplyExtras } from "./saved-reply-extras"
 import { editSavedReplyRequest } from "./schema/mutation"
 import type { SavedReplyResource } from "./schema/resource"
 
@@ -27,6 +28,7 @@ const SavedReplyEditForm = ({
   onCancel,
   onSaved,
 }: SavedReplyEditFormProps) => {
+  const [uploading, setUploading] = useState(false)
   const t = useTranslations()
 
   const {
@@ -44,6 +46,8 @@ const SavedReplyEditForm = ({
               ...editingSavedReply,
               shortcut: data.shortcut,
               text: data.text,
+              category: data.category,
+              attachments: data.attachments,
             })
           }
 
@@ -60,6 +64,8 @@ const SavedReplyEditForm = ({
       formProps: {
         mode: "onChange",
         defaultValues: {
+          category: "",
+          attachments: [],
           shortcut: "",
           text: "",
         },
@@ -70,6 +76,8 @@ const SavedReplyEditForm = ({
 
   useEffect(() => {
     form.reset({
+      category: editingSavedReply.category ?? "",
+      attachments: editingSavedReply.attachments ?? [],
       shortcut: editingSavedReply.shortcut,
       text: editingSavedReply.text,
     })
@@ -81,23 +89,31 @@ const SavedReplyEditForm = ({
         <InputField
           label={t("fields.shortcut.label")}
           name="shortcut"
-          placeholder="/hello"
+          placeholder={t("inboxPass2.shortcutPlaceholder")}
           required
         />
 
         <TextareaField
           label={t("fields.messages.label")}
           name="text"
-          placeholder="..."
+          placeholder={t("inboxPass2.replyPlaceholder")}
           required
         />
 
+        <SavedReplyExtras
+          onUploadingChange={setUploading}
+          workspaceId={workspaceId}
+        />
         <div className="flex items-center justify-between pt-2">
           <Button onClick={onCancel} type="button" variant="outline">
             {t("actions.cancel")}
           </Button>
           <Button
-            disabled={!form.formState.isValid || form.formState.isSubmitting}
+            disabled={
+              uploading ||
+              !form.formState.isValid ||
+              form.formState.isSubmitting
+            }
             type="submit"
           >
             {form.formState.isSubmitting ? (

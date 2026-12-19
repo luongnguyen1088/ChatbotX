@@ -13,7 +13,11 @@ vi.mock("@/features/users/provider/user-store-context", () => ({
     selector({ workspaceMembers: [] }),
 }))
 
+vi.mock("../src/features/workspaces/actions/inbox-settings.action", () => ({
+  getInboxSettingsAction: mocks.settings,
+}))
 const mocks = vi.hoisted(() => ({
+  settings: vi.fn(),
   createNote: vi.fn(),
   sendMessage: vi.fn(),
   list: vi.fn(),
@@ -77,6 +81,7 @@ const { InboxOrdersPanel } = await import(
 let container: HTMLDivElement
 let root: Root
 beforeEach(() => {
+  mocks.settings.mockResolvedValue(undefined)
   chatStore = createChatStore()
   vi.stubGlobal(
     "ResizeObserver",
@@ -212,12 +217,12 @@ test("shows three tabs with order history and confirmation in Orders", async () 
   expect(container.textContent).toContain("Call first")
   expect(container.innerHTML).toContain("bg-[#0B74E5]")
   const confirm = Array.from(container.querySelectorAll("button")).find(
-    (button) => button.textContent === "confirm",
+    (button) => button.textContent === "sendQr",
   )
   expect(confirm).toBeDefined()
   await act(async () => confirm?.click())
   expect(mocks.sendMessage).toHaveBeenCalledWith("1", "conv1", {
-    text: "confirmation",
+    text: "confirmation\nshippingFee",
   })
   expect(container.textContent).toContain("seller: Verified Seller")
 })
@@ -306,4 +311,69 @@ test("consumes a pending phone and keeps create draft mounted across tab switche
   await act(async () => chatStore.getState().setRightPanelTab("create"))
   expect(container.querySelector('input[type="tel"]')).toBe(phone)
   expect(phone?.value).toBe("0987654321")
+})
+
+test("pending orders preview and send the configured VietQR with the amount due", async () => {
+  mocks.settings.mockResolvedValue({
+    data: {
+      vietQr: {
+        enabled: true,
+        bankBin: "970436",
+        bankShortName: "VCB",
+        accountNumber: "12345",
+        accountName: "LAN",
+        notePrefix: "ORDER",
+        template: "compact2",
+      },
+    },
+  })
+  mocks.list.mockResolvedValue([
+    {
+      id: "qr1",
+      externalOrderCode: "Q1",
+      customerName: "Lan",
+      customerPhone: "0912345678",
+      total: 100_000,
+      shippingFee: 20_000,
+      codAmount: 80_000,
+      status: "pending_sync",
+      items: [{ productName: "Tea", quantity: 1 }],
+      createdAt: new Date().toISOString(),
+    },
+  ])
+  mocks.sendMessage.mockResolvedValue({ data: {} })
+  await render(
+    <InboxOrdersPanel
+      contact={{ id: "c1", fullName: "Lan", customFields: [] } as never}
+      conversationId="conv1"
+      information={null}
+      onContactRefresh={vi.fn()}
+      workspaceId="1"
+    />,
+  )
+  await act(async () => chatStore.getState().setRightPanelTab("orders"))
+  const preview = Array.from(container.querySelectorAll("button")).find(
+    (button) => button.textContent === "qrPreview",
+  )
+  await act(async () => preview?.click())
+  expect(container.querySelector('img[alt="qrPreview"]')).not.toBeNull()
+  const send = Array.from(container.querySelectorAll("button")).find(
+    (button) => button.textContent === "sendQr",
+  )
+  expect(send).toBeDefined()
+  await act(async () => send?.click())
+  expect(mocks.sendMessage).toHaveBeenLastCalledWith("1", "conv1", {
+    text: "confirmation\nshippingFee\nbankDetails",
+    externalAttachments: [
+      {
+        url: expect.stringContaining("970436-12345-compact2.png"),
+        mimeType: "image/png",
+      },
+    ],
+  })
+  const url = new URL(
+    mocks.sendMessage.mock.calls.at(-1)?.[2].externalAttachments[0].url,
+  )
+  expect(url.searchParams.get("amount")).toBe("80000")
+  expect(url.searchParams.get("addInfo")).toBe("ORDER Q1")
 })

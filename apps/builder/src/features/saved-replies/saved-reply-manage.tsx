@@ -1,5 +1,6 @@
 "use client"
 
+import { interpolateSavedReply } from "@chatbotx.io/business/inbox-helpers"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
 import {
   Popover,
@@ -9,7 +10,10 @@ import {
 import { Loader2Icon, MessageSquareMoreIcon, PlusIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useEffect, useMemo, useState } from "react"
+import { useChatStore } from "@/features/chat/store/chat-store-provider"
+import { useInboxOptionsByChannel } from "@/features/inboxes/provider/inbox-hook"
 import { useWorkspaceId } from "@/hooks/routing"
+import { authClient } from "@/lib/auth/auth-client"
 import { useSavedReplyStore } from "./provider/saved-reply-store-context"
 import { SavedReplyCreateForm } from "./saved-reply-create-form"
 import { SavedReplyEditForm } from "./saved-reply-edit-form"
@@ -21,7 +25,17 @@ type ViewState =
   | { type: "create" }
   | { type: "edit"; item: SavedReplyResource }
 
-const SavedReplyManage = (props: { onSelect: (text: string) => void }) => {
+const SavedReplyManage = (props: {
+  onSelect: (
+    text: string,
+    attachments?: SavedReplyResource["attachments"],
+  ) => void
+}) => {
+  const session = authClient.useSession()
+  const inboxes = useInboxOptionsByChannel()
+  const conversation = useChatStore((s) =>
+    s.conversations.find((item) => item.id === s.activeConversationId),
+  )
   const t = useTranslations()
   const workspaceId = useWorkspaceId()
 
@@ -42,7 +56,17 @@ const SavedReplyManage = (props: { onSelect: (text: string) => void }) => {
   )
 
   const onSelectSavedReply = (item: SavedReplyResource) => {
-    props.onSelect(item.text)
+    props.onSelect(
+      interpolateSavedReply(item.text, {
+        customerName: conversation?.contact?.fullName,
+        customerPhone: conversation?.contact?.phoneNumber,
+        agentName: session.data?.user.name,
+        pageName: inboxes.find(
+          (inbox) => inbox.value === conversation?.contactInboxes[0]?.inboxId,
+        )?.label,
+      }),
+      item.attachments,
+    )
     setOpen(false)
     setView({ type: "list" })
   }
@@ -63,11 +87,18 @@ const SavedReplyManage = (props: { onSelect: (text: string) => void }) => {
   return (
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger asChild>
-        <Button variant="ghost">
+        <Button
+          aria-label={t("fields.savedReplies.label")}
+          type="button"
+          variant="ghost"
+        >
           <MessageSquareMoreIcon size={20} />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-100 p-0">
+      <PopoverContent
+        align="end"
+        className="w-[min(25rem,calc(100vw-2rem))] p-0"
+      >
         {view.type === "create" ? (
           <SavedReplyCreateForm
             onCancel={() => setView({ type: "list" })}

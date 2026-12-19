@@ -9,7 +9,13 @@ import { Button } from "@chatbotx.io/ui/components/ui/button"
 import { Form } from "@chatbotx.io/ui/components/ui/form"
 import { Input } from "@chatbotx.io/ui/components/ui/input"
 import { Skeleton } from "@chatbotx.io/ui/components/ui/skeleton"
-import { InboxIcon, SearchIcon, UserPlusIcon, XIcon } from "lucide-react"
+import {
+  CheckSquareIcon,
+  InboxIcon,
+  SearchIcon,
+  UserPlusIcon,
+  XIcon,
+} from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -23,6 +29,7 @@ import type { ConversationFilters } from "../chat/store/chat-store"
 import { useChatStore } from "../chat/store/chat-store-provider"
 import { CreateContactDialog } from "../contacts/create-contact-dialog"
 import { useInboxOptionsByChannel } from "../inboxes/provider/inbox-hook"
+import { BulkConversationBar } from "./bulk-conversation-bar"
 import { ConversationFilter } from "./conversation-filter"
 import { ConversationInboxFilter } from "./conversation-inbox-filter"
 import ConversationItem from "./conversation-item"
@@ -38,6 +45,8 @@ export default function ConversationList({
   workspaceId: string
 }) {
   const t = useTranslations()
+  const [selectionMode, setSelectionMode] = useState(false)
+  const [selected, setSelected] = useState<string[]>([])
   const router = useRouter()
   const searchParams = useSearchParams()
   const conversations = useChatStore((state) => state.conversations)
@@ -144,14 +153,25 @@ export default function ConversationList({
       <ConversationItem
         conversation={item}
         onSelect={() => {
+          if (selectionMode) {
+            setSelected((ids) => {
+              if (ids.includes(item.id)) {
+                return ids.filter((id) => id !== item.id)
+              }
+              return ids.length < 100 ? [...ids, item.id] : ids
+            })
+            return
+          }
           const params = new URLSearchParams(searchParams.toString())
           params.set("conversationId", item.id.toString())
           router.replace(`?${params.toString()}`)
           setActiveConversationId(item.id)
         }}
+        selected={selected.includes(item.id)}
+        selectionMode={selectionMode}
       />
     ),
-    [router, searchParams, setActiveConversationId],
+    [router, searchParams, setActiveConversationId, selectionMode, selected],
   )
   const rangeChanged = useCallback(
     ({ endIndex }: ListRange) => {
@@ -180,6 +200,19 @@ export default function ConversationList({
               )}
             </div>
             <div className="flex shrink-0 items-center gap-1">
+              <Button
+                aria-label={t("inboxPass2.bulkSelect")}
+                aria-pressed={selectionMode}
+                onClick={() => {
+                  setSelectionMode(!selectionMode)
+                  setSelected([])
+                }}
+                size="icon"
+                type="button"
+                variant="ghost"
+              >
+                <CheckSquareIcon className="size-4" />
+              </Button>
               <InboxUtilityActions />
               <CreateContactDialog
                 trigger={
@@ -265,6 +298,19 @@ export default function ConversationList({
             </div>
           )}
         </div>
+        {selectionMode && (
+          <BulkConversationBar
+            onExit={() => {
+              setSelectionMode(false)
+              setSelected([])
+            }}
+            onSelectAll={() =>
+              setSelected(conversations.slice(0, 100).map((item) => item.id))
+            }
+            selected={selected}
+            workspaceId={workspaceId}
+          />
+        )}
         <div className="min-h-0 min-w-0 flex-1">
           {!isLoadingConversation && conversations.length === 0 ? (
             <div

@@ -56,7 +56,8 @@ export async function* convertMessageToZaloMessage(
     yield {
       text: message.text,
     }
-  } else if (message.attachments) {
+  }
+  if (message.attachments?.length) {
     for (const attachment of message.attachments) {
       if (attachment.fileType === "image") {
         const {
@@ -92,7 +93,7 @@ export async function* convertMessageToZaloMessage(
         throw new Error(`Unsupported attachment type: ${attachment.fileType}`)
       }
     }
-  } else {
+  } else if (!message.text) {
     throw new Error("Unsupported message type or missing content")
   }
 }

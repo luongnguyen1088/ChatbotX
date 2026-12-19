@@ -1,4 +1,8 @@
+import { emitConversationAssigned } from "@chatbotx.io/events"
+import { PgDialect } from "drizzle-orm/pg-core"
 import { beforeEach, describe, expect, test, vi } from "vitest"
+import { conversationService } from "../src/conversation/service"
+import { broadcastToWorkspaceParty } from "../src/platform/realtime-broadcast"
 
 const { select, invalidateCacheByTags, set, update, where } = vi.hoisted(() => {
   const where = vi.fn().mockResolvedValue(undefined)
@@ -27,8 +31,6 @@ vi.mock("../src/platform/realtime-broadcast", () => ({
   broadcastToWorkspaceParty: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock("@chatbotx.io/event-bus", () => ({ emit: vi.fn() }))
-
-const { conversationService } = await import("../src/conversation/service")
 
 // Recursively collect bound parameter values from a Drizzle SQL object.
 // Drizzle stores user-supplied values as { value: T } nodes inside queryChunks.
@@ -122,9 +124,6 @@ describe("conversationService.claimIfUnassigned", () => {
       userId: "3",
     })
     expect(result).toEqual(claimed)
-    const { broadcastToWorkspaceParty } = await import(
-      "../src/platform/realtime-broadcast"
-    )
     expect(broadcastToWorkspaceParty).toHaveBeenCalledWith("1", {
       eventType: "conversationAssigned",
       data: {
@@ -138,12 +137,10 @@ describe("conversationService.claimIfUnassigned", () => {
     expect(collectSqlValues(predicate)).toEqual(
       expect.arrayContaining(["1", "12"]),
     )
-    const { PgDialect } = await import("drizzle-orm/pg-core")
     const query = new PgDialect().sqlToQuery(predicate)
     expect(query.sql).toContain('"assignedUserId" is null')
     expect(query.sql).toContain('"assignedInboxTeamId" is null')
     expect(invalidateCacheByTags).toHaveBeenCalledTimes(1)
-    const { emitConversationAssigned } = await import("@chatbotx.io/events")
     expect(emitConversationAssigned).toHaveBeenCalledWith(
       "1",
       "2",
@@ -172,7 +169,6 @@ describe("conversationService.claimIfUnassigned", () => {
 
 describe("conversationService.getInboxCounts", () => {
   test("uses a single scoped aggregate and integer decoders for all nine counters", async () => {
-    const { PgDialect } = await import("drizzle-orm/pg-core")
     const dialect = new PgDialect()
     const counts = {
       all: 8,
@@ -228,5 +224,61 @@ describe("conversationService.getInboxCounts", () => {
     expect(dialect.sqlToQuery(fields.comment).sql).toContain(
       '"sourceId" is not null',
     )
+  })
+})
+
+describe("round robin conditional assignment", () => {
+  test("guards workspace-scoped assignment with an atomic NULL check", async () => {
+    where.mockReturnValueOnce({
+      returning: vi
+        .fn()
+        .mockResolvedValue([{ id: "12", contactId: "2", assignedUserId: "3" }]),
+    } as never)
+    await conversationService.updateAssignment({
+      workspaceId: "1",
+      conversations: [{ id: "12", contactId: "2" }],
+      assignedUserId: "3",
+      assignedInboxTeamId: null,
+      onlyIfUnassigned: true,
+      triggerContext: {
+        triggerSource: "worker",
+        triggerHandler: "receive",
+        triggerType: "round_robin",
+      },
+    })
+    const query = new PgDialect().sqlToQuery(where.mock.calls[0][0])
+    expect(query.sql).toContain('"assignedUserId" is null')
+    expect(query.params).toEqual(expect.arrayContaining(["1", "12"]))
+    expect(broadcastToWorkspaceParty).toHaveBeenCalledWith(
+      "1",
+      expect.objectContaining({
+        data: {
+          conversationIds: ["12"],
+          assignedUserId: "3",
+          assignedInboxTeamId: null,
+        },
+      }),
+    )
+  })
+  test("a concurrent existing assignment produces no events or false broadcast", async () => {
+    where.mockReturnValueOnce({
+      returning: vi.fn().mockResolvedValue([]),
+    } as never)
+    expect(
+      await conversationService.updateAssignment({
+        workspaceId: "1",
+        conversations: [{ id: "12", contactId: "2" }],
+        assignedUserId: "3",
+        assignedInboxTeamId: null,
+        onlyIfUnassigned: true,
+        triggerContext: {
+          triggerSource: "worker",
+          triggerHandler: "receive",
+          triggerType: "round_robin",
+        },
+      }),
+    ).toEqual([])
+    expect(broadcastToWorkspaceParty).not.toHaveBeenCalled()
+    expect(emitConversationAssigned).not.toHaveBeenCalled()
   })
 })

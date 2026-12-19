@@ -1,6 +1,12 @@
 // @vitest-environment node
 
+import {
+  broadcastToWorkspaceParty,
+  conversationService,
+  uploadExternalInboxImages,
+} from "@chatbotx.io/business"
 import { beforeEach, describe, expect, test, vi } from "vitest"
+import { createMessage } from "../src/features/messages/actions/create-message.action"
 
 const {
   mockChatQueueAdd,
@@ -43,6 +49,8 @@ vi.mock("@/lib/safe-action", () => ({
 }))
 
 vi.mock("@chatbotx.io/business", () => ({
+  broadcastToWorkspaceParty: vi.fn().mockResolvedValue(undefined),
+  uploadExternalInboxImages: vi.fn().mockResolvedValue([]),
   conversationService: {
     claimIfUnassigned: vi.fn(),
     findWithFullRelations: vi.fn(),
@@ -97,10 +105,6 @@ vi.mock("@chatbotx.io/worker-config", () => ({
   IntegrationJobAction: { sendFlow: "sendFlow" },
   integrationQueue: { add: mockIntegrationQueueAdd },
 }))
-
-const { createMessage } = await import(
-  "../src/features/messages/actions/create-message.action"
-)
 
 const conversation = {
   id: "conv-1",
@@ -174,7 +178,6 @@ describe("createMessage", () => {
 })
 
 test("only human non-flow replies attempt atomic assignment and expose authoritative assignment", async () => {
-  const { conversationService } = await import("@chatbotx.io/business")
   mockRepositoryCreate.mockResolvedValue({ id: "msg", createdAt: new Date() })
   vi.mocked(conversationService.findWithFullRelations).mockResolvedValue({
     assignedUserId: "winner",
@@ -202,4 +205,109 @@ test("only human non-flow replies attempt atomic assignment and expose authorita
     parsedInput: { flowId: "flow", nodeId: "node" },
   } as never)
   expect(conversationService.claimIfUnassigned).not.toHaveBeenCalled()
+})
+
+test("internal notes persist activity and broadcast without queues, assignment or read/reply timestamp writes", async () => {
+  mockRepositoryCreate.mockResolvedValue({
+    id: "note",
+    createdAt: new Date(),
+    workspaceId: "ws-1",
+  })
+  const result = await createMessage({
+    conversation: conversation as never,
+    contactInbox: contactInbox as never,
+    parsedInput: { text: "  Private context  ", isInternalNote: true },
+    user: { id: "agent", name: "Alice" } as never,
+  })
+  expect(mockRepositoryCreate).toHaveBeenCalledWith(
+    expect.objectContaining({
+      messageType: "activity",
+      senderType: "user",
+      senderId: "agent",
+      contentType: "text",
+      text: "Private context",
+      contentAttributes: { internalNote: true, authorName: "Alice" },
+    }),
+  )
+  expect(broadcastToWorkspaceParty).toHaveBeenCalledWith(
+    "ws-1",
+    expect.objectContaining({ eventType: "messageCreated" }),
+  )
+  expect(mockChatQueueAdd).not.toHaveBeenCalled()
+  expect(mockIntegrationQueueAdd).not.toHaveBeenCalled()
+  expect(mockDbUpdate).not.toHaveBeenCalled()
+  expect(conversationService.claimIfUnassigned).not.toHaveBeenCalled()
+  expect(result?.id).toBe("note")
+})
+
+test("blank internal notes fail before writes or external dispatch", async () => {
+  await expect(
+    createMessage({
+      conversation: conversation as never,
+      contactInbox: contactInbox as never,
+      parsedInput: { text: "   ", isInternalNote: true },
+    }),
+  ).rejects.toThrow("Internal note requires text")
+  expect(mockChatQueueAdd).not.toHaveBeenCalled()
+  expect(mockIntegrationQueueAdd).not.toHaveBeenCalled()
+})
+
+test("external images use the safe upload service and normal channel queue", async () => {
+  const attachments = [
+    { url: "https://img.vietqr.io/image/970436-123-compact2.png" },
+  ]
+  const file = {
+    originPath: "public/qr",
+    mimeType: "image/png",
+    fileType: "image" as const,
+    name: "QR",
+    size: 100,
+  }
+  vi.mocked(uploadExternalInboxImages).mockResolvedValue([file])
+  const createWithAttachments = vi.fn().mockResolvedValue({
+    id: "qr-message",
+    workspaceId: "ws-1",
+    createdAt: new Date(),
+    attachments: [{ ...file, id: "attachment" }],
+  })
+  mockCreateMessageRepository.mockResolvedValueOnce({
+    create: mockRepositoryCreate,
+    createWithAttachments,
+  })
+  await createMessage({
+    conversation: conversation as never,
+    contactInbox: contactInbox as never,
+    parsedInput: { text: "Pay here", externalAttachments: attachments },
+  })
+  expect(uploadExternalInboxImages).toHaveBeenCalledWith(
+    attachments,
+    "public/space/ws-1/conversations/conv-1",
+  )
+  expect(mockChatQueueAdd).toHaveBeenCalledWith(
+    "sendChannelMessage",
+    expect.objectContaining({
+      data: expect.objectContaining({
+        message: expect.objectContaining({
+          attachments: [
+            expect.objectContaining({
+              originPath: "public/qr",
+              url: "https://storage.example.com/public/qr",
+              fileType: "image",
+              mimeType: "image/png",
+            }),
+          ],
+        }),
+      }),
+    }),
+  )
+  expect(createWithAttachments).toHaveBeenCalledWith(
+    expect.objectContaining({ messageType: "outgoing" }),
+    [
+      expect.objectContaining({
+        workspaceId: "ws-1",
+        conversationId: "conv-1",
+        originPath: "public/qr",
+      }),
+    ],
+  )
 })

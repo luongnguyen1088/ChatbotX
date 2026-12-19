@@ -1,11 +1,23 @@
 import { UnrecoverableError } from "bullmq"
 import { beforeEach, describe, expect, test, vi } from "vitest"
+import {
+  containsVietnamesePhone,
+  resolveWorkspaceInboxSettings,
+} from "../../../packages/business/src/inbox-settings/helpers"
+import { receiveMessage } from "../src/integration/handlers/received-message"
+import { integrationService } from "../src/services/integrations"
 
 // ---------------------------------------------------------------------------
 // Hoist mock references
 // ---------------------------------------------------------------------------
 
 const {
+  mockSettings,
+  mockOnline,
+  mockPickNext,
+  mockAssignment,
+  mockAttributes,
+  mockChatAdd,
   mockCreateOrUpdate,
   mockCreateOrUpdateWithAttachments,
   mockCreateMessageRepository,
@@ -50,6 +62,12 @@ const {
   })
 
   return {
+    mockSettings: vi.fn(),
+    mockOnline: vi.fn(),
+    mockPickNext: vi.fn(),
+    mockAssignment: vi.fn(),
+    mockAttributes: vi.fn(),
+    mockChatAdd: vi.fn(),
     mockCreateOrUpdate,
     mockCreateOrUpdateWithAttachments,
     mockCreateMessageRepository,
@@ -111,13 +129,20 @@ vi.mock("@chatbotx.io/database/schema", () => ({
 }))
 
 vi.mock("@chatbotx.io/business", () => ({
+  getWorkspaceInboxSettings: mockSettings,
+  getOnlineInboxAgentIds: mockOnline,
+  pickNextRoundRobinAgent: mockPickNext,
+  containsVietnamesePhone: (text: string) => containsVietnamesePhone(text),
   contactService: { findProfile: mockContactFindProfile },
   broadcastToWorkspaceParty: mockBroadcast,
   buildContext: mockBuildContext,
   resolveTenantSettings: mockresolveTenantSettings,
   updateContactFromMessage: mockUpdateContactFromMessage,
   workspaceService: { find: mockWorkspaceFind },
-  conversationService: { findOrCreate: mockFindOrFail },
+  conversationService: {
+    findOrCreate: mockFindOrFail,
+    updateAssignment: mockAssignment,
+  },
   quotaEnforcementService: {
     increment: mockQuotaIncrement,
     createNewContactWithMac: mockCreateNewContactWithMac,
@@ -157,6 +182,8 @@ vi.mock("@chatbotx.io/flow-config", async (importOriginal) => {
 })
 
 vi.mock("@chatbotx.io/worker-config", () => ({
+  chatQueue: { add: mockChatAdd },
+  ChatJobAction: { changeChannelMessageState: "changeChannelMessageState" },
   IntegrationJobAction: {
     updateContactAvatar: "updateContactAvatar",
     runFlowPostback: "runFlowPostback",
@@ -184,11 +211,6 @@ vi.mock("../src/services/integrations", () => ({
 // ---------------------------------------------------------------------------
 // Import after mocks
 // ---------------------------------------------------------------------------
-
-const { receiveMessage } = await import(
-  "../src/integration/handlers/received-message"
-)
-const { integrationService } = await import("../src/services/integrations")
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -258,6 +280,15 @@ const baseProps = {
 describe("receiveMessage — message repository branch", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    fakeConversation.assignedUserId = null
+    mockSettings.mockResolvedValue(resolveWorkspaceInboxSettings({}))
+    mockOnline.mockResolvedValue(["2"])
+    mockPickNext.mockResolvedValue("2")
+    mockAssignment.mockResolvedValue([
+      { ...fakeConversation, assignedUserId: "2" },
+    ])
+    mockAttributes.mockResolvedValue(undefined)
+    mockChatAdd.mockResolvedValue(undefined)
     mockContactFindProfile.mockResolvedValue({
       avatar: "existing",
       firstName: "Test",
@@ -277,6 +308,7 @@ describe("receiveMessage — message repository branch", () => {
     mockBuildContext.mockResolvedValue({ workspaceId: "ws-1" })
     mockresolveTenantSettings.mockResolvedValue({})
     mockCreateMessageRepository.mockResolvedValue({
+      updateMessageAttributes: mockAttributes,
       createOrUpdate: mockCreateOrUpdate,
       createOrUpdateWithAttachments: mockCreateOrUpdateWithAttachments,
     })
@@ -291,6 +323,146 @@ describe("receiveMessage — message repository branch", () => {
     mockEmit.mockResolvedValue(undefined)
     mockBroadcast.mockReturnValue(undefined)
     mockIntegrationQueueAdd.mockResolvedValue(undefined)
+  })
+
+  const enableAssignment = (overrides = {}) => {
+    mockSettings.mockResolvedValue(
+      resolveWorkspaceInboxSettings({
+        autoAssign: {
+          enabled: true,
+          onlyOnline: false,
+          agentUserIds: ["3", "2", "1"],
+          ...overrides,
+        },
+      }),
+    )
+    mockRunChannelHandler.mockResolvedValue({
+      message: baseIncomingMessage,
+      contact: { sourceId: "psid-123" },
+    })
+  }
+
+  test("auto-assign preserves configured order and updates returned conversation", async () => {
+    enableAssignment()
+    const result = await receiveMessage(baseProps)
+    expect(mockPickNext).toHaveBeenCalledWith("ws-1", ["3", "2", "1"])
+    expect(mockAssignment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: "ws-1",
+        assignedUserId: "2",
+        assignedInboxTeamId: null,
+      }),
+    )
+    expect(result.conversation.assignedUserId).toBe("2")
+  })
+  test("onlyOnline intersects while retaining configured order", async () => {
+    enableAssignment({ onlyOnline: true })
+    mockOnline.mockResolvedValue(["1", "3", "outsider"])
+    await receiveMessage(baseProps)
+    expect(mockPickNext).toHaveBeenCalledWith("ws-1", ["3", "1"])
+  })
+  test("keepPreviousAssignee skips existing assignee", async () => {
+    enableAssignment()
+    fakeConversation.assignedUserId = "previous"
+    await receiveMessage(baseProps)
+    expect(mockPickNext).not.toHaveBeenCalled()
+    expect(mockAssignment).not.toHaveBeenCalled()
+  })
+  test("disabling keepPreviousAssignee replaces existing assignee", async () => {
+    enableAssignment({ keepPreviousAssignee: false })
+    fakeConversation.assignedUserId = "previous"
+    await receiveMessage(baseProps)
+    expect(mockAssignment).toHaveBeenCalled()
+  })
+  test("empty online set leaves conversation unassigned", async () => {
+    enableAssignment({ onlyOnline: true })
+    mockOnline.mockResolvedValue([])
+    mockPickNext.mockResolvedValue(null)
+    await receiveMessage(baseProps)
+    expect(mockAssignment).not.toHaveBeenCalled()
+  })
+  test("assignment failure does not stop ingestion or realtime message", async () => {
+    enableAssignment()
+    mockAssignment.mockRejectedValueOnce(new Error("assignment down"))
+    await expect(receiveMessage(baseProps)).resolves.toMatchObject({
+      message: { id: "msg-created" },
+    })
+    expect(mockBroadcast).toHaveBeenCalled()
+  })
+  test.each([
+    ["off", "0901234567", false],
+    ["all", "hello", true],
+    ["phone_only", "+84 912 345 678", true],
+    ["phone_only", "Order ABC123", false],
+  ])("comment auto-hide %s with %s => %s", async (mode, text, hidden) => {
+    mockSettings.mockResolvedValue(
+      resolveWorkspaceInboxSettings({
+        facebookComments: { autoHideMode: mode },
+      }),
+    )
+    mockRunChannelHandler.mockResolvedValue({
+      message: { ...baseIncomingMessage, type: "comment", text },
+      contact: { sourceId: "psid-123" },
+    })
+    mockCreateOrUpdate.mockResolvedValue({
+      message: {
+        ...fakeCreatedMessage,
+        type: "comment",
+        text,
+        attributes: { liked: true, hidden: false },
+      },
+      isNew: true,
+    })
+    await receiveMessage(baseProps)
+    expect(mockAttributes).toHaveBeenCalledTimes(hidden ? 1 : 0)
+    expect(mockChatAdd).toHaveBeenCalledTimes(hidden ? 1 : 0)
+    if (hidden) {
+      expect(mockAttributes).toHaveBeenCalledWith(
+        "msg-created",
+        "ws-1",
+        { liked: true, hidden: true },
+        fakeCreatedMessage.createdAt,
+      )
+    }
+  })
+  test.each([
+    "attributes",
+    "queue",
+  ])("auto-hide %s failure preserves ingestion", async (failure) => {
+    mockSettings.mockResolvedValue(
+      resolveWorkspaceInboxSettings({
+        facebookComments: { autoHideMode: "all" },
+      }),
+    )
+    mockRunChannelHandler.mockResolvedValue({
+      message: { ...baseIncomingMessage, type: "comment" },
+      contact: { sourceId: "psid-123" },
+    })
+    mockCreateOrUpdate.mockResolvedValue({
+      message: { ...fakeCreatedMessage, type: "comment" },
+      isNew: true,
+    })
+    if (failure === "attributes") {
+      mockAttributes.mockRejectedValueOnce(new Error("db down"))
+    } else {
+      mockChatAdd.mockRejectedValueOnce(new Error("queue down"))
+    }
+    await expect(receiveMessage(baseProps)).resolves.toMatchObject({
+      message: { id: "msg-created" },
+    })
+    expect(mockBroadcast).toHaveBeenCalled()
+  })
+  test("settings outage and replayed messages do not fail ingestion or repeat automation", async () => {
+    enableAssignment()
+    mockSettings.mockRejectedValueOnce(new Error("settings unavailable"))
+    await expect(receiveMessage(baseProps)).resolves.toBeDefined()
+    mockSettings.mockClear()
+    mockCreateOrUpdate.mockResolvedValueOnce({
+      message: fakeCreatedMessage,
+      isNew: false,
+    })
+    await receiveMessage(baseProps)
+    expect(mockSettings).not.toHaveBeenCalled()
   })
 
   test.each([
@@ -492,6 +664,15 @@ describe("receiveMessage — message repository branch", () => {
 describe("receiveMessage — new contact MAC gate", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    fakeConversation.assignedUserId = null
+    mockSettings.mockResolvedValue(resolveWorkspaceInboxSettings({}))
+    mockOnline.mockResolvedValue(["2"])
+    mockPickNext.mockResolvedValue("2")
+    mockAssignment.mockResolvedValue([
+      { ...fakeConversation, assignedUserId: "2" },
+    ])
+    mockAttributes.mockResolvedValue(undefined)
+    mockChatAdd.mockResolvedValue(undefined)
     // No existing contact inbox → new-contact creation path.
     mockFindContactInbox.mockResolvedValue(undefined)
     mockFindOrFail.mockResolvedValue(fakeConversation)
@@ -512,6 +693,7 @@ describe("receiveMessage — new contact MAC gate", () => {
       ref: null,
     })
     mockCreateMessageRepository.mockResolvedValue({
+      updateMessageAttributes: mockAttributes,
       createOrUpdate: mockCreateOrUpdate,
       createOrUpdateWithAttachments: mockCreateOrUpdateWithAttachments,
     })

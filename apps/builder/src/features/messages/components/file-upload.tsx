@@ -25,13 +25,13 @@ export const FileUploadPreview = ({
     multiple: maxFiles > 1,
     noKeyboard: true,
     onDrop: (acceptedFiles) => {
+      const incoming = acceptedFiles.map((file) =>
+        Object.assign(file, { preview: URL.createObjectURL(file) }),
+      )
       setValue(
         "files",
-        acceptedFiles.map((file) =>
-          Object.assign(file, {
-            preview: URL.createObjectURL(file),
-          }),
-        ),
+        maxFiles > 1 ? [...(getValues("files") ?? []), ...incoming] : incoming,
+        { shouldValidate: true },
       )
     },
   })
@@ -40,14 +40,14 @@ export const FileUploadPreview = ({
     openFileDialog: open,
   }))
 
-  const onRemoveChooseFile = (fileName: string) => {
+  const onRemoveChooseFile = (preview: string) => {
     const files: FileWithPreview[] = getValues("files")
-    const filteredFiles = files.filter((file, _) => file.name !== fileName)
+    const filteredFiles = files.filter((file) => file.preview !== preview)
     setValue("files", filteredFiles, { shouldValidate: true })
   }
 
-  const thumbs = getValues("files").map((file: FileWithPreview) => (
-    <div className="relative rounded-md border" key={file.name}>
+  const thumbs = (getValues("files") ?? []).map((file: FileWithPreview) => (
+    <div className="relative rounded-md border" key={file.preview}>
       <div className="max-w-36 overflow-hidden rounded-md">
         {file.type.startsWith("image") ? (
           <Image
@@ -55,7 +55,9 @@ export const FileUploadPreview = ({
             className="h-16 w-auto"
             height={64}
             onLoad={() => {
-              URL.revokeObjectURL(file.preview)
+              if (maxFiles === 1) {
+                URL.revokeObjectURL(file.preview)
+              }
             }}
             src={file.preview}
             width={64}
@@ -66,8 +68,9 @@ export const FileUploadPreview = ({
       </div>
 
       <Button
+        aria-label={t("inboxPass2.removeImage")}
         className="absolute -top-2 -right-2 h-auto rounded-full bg-white p-0 px-0 dark:bg-neutral-600"
-        onClick={() => onRemoveChooseFile(file.name)}
+        onClick={() => onRemoveChooseFile(file.preview)}
         type="button"
         variant="ghost"
       >
@@ -87,19 +90,15 @@ export const FileUploadPreview = ({
       <Controller
         control={control}
         name="files"
-        render={({ field: { onChange } }) => (
+        render={() => (
           <div {...getRootProps()}>
-            <input
-              {...getInputProps({
-                onChange: (e) => {
-                  onChange([e.target.files?.[0]])
-                },
-              })}
-            />
+            <input {...getInputProps()} />
           </div>
         )}
       />
-      <aside className="flex items-center gap-2">{thumbs}</aside>
+      <aside className="flex min-w-0 flex-wrap items-center gap-2">
+        {thumbs}
+      </aside>
     </section>
   )
 }

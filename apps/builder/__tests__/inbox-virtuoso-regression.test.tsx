@@ -7,6 +7,9 @@ import { useStore } from "zustand"
 import { ChatLayout } from "../src/features/chat/chat-layout"
 import { createChatStore } from "../src/features/chat/store/chat-store"
 
+vi.mock("../src/features/conversations/bulk-conversation-bar", () => ({
+  BulkConversationBar: () => null,
+}))
 const UPDATE_DEPTH_ERROR = /Maximum update depth|Minified React error #185/
 const mocks = vi.hoisted(() => ({
   loadConversations: vi.fn(),

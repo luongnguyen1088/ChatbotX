@@ -23,6 +23,7 @@ import { useTranslations } from "next-intl"
 import { useAction } from "next-safe-action/hooks"
 import { toast } from "sonner"
 import { useWorkspaceId } from "@/hooks/routing"
+import { PresenceViewers } from "../chat/presence-viewers"
 import { useChatStore } from "../chat/store/chat-store-provider"
 import { getContactInitials, useAvatarUrl } from "../contacts/utils"
 import { disableBotAction } from "../conversations/actions/disable-bot.action"
@@ -188,6 +189,7 @@ export default function MessageHead() {
               )}{" "}
               · {activeConversation.contactInboxes[0]?.channel}
             </span>
+            <PresenceViewers conversationId={activeConversationId ?? ""} />
             <UpdateConversationAssignee
               conversation={activeConversation}
               onChange={setAssignee}

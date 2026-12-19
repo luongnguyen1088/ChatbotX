@@ -7,7 +7,8 @@
     "./branding": "./src/platform/branding.ts",
     "./contact-sequence": "./src/contact-sequence/index.ts",
     "./errors": "./src/errors.ts",
-    "./utils": "./src/utils.ts"
+    "./utils": "./src/utils.ts",
+    "./inbox-helpers": "./src/inbox-settings/helpers.ts"
   },
   "dependencies": {
     "@chatbotx.io/analytics": "workspace:*",

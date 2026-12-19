@@ -29,6 +29,7 @@ export function SettingsTab() {
         label: t("admins.title"),
         value: "admins",
       },
+      { label: t("inboxPass2.settingsTitle"), value: "inbox-settings" },
       {
         label: t("inboxTeams.title"),
         value: "inbox-teams",

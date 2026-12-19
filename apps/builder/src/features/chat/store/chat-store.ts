@@ -33,7 +33,18 @@ export type ConversationFilters = {
   contactFilter?: ContactFilterRequest["contactFilter"]
 }
 
+export type PresenceViewer = {
+  userId: string
+  name: string
+  image?: string | null
+}
+export type OrderPrefill = { phone?: string; address?: string; token: number }
+
 export type ChatState = {
+  onlineUserIds: string[]
+  viewersByConversation: Record<string, PresenceViewer[]>
+  composerMode: "reply" | "internal_note"
+  orderPrefill: OrderPrefill | null
   inboxCounts: InboxCounts | null
   isRightPanelOpen: boolean
   rightPanelTab: "information" | "orders" | "create"
@@ -74,6 +85,12 @@ export type ConversationAssignmentPatch = Partial<
 }
 
 export type ChatActions = {
+  setPresence: (
+    payload: Pick<ChatState, "onlineUserIds" | "viewersByConversation">,
+  ) => void
+  setComposerMode: (mode: ChatState["composerMode"]) => void
+  setOrderPrefill: (prefill: OrderPrefill) => void
+  clearOrderPrefill: () => void
   loadInboxCounts: (workspaceId: string) => Promise<void>
   toggleRightPanel: () => void
   setRightPanelOpen: (open: boolean) => void
@@ -174,6 +191,14 @@ export const createChatStore = () => {
   let countsRequest = 0
   let conversationsRequest = 0
   return createStore<ChatStore>((set, get) => ({
+    onlineUserIds: [],
+    viewersByConversation: {},
+    composerMode: "reply",
+    orderPrefill: null,
+    setPresence: (payload) => set(payload),
+    setComposerMode: (composerMode) => set({ composerMode }),
+    setOrderPrefill: (orderPrefill) => set({ orderPrefill }),
+    clearOrderPrefill: () => set({ orderPrefill: null }),
     inboxCounts: null,
     isRightPanelOpen: readPreference("chatbotx.inbox.rightPanelOpen"),
     rightPanelTab: "information",
@@ -319,6 +344,8 @@ export const createChatStore = () => {
           nextCursorMessage: null,
           hasNextMessagePage: true,
           isLoadMoreMessage: false,
+          composerMode: "reply",
+          orderPrefill: null,
           replyToMessage: null,
           activePost: null,
         })

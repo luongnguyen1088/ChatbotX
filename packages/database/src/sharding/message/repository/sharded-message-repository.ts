@@ -1664,6 +1664,12 @@ export class ShardedMessageRepository implements IMessageRepository {
       async (shardClient) => {
         const whereConditions = [eq(messageModel.workspaceId, workspaceId)]
 
+        if (query.messageTypes) {
+          whereConditions.push(
+            inArray(messageModel.messageType, query.messageTypes),
+          )
+        }
+
         if (conversationId) {
           whereConditions.push(eq(messageModel.conversationId, conversationId))
         }

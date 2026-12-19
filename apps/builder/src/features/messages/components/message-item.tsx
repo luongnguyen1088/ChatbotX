@@ -17,6 +17,7 @@ import { cn } from "@chatbotx.io/ui/lib/utils"
 import { format } from "date-fns"
 import {
   ExternalLinkIcon,
+  LockIcon,
   PaperclipIcon,
   ReplyIcon,
   ThumbsUp,
@@ -31,6 +32,7 @@ import type { MessageResourceWithRelations } from "../schema/resource"
 import { IncomingPhoneText } from "./incoming-phone-text"
 import { MessageActions, MessageActionsEditor } from "./message-actions"
 import { MessageBubble } from "./message-bubble"
+import { PrivateReply } from "./private-reply"
 
 type MessageItemProps = {
   message: MessageResourceWithRelations
@@ -63,8 +65,41 @@ export const MessageItem = (props: MessageItemProps) => {
     onDelete,
     onEdit,
   } = props
+  const noteT = useTranslations("inboxPass2")
   const t = useTranslations("messages")
   const [isEditing, setIsEditing] = useState(false)
+
+  if (
+    message.messageType === "activity" &&
+    message.contentAttributes &&
+    typeof message.contentAttributes === "object" &&
+    "internalNote" in message.contentAttributes &&
+    message.contentAttributes.internalNote === true
+  ) {
+    if (guestDisplay) {
+      return null
+    }
+    return (
+      <MessageBubble variant="left">
+        <div className="max-w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-100">
+          <span className="flex items-center gap-1 font-medium text-xs">
+            <LockIcon className="size-3" />
+            {noteT("internalNote")} /{" "}
+            {message.user?.name ??
+              (typeof message.contentAttributes.authorName === "string"
+                ? message.contentAttributes.authorName
+                : t("senderAgent"))}
+          </span>
+          <p className="whitespace-pre-wrap break-words text-sm">
+            {message.text}
+          </p>
+          <time className="text-xs">
+            {format(new Date(message.createdAt), "HH:mm")}
+          </time>
+        </div>
+      </MessageBubble>
+    )
+  }
 
   const variants: Record<"left" | "right" | "full", string> = {
     left: "px-3 py-2 rounded-2xl rounded-tl-sm bg-white text-slate-900 border border-slate-200/80 shadow-2xs dark:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-100",
@@ -201,16 +236,39 @@ export const MessageItem = (props: MessageItemProps) => {
         </time>
       </div>
 
-      <div className="flex">
+      <div className="flex flex-wrap items-center">
+        {!guestDisplay &&
+          isComment &&
+          !isDeleted &&
+          message.messageType === "incoming" &&
+          onChangeHide && (
+            <Button
+              className="text-xs"
+              onClick={onChangeHide}
+              size="sm"
+              type="button"
+              variant="ghost"
+            >
+              {noteT(isHidden ? "showComment" : "hideComment")}
+            </Button>
+          )}
+        {!guestDisplay &&
+          isComment &&
+          !isDeleted &&
+          message.messageType === "incoming" && (
+            <PrivateReply message={message} />
+          )}
         {isComment && !isEditing && message.messageType === "incoming" && (
           <Button
-            className="self-center opacity-0 transition-opacity group-hover:opacity-100"
+            aria-label={noteT("likeComment")}
+            className="gap-1 self-center text-xs"
             onClick={onChangeLike}
-            size="icon"
+            size="sm"
             type="button"
             variant="ghost"
           >
             <ThumbsUp className={cn("size-4", isLiked && "fill-current")} />
+            {noteT("likeComment")}
           </Button>
         )}
 

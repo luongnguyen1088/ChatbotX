@@ -3,14 +3,19 @@ import { WorkflowIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { SelectFlowDialog } from "@/features/flows/components/select-flow-dialog"
 import SavedReplyManage from "@/features/saved-replies/saved-reply-manage"
+import type { SavedReplyResource } from "@/features/saved-replies/schema/resource"
 import { useChatStore } from "../../chat/store/chat-store-provider"
 import EmojiPicker from "./emoji-picker"
 
 type InputMenuProps = {
+  onSavedReply?: (
+    text: string,
+    attachments?: SavedReplyResource["attachments"],
+  ) => void
   setContent: (text: string, insert?: boolean) => void
 }
 
-export const InputMenu = ({ setContent }: InputMenuProps) => {
+export const InputMenu = ({ setContent, onSavedReply }: InputMenuProps) => {
   const t = useTranslations()
   const activePost = useChatStore((state) => state.activePost)
 
@@ -27,7 +32,15 @@ export const InputMenu = ({ setContent }: InputMenuProps) => {
         </SelectFlowDialog>
       )}
       <EmojiPicker onSelectEmoji={(emoji) => setContent(emoji, true)} />
-      <SavedReplyManage onSelect={setContent} />
+      <SavedReplyManage
+        onSelect={(text, attachments) => {
+          if (onSavedReply) {
+            onSavedReply(text, attachments)
+          } else {
+            setContent(text)
+          }
+        }}
+      />
     </>
   )
 }
