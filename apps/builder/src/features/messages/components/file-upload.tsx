@@ -2,6 +2,7 @@ import type { FileWithPreview } from "@chatbotx.io/filesystem"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
 import { XCircleIcon } from "lucide-react"
 import Image from "next/image"
+import { useTranslations } from "next-intl"
 import { useImperativeHandle } from "react"
 import { useDropzone } from "react-dropzone"
 import { Controller, useFormContext } from "react-hook-form"
@@ -14,6 +15,7 @@ export const FileUploadPreview = ({
 } & {
   ref: React.RefObject<unknown>
 }) => {
+  const t = useTranslations()
   const { control, setValue, getValues } = useFormContext()
 
   const { getRootProps, getInputProps, open } = useDropzone({
@@ -49,7 +51,7 @@ export const FileUploadPreview = ({
       <div className="max-w-36 overflow-hidden rounded-md">
         {file.type.startsWith("image") ? (
           <Image
-            alt="file"
+            alt={t("fields.file.label")}
             className="h-16 w-auto"
             height={64}
             onLoad={() => {

@@ -124,7 +124,7 @@ export function AppSidebar({
           className="flex h-12 items-center justify-center border-b"
           href="/"
         >
-          <BrandIcon alt="Brand" />
+          <BrandIcon alt={t("fields.logo.label")} />
         </Link>
         <div className="border-b px-1">
           <WorkspaceSwitcher workspaces={allWorkspaces} />

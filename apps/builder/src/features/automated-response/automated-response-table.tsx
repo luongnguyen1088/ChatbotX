@@ -177,7 +177,7 @@ export function AutomatedResponsesTable({
           />
         ),
         cell: ({ row }) => (
-          <div>{format(row.original.createdAt, "yyyy/MM/dd HH:mm")}</div>
+          <div>{format(row.original.createdAt, "dd/MM/yyyy HH:mm")}</div>
         ),
         meta: {
           label: t("fields.createdAt.label"),

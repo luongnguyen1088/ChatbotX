@@ -65,7 +65,7 @@ export const EmailPasswordSignUp = () => {
         <InputField
           label={t("fields.password.label")}
           name="password"
-          placeholder="********"
+          placeholder={t("fields.password.placeholder")}
           required
           type="password"
         />
@@ -73,7 +73,7 @@ export const EmailPasswordSignUp = () => {
         <InputField
           label={t("fields.passwordConfirmation.label")}
           name="passwordConfirmation"
-          placeholder="********"
+          placeholder={t("fields.password.placeholder")}
           required
           type="password"
         />

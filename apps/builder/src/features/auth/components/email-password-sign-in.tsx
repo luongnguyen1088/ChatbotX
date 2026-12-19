@@ -82,7 +82,7 @@ export const EmailPasswordSignIn = () => {
               </div>
               <FormControl>
                 <Input
-                  placeholder="********"
+                  placeholder={t("fields.password.placeholder")}
                   required
                   type="password"
                   {...field}

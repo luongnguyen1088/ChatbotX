@@ -257,7 +257,7 @@ export function BroadcastsTable({ promises }: BroadcastsTableProps) {
           />
         ),
         cell: ({ row }) => (
-          <div>{format(row.original.schedulesAt, "yyyy/MM/dd HH:mm")}</div>
+          <div>{format(row.original.schedulesAt, "dd/MM/yyyy HH:mm")}</div>
         ),
         meta: {
           label: t("fields.scheduledAt.label"),

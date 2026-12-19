@@ -79,14 +79,14 @@ export function CreateContactForm({
         <InputField
           label={t("fields.phoneNumber.label")}
           name="phoneNumber"
-          placeholder="090xxxxxxx"
+          placeholder={t("fields.phoneNumber.label")}
           required
         />
 
         <InputField
           label={t("fields.email.label")}
           name="email"
-          placeholder="email@chatbotx.io"
+          placeholder={t("fields.email.placeholder")}
         />
 
         <InputField

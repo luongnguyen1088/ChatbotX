@@ -9,6 +9,7 @@ import {
   FormMessage,
 } from "@chatbotx.io/ui/components/ui/form"
 import { cn } from "@chatbotx.io/ui/lib/utils"
+import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
 import { useFormContext } from "react-hook-form"
 import { TiptapEditor } from "./tiptap-editor"
@@ -32,6 +33,7 @@ export const TiptapEditorField = ({
   placeholder,
   showEmojiPicker = true,
 }: TiptapEditorFieldProps) => {
+  const t = useTranslations()
   const { control, getValues } = useFormContext()
 
   const [initValue, setInitValue] = useState<string | undefined>(undefined)
@@ -52,7 +54,7 @@ export const TiptapEditorField = ({
               {label}
               {!required && (
                 <span className="self-start font-normal text-xxs">
-                  (optional)
+                  {t("texts.optional")}
                 </span>
               )}
             </FormLabel>

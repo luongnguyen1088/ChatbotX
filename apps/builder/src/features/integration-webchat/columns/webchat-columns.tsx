@@ -66,9 +66,7 @@ export function getWebchatColumns({
       ),
       cell: ({ row }) => {
         const date = row.getValue("updatedAt") as Date
-        return (
-          <div className="text-sm">{format(date, "MM/dd/yyyy h:mm a")}</div>
-        )
+        return <div className="text-sm">{format(date, "dd/MM/yyyy HH:mm")}</div>
       },
       enableHiding: false,
     },

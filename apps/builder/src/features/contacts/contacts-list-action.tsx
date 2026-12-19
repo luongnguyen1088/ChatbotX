@@ -67,7 +67,7 @@ export function ContactListAction({
       <DropdownMenuTrigger asChild>
         <Button variant="outline">
           <ListIcon />
-          Actions
+          {t("actions.actions")}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56">

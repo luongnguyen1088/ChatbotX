@@ -2305,7 +2305,8 @@
     "title": "Tags"
   },
   "texts": {
-    "or": "or"
+    "or": "or",
+    "optional": "(optional)"
   },
   "theme": {
     "dark": "Dark",
@@ -2597,7 +2598,7 @@
     "pathName": "Path (name)",
     "createDescription": "Visitors open /ml/{workspaceId}/your-name; the system redirects to your URL.",
     "showQr": "Show QR code",
-    "variableHint": "Use double braces in the URL, for example https://example.com/?x={{utm_source}}. Values come from the tracking link query string.",
+    "variableHint": "Use double braces in the URL, for example https://example.com/?x='{{utm_source}}'. Values come from the tracking link query string.",
     "pathHint": "This segment follows /ml/{workspaceId}/ in the public URL. Use only letters, numbers, underscores and hyphens."
   },
   "QRCode": {
@@ -3162,7 +3163,6 @@
     "allShort": "All",
     "emptyTitle": "No conversations found",
     "emptyDescription": "Try another filter or reset filters to view all conversations.",
-
     "resetFilters": "Reset filters",
     "soundOn": "Sound on",
     "soundOff": "Sound off",

@@ -120,7 +120,7 @@ export function getColumns({
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Date" />
       ),
-      cell: ({ row }) => format(row.original.createdAt, "yyyy/MM/dd HH:mm"),
+      cell: ({ row }) => format(row.original.createdAt, "dd/MM/yyyy HH:mm"),
       meta: {
         label: t("fields.date.label"),
       },

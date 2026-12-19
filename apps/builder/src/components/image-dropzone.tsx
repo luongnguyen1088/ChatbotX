@@ -12,6 +12,7 @@ function AttachedImage({
   image: string
   onRemove: () => void
 }) {
+  const t = useTranslations()
   const onClick = (e: MouseEvent) => {
     e.stopPropagation()
     onRemove()
@@ -20,7 +21,7 @@ function AttachedImage({
   return (
     <div className="relative h-full w-full">
       <Image
-        alt="Uploaded Image"
+        alt={t("fields.image.label")}
         className="object-contain"
         fill={true}
         src={image}

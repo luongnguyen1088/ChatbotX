@@ -91,7 +91,7 @@ export function ContactsTable({
         id: "select",
         header: ({ table: innerTable }) => (
           <Checkbox
-            aria-label="Select all"
+            aria-label={t("actions.selectAll")}
             checked={
               innerTable.getIsAllPageRowsSelected() ||
               (innerTable.getIsSomePageRowsSelected() && "indeterminate")
@@ -103,7 +103,7 @@ export function ContactsTable({
         ),
         cell: ({ row }) => (
           <Checkbox
-            aria-label="Select row"
+            aria-label={t("actions.selectRow")}
             checked={row.getIsSelected()}
             onCheckedChange={(value) => row.toggleSelected(Boolean(value))}
           />
@@ -225,7 +225,7 @@ export function ContactsTable({
             title={t("fields.createdAt.label")}
           />
         ),
-        cell: ({ row }) => format(row.original.createdAt, "yyyy/MM/dd"),
+        cell: ({ row }) => format(row.original.createdAt, "dd/MM/yyyy"),
         meta: {
           label: t("fields.createdAt.label"),
         },

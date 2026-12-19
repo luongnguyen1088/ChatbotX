@@ -185,7 +185,7 @@ function SettingsSection({ csvHeaders }: { csvHeaders: string[] }) {
         <InputField
           label={t("fields.countryCode.label")}
           name="countryCode"
-          placeholder="+1"
+          placeholder={t("fields.countryCode.label")}
         />
       )}
       <div className="mt-8 flex flex-col gap-4">

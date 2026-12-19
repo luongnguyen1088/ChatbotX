@@ -2,6 +2,7 @@
 
 import { cn } from "@chatbotx.io/ui/lib/utils"
 import Image from "next/image"
+import { useTranslations } from "next-intl"
 import { useEffect, useState } from "react"
 import { useTenantSettings } from "@/features/tenant"
 import { useCurrentTheme } from "@/hooks/use-current-theme"
@@ -11,10 +12,8 @@ type BrandIconProps = {
   className?: string
 }
 
-export const BrandIcon = ({
-  alt = "Brand Icon",
-  className,
-}: BrandIconProps) => {
+export const BrandIcon = ({ alt, className }: BrandIconProps) => {
+  const t = useTranslations()
   const currentTheme = useCurrentTheme()
   const [mounted, setMounted] = useState(false)
   const { logoLightUrl, logoDarkUrl, faviconUrl } = useTenantSettings()
@@ -33,7 +32,7 @@ export const BrandIcon = ({
     <>
       {/* Logo - shown when expanded */}
       <Image
-        alt={alt}
+        alt={alt ?? t("fields.logo.label")}
         className={cn(
           className,
           "brand-expanded h-8 w-auto group-data-[collapsible=icon]:hidden",
@@ -44,7 +43,7 @@ export const BrandIcon = ({
       />
       {/* Icon - shown when collapsed */}
       <Image
-        alt={alt}
+        alt={alt ?? t("fields.logo.label")}
         className={cn(
           className,
           "brand-collapsed hidden h-8 w-(--sidebar-width-icon) group-data-[collapsible=icon]:block dark:invert",

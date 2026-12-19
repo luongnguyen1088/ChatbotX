@@ -99,7 +99,7 @@ export function FlowVersionsDialog({
                 key={version.id}
               >
                 <span className="flex items-center gap-1.5 font-medium text-sm">
-                  {format(version.createdAt, "yyyy/MM/dd HH:mm")}
+                  {format(version.createdAt, "dd/MM/yyyy HH:mm")}
                   {version.isLatest && (
                     <StarIcon className="h-3.5 w-3.5 fill-yellow-400 text-yellow-400" />
                   )}

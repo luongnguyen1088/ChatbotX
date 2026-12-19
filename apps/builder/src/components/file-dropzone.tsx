@@ -195,7 +195,7 @@ export default function FileDropzone({
       return (
         <>
           <Image
-            alt="Thumbnail"
+            alt={t("fields.image.label")}
             className="h-full w-full object-cover"
             src={preview}
           />
@@ -259,7 +259,7 @@ export default function FileDropzone({
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Upload File</p>
+                <p>{t("actions.uploadFile")}</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>

@@ -13,7 +13,7 @@
     "add": "Thêm",
     "addVariable": "Thêm biến",
     "addFeature": "Thêm {feature}",
-    "addFlowReply": "Thêm phản hồi luồng",
+    "addFlowReply": "Thêm phản hồi kịch bản",
     "addMore": "Thêm nữa",
     "addTag": "Thêm thẻ",
     "addAction": "Thêm hành động",
@@ -28,8 +28,8 @@
     "assign": "Gán",
     "assignConversation": "Gán cuộc trò chuyện",
     "back": "Quay lại",
-    "blockContact": "Chặn liên hệ",
-    "unblockContact": "Bỏ chặn liên hệ",
+    "blockContact": "Chặn khách hàng",
+    "unblockContact": "Bỏ chặn khách hàng",
     "cancel": "Hủy",
     "clearCustomField": "Xóa trường tùy chỉnh",
     "confirm": "Xác nhận",
@@ -38,7 +38,7 @@
     "create": "Tạo",
     "createFeature": "Tạo {feature}",
     "delete": "Xóa",
-    "deleteContact": "Xóa liên hệ",
+    "deleteContact": "Xóa khách hàng",
     "disableBot": "Tắt bot",
     "disconnect": "Ngắt kết nối",
     "download": "Tải xuống",
@@ -50,13 +50,13 @@
     "getID": "Lấy ID",
     "getTools": "Lấy công cụ",
     "import": "Nhập",
-    "exportContacts": "Xuất liên hệ",
+    "exportContacts": "Xuất khách hàng",
     "filter": "Lọc",
     "selectFile": "Chọn tệp",
     "insertLink": "Chèn liên kết",
     "addNew": "Thêm mới",
     "send": "Gửi",
-    "loginWithMagicLink": "Đăng nhập bằng Magic Link",
+    "loginWithMagicLink": "Đăng nhập bằng liên kết nhanh",
     "manage": "Quản lý",
     "more": "Thêm",
     "moreOptions": "Thêm tùy chọn",
@@ -68,7 +68,7 @@
     "save": "Lưu",
     "selectAll": "Chọn tất cả",
     "selectRow": "Chọn hàng",
-    "sendFlow": "Gửi luồng",
+    "sendFlow": "Gửi kịch bản",
     "sendMessage": "Gửi tin nhắn",
     "setCustomField": "Thiết lập trường tùy chỉnh",
     "synchronize": "Đồng bộ",
@@ -83,13 +83,13 @@
     "upgradeToPro": "Nâng cấp lên Pro",
     "uploadFile": "Tải lên tệp",
     "view": "Xem",
-    "viewAnalytics": "Xem phân tích",
+    "viewAnalytics": "Xem báo cáo",
     "duplicate": "Nhân bản",
     "getDraftLink": "Lấy liên kết bản nháp",
     "getPublishedLink": "Lấy liên kết đã xuất bản",
-    "analytics": "Phân tích",
-    "deleteAnalytics": "Xóa phân tích",
-    "flowVersions": "Phiên bản luồng",
+    "analytics": "Báo cáo",
+    "deleteAnalytics": "Xóa báo cáo",
+    "flowVersions": "Phiên bản kịch bản",
     "revertToPublished": "Khôi phục về phiên bản đã xuất bản",
     "search": "Tìm kiếm",
     "signOut": "Đăng xuất",
@@ -104,8 +104,8 @@
     "publish": "Xuất bản",
     "setStartNode": "Đặt làm nút bắt đầu",
     "getNodeId": "Lấy ID nút",
-    "setAsDefaultAgent": "Đặt làm Agent mặc định",
-    "unsetDefaultAgent": "Bỏ đặt Agent mặc định",
+    "setAsDefaultAgent": "Đặt làm trợ lý mặc định",
+    "unsetDefaultAgent": "Bỏ đặt trợ lý mặc định",
     "clickToEdit": "Nhấp để chỉnh sửa",
     "move": "Di chuyển",
     "removeAssignee": "Xóa người được gán",
@@ -115,8 +115,8 @@
     "generate": "Tạo",
     "regenerate": "Tạo lại",
     "qrCode": "Mã QR",
-    "addSequence": "Thêm chăm sóc",
-    "removeSequence": "Xóa chăm sóc",
+    "addSequence": "Thêm vào chuỗi chăm sóc",
+    "removeSequence": "Xóa khỏi chuỗi chăm sóc",
     "activate": "Kích hoạt",
     "deactivate": "Tắt",
     "onFailure": "Khi thất bại",
@@ -141,31 +141,31 @@
     "unAssigned": "Chưa gán"
   },
   "aiAgent": {
-    "defaultAgent": "Agent mặc định",
-    "description": "Quản lý và cấu hình AI Agents để nâng cao khả năng workspace của bạn với tự động hóa và phản hồi thông minh.",
-    "title": "AI Agents",
-    "name": "Agents"
+    "defaultAgent": "trợ lý mặc định",
+    "description": "Quản lý và cấu hình Trợ lý AI để nâng cao khả năng không gian làm việc của bạn với tự động hóa và phản hồi thông minh.",
+    "title": "Trợ lý AI",
+    "name": "Trợ lý"
   },
   "aiFiles": {
     "description": "Cho phép Agents của bạn truy cập PDF, Docs và nhiều hơn nữa",
-    "title": "Knowledge",
+    "title": "Kho tri thức",
     "noEmbeddingProvider": "Chưa cấu hình nhà cung cấp embedding. Tính năng AI File yêu cầu tích hợp OpenAI hoặc Gemini. DeepSeek và Claude không hỗ trợ mô hình embedding."
   },
   "aiFunctions": {
-    "description": "Cấu hình các chức năng LLM để làm cho AI agent thông minh hơn",
-    "title": "AI Functions"
+    "description": "Cấu hình các chức năng LLM để làm cho trợ lý AI thông minh hơn",
+    "title": "Hàm AI"
   },
   "aiMcpServers": {
     "description": "Kết nối AI với các hệ thống bên ngoài qua MCP",
-    "title": "MCP Servers",
+    "title": "Máy chủ MCP",
     "tools": {
       "label": "Công cụ có sẵn"
     }
   },
   "analytics": {
-    "contacts": "Liên hệ",
-    "newContacts": "Liên hệ mới",
-    "activeContacts": "Liên hệ hoạt động",
+    "contacts": "Khách hàng",
+    "newContacts": "Khách hàng mới",
+    "activeContacts": "Khách hàng hoạt động",
     "botMessagesByResult": "Tin nhắn nhận được bởi bot",
     "botMessagesNoResponse": "Tin nhắn nhận được không có phản hồi",
     "botMessagesWithResponse": "Tin nhắn nhận được có phản hồi",
@@ -174,7 +174,7 @@
     "percentage": "Phần trăm",
     "responseTime": "Thời gian phản hồi",
     "firstResponseTime": "Thời gian phản hồi đầu tiên",
-    "totalContacts": "Tổng số liên hệ",
+    "totalContacts": "Tổng số khách hàng",
     "averageResponseTime": "Thời gian phản hồi trung bình (Phút)",
     "averageResponseTimeHelp": "Thời gian trung bình mà một nhân viên mất để trả lời tin nhắn của khách hàng.",
     "averageFirstResponseTimeByAdmin": "Thời gian phản hồi đầu tiên trung bình của nhân viên hỗ trợ (Phút)",
@@ -196,12 +196,12 @@
     "bot": "Bot",
     "conversationsMovedToHumanOrBot": "Cuộc trò chuyện được chuyển cho Người/Bot",
     "uniqueConversationsByAdmins": "Cuộc trò chuyện duy nhất của nhân viên hỗ trợ",
-    "uniqueConversationsByAdminsHelp": "Số lượng liên hệ mà một nhân viên hỗ trợ đã gửi ít nhất một tin nhắn.",
+    "uniqueConversationsByAdminsHelp": "Số lượng khách hàng mà một nhân viên hỗ trợ đã gửi ít nhất một tin nhắn.",
     "messagesSentByAdmins": "Tin nhắn được gửi bởi nhân viên hỗ trợ",
     "messagesSentByAdminsHelp": "Tin nhắn được gửi từ hộp thư.",
-    "allContactsByChannel": "Tất cả liên hệ theo kênh",
-    "newContactsByChannel": "Liên hệ mới theo kênh",
-    "newContactsBySource": "Liên hệ mới theo nguồn",
+    "allContactsByChannel": "Tất cả khách hàng theo kênh",
+    "newContactsByChannel": "Khách hàng mới theo kênh",
+    "newContactsBySource": "Khách hàng mới theo nguồn",
     "assignedConversationsByAdmins": "Cuộc trò chuyện được gán bởi nhân viên hỗ trợ",
     "assignedConversationsByAdminsHelp": "Cuộc trò chuyện được gán từ hộp thư hoặc bởi bot.",
     "followUpConversations": "Cuộc trò chuyện theo dõi",
@@ -209,13 +209,13 @@
     "archivedConversations": "Cuộc trò chuyện đã lưu trữ",
     "blockedConversations": "Cuộc trò chuyện đã chặn",
     "blockedConversationsHelp": "Cuộc trò chuyện mà tài khoản của bạn đã chặn.",
-    "blockedContacts": "Liên hệ bị chặn",
+    "blockedContacts": "Khách hàng bị chặn",
     "blockedContactsHelp": "Khách hàng không muốn nhận tin nhắn từ tài khoản của bạn",
-    "newContactsByCountry": "Liên hệ mới theo quốc gia",
+    "newContactsByCountry": "Khách hàng mới theo quốc gia",
     "date": "Ngày",
     "total": "Tổng",
-    "sessionsThroughTheRef": "Phiên qua Ref '{ref}' mỗi ngày",
-    "sessionsThroughTheMagicLink": "Phiên qua Magic Link '{ref}' mỗi ngày"
+    "sessionsThroughTheRef": "Số lượt truy cập qua mã giới thiệu \"{ref}\" mỗi ngày",
+    "sessionsThroughTheMagicLink": "Số lượt truy cập qua liên kết theo dõi \"{ref}\" mỗi ngày"
   },
   "autoAssignConversation": {
     "rule": {
@@ -242,8 +242,8 @@
       "free": "Miễn phí"
     },
     "usage": {
-      "contacts": "Liên hệ",
-      "mac": "Liên hệ hoạt động hằng tháng",
+      "contacts": "Khách hàng",
+      "mac": "Khách hàng hoạt động hằng tháng",
       "workspaces": "Không gian làm việc",
       "channels": "Kênh",
       "teamMembers": "Thành viên nhóm"
@@ -252,26 +252,26 @@
       "workspaces": "Bạn đã đạt giới hạn không gian làm việc. Nâng cấp gói để tạo thêm.",
       "channels": "Bạn đã đạt giới hạn kênh. Nâng cấp gói để kết nối thêm.",
       "teamMembers": "Bạn đã đạt giới hạn thành viên nhóm. Nâng cấp gói để mời thêm.",
-      "contacts": "Bạn đã đạt giới hạn liên hệ. Nâng cấp gói để thêm liên hệ.",
-      "mac": "Bạn đã đạt giới hạn liên hệ hoạt động hằng tháng. Nâng cấp gói để tiếp cận thêm."
+      "contacts": "Bạn đã đạt giới hạn khách hàng. Nâng cấp gói để thêm khách hàng.",
+      "mac": "Bạn đã đạt giới hạn khách hàng hoạt động hằng tháng. Nâng cấp gói để tiếp cận thêm."
     },
     "pastDue": {
-      "message": "Thanh toán gần nhất của bạn không thành công. Cập nhật phương thức thanh toán để tiếp tục sử dụng workspace."
+      "message": "Thanh toán gần nhất của bạn không thành công. Cập nhật phương thức thanh toán để tiếp tục sử dụng không gian làm việc."
     },
     "trial": {
       "daysLeft": "Dùng thử: còn {days} ngày",
       "endsTomorrow": "Dùng thử kết thúc vào ngày mai",
-      "expired": "Bản dùng thử đã kết thúc — nâng cấp để tiếp tục sử dụng workspace",
+      "expired": "Bản dùng thử đã kết thúc — nâng cấp để tiếp tục sử dụng không gian làm việc",
       "dismiss": "Đóng"
     },
     "trialExpired": {
       "title": "Bản dùng thử của bạn đã kết thúc",
-      "description": "Đăng ký một gói để tiếp tục sử dụng workspace của bạn.",
+      "description": "Đăng ký một gói để tiếp tục sử dụng không gian làm việc của bạn.",
       "cta": "Xem các gói"
     }
   },
   "broadcasts": {
-    "title": "Phát sóng",
+    "title": "Gửi tin hàng loạt",
     "status": {
       "scheduled": "Đã lên lịch",
       "sent": "Đã gửi",
@@ -283,7 +283,7 @@
       "seen": "Đã xem",
       "clicked": "Đã nhấp",
       "failed": "Thất bại",
-      "noContacts": "Không có liên hệ nào",
+      "noContacts": "Không có khách hàng nào",
       "pageInfo": "Trang {page} / {pageCount}"
     },
     "messengerList": {
@@ -291,7 +291,7 @@
       "description": "Có thể chứa khuyến mãi và sẽ chỉ gửi cho những người đã đăng ký danh sách Messenger của bạn."
     },
     "messengerActiveContacts": {
-      "title": "Liên hệ Messenger hoạt động",
+      "title": "Khách hàng Messenger hoạt động",
       "description": "Có thể chứa khuyến mãi và sẽ chỉ được gửi cho người dùng đã nhắn tin cho bot của bạn trong vòng 24 giờ qua."
     },
     "messengerAccountUpdate": {
@@ -307,30 +307,30 @@
       "description": "Thông báo cho người dùng về cập nhật về giao dịch mua gần đây. Xác nhận giao dịch, chẳng hạn như hóa đơn hoặc biên lai, Thông báo về trạng thái vận chuyển, chẳng hạn như sản phẩm đang vận chuyển, đã gửi, đã giao hoặc bị trì hoãn."
     },
     "allContacts": {
-      "title": "Tất cả liên hệ",
-      "description": "Gửi luồng đến tất cả liên hệ."
+      "title": "Tất cả khách hàng",
+      "description": "Gửi kịch bản đến tất cả khách hàng."
     },
     "receiversCount": "Người nhận: {count}",
     "whatsappTemplateMessage": {
       "title": "Tin nhắn mẫu WhatsApp",
-      "description": "Gửi tin nhắn mẫu WhatsApp đến các liên hệ của bạn"
+      "description": "Gửi tin nhắn mẫu WhatsApp đến các khách hàng của bạn"
     },
     "messengerTemplateMessage": {
       "title": "Tin nhắn mẫu Messenger",
-      "description": "Gửi tin nhắn mẫu Messenger đến các liên hệ của bạn"
+      "description": "Gửi tin nhắn mẫu Messenger đến các khách hàng của bạn"
     },
     "whatsappWithin24Hours": {
-      "title": "Liên hệ hoạt động trong 24 giờ",
+      "title": "Khách hàng hoạt động trong 24 giờ",
       "description": "Có thể chứa khuyến mãi và sẽ chỉ được gửi cho người dùng đã nhắn tin cho bot của bạn trong vòng 24 giờ qua."
     },
     "flowType": {
       "flow": {
-        "title": "Luồng",
-        "description": "Gửi luồng đến các liên hệ của bạn"
+        "title": "Kịch bản",
+        "description": "Gửi kịch bản đến các khách hàng của bạn"
       },
       "template": {
-        "title": "Template",
-        "description": "Gửi template đến các liên hệ của bạn"
+        "title": "Mẫu tin",
+        "description": "Gửi mẫu tin đến các khách hàng của bạn"
       }
     }
   },
@@ -344,49 +344,49 @@
       "country": "Quốc gia",
       "continent": "Lục địa",
       "gender": "Giới tính",
-      "subscribedToBroadcast": "Đã đăng ký phát sóng",
-      "contactCreatedDate": "Ngày tạo liên hệ",
-      "contactCreatedDateMinutesAgo": "Ngày tạo liên hệ (phút trước)",
+      "subscribedToBroadcast": "Đã đăng ký gửi tin hàng loạt",
+      "contactCreatedDate": "Ngày tạo khách hàng",
+      "contactCreatedDateMinutesAgo": "Ngày tạo khách hàng (phút trước)",
       "source": "Nguồn",
       "conversationTransferredToHuman": "Cuộc trò chuyện đã chuyển cho người",
       "interactedInLast24H": "Đã tương tác trong 24 giờ qua",
       "isGuestUser": "Người dùng khách",
-      "existingContact": "Liên hệ hiện có",
+      "existingContact": "Khách hàng hiện có",
       "currentChannel": "Kênh hiện tại",
       "timezone": "Múi giờ",
       "tags": "Thẻ",
       "customFields": "Trường tùy chỉnh",
       "phone": "Số điện thoại",
-      "executedFlow": "Đã thực thi luồng",
+      "executedFlow": "Đã thực thi kịch bản",
       "email": "Email",
       "followUp": "Theo dõi",
       "unread": "Chưa đọc",
       "archived": "Đã lưu trữ",
       "blocked": "Đã chặn",
       "noAdminReply": "Không có phản hồi quản trị viên",
-      "contactCreatedAt": "Ngày tạo liên hệ",
+      "contactCreatedAt": "Ngày tạo khách hàng",
       "interactedInLast24h": "Đã tương tác trong 24 giờ qua"
     }
   },
   "channels": {
     "title": "Kênh",
     "duplicated": {
-      "generic": "Tài khoản này đã được kết nối với một workspace khác.",
-      "instagram": "Tài khoản Instagram này đã được kết nối với một workspace khác.",
-      "messenger": "Trang Facebook này đã được kết nối với một workspace khác.",
-      "telegram": "Bot Telegram này đã được kết nối với một workspace khác.",
-      "tiktok": "Tài khoản TikTok này đã được kết nối với một workspace khác.",
-      "whatsapp": "Số WhatsApp này đã được kết nối với một workspace khác.",
-      "zalo": "Zalo OA này đã được kết nối với một workspace khác."
+      "generic": "Tài khoản này đã được kết nối với một không gian làm việc khác.",
+      "instagram": "Tài khoản Instagram này đã được kết nối với một không gian làm việc khác.",
+      "messenger": "Trang Facebook này đã được kết nối với một không gian làm việc khác.",
+      "telegram": "Bot Telegram này đã được kết nối với một không gian làm việc khác.",
+      "tiktok": "Tài khoản TikTok này đã được kết nối với một không gian làm việc khác.",
+      "whatsapp": "Số WhatsApp này đã được kết nối với một không gian làm việc khác.",
+      "zalo": "Zalo OA này đã được kết nối với một không gian làm việc khác."
     }
   },
   "workspaces": {
     "list": {
-      "title": "Danh sách workspace"
+      "title": "Danh sách không gian làm việc"
     }
   },
   "workspaceToken": {
-    "title": "Token workspace"
+    "title": "Token không gian làm việc"
   },
   "dialog": {
     "deleteConfirmation": "Bạn có thực sự chắc chắn?\nHành động này không thể hoàn tác.\nĐiều này sẽ xóa vĩnh viễn {feature} khỏi máy chủ của chúng tôi.",
@@ -472,17 +472,17 @@
       "notInterval": "Không phải khoảng"
     },
     "contactFilter": {
-      "label": "Bộ lọc liên hệ"
+      "label": "Bộ lọc khách hàng"
     },
     "contactNote": {
-      "label": "Ghi chú liên hệ"
+      "label": "Ghi chú khách hàng"
     },
     "chooseTime": {
       "label": "Chọn thời gian"
     },
     "marketingFeatures": {
       "label": "Tính năng marketing",
-      "description": "A list of product features that will be visible to customers. Displayed in pricing tables."
+      "description": "Danh sách tính năng hiển thị cho khách hàng trong bảng giá."
     },
     "notificationType": {
       "label": "Loại thông báo",
@@ -507,22 +507,22 @@
       "label": "Đại lý"
     },
     "aiAgent": {
-      "label": "AI Agent"
+      "label": "Trợ lý AI"
     },
     "aiFile": {
-      "label": "AI File"
+      "label": "Tệp tri thức AI"
     },
     "aiFunction": {
-      "label": "AI Function"
+      "label": "Hàm AI"
     },
     "aiTrigger": {
-      "label": "AI Trigger"
+      "label": "Kích hoạt AI"
     },
     "alphanumericLength": {
       "label": "Độ dài chữ số"
     },
     "analytics": {
-      "label": "Phân tích"
+      "label": "Báo cáo"
     },
     "apiKey": {
       "label": "Khóa API"
@@ -537,7 +537,7 @@
     "webSearchAuthorizedDomains": {
       "label": "Website được phép cho công cụ Tìm kiếm web",
       "placeholder": "example.com",
-      "tooltip": "Danh sách domain AI agent được phép truy cập. Để trống để cho phép tất cả domain."
+      "tooltip": "Danh sách tên miền trợ lý AI được phép truy cập. Để trống để cho phép tất cả tên miền."
     },
     "authToken": {
       "label": "Token"
@@ -573,10 +573,10 @@
       "label": "Màu thương hiệu"
     },
     "broadcast": {
-      "label": "Phát sóng"
+      "label": "Gửi tin hàng loạt"
     },
     "trigger": {
-      "label": "Trigger"
+      "label": "Kích hoạt tự động"
     },
     "webhook": {
       "label": "Webhook"
@@ -595,20 +595,20 @@
       "label": "Đã hoàn thành"
     },
     "workspace": {
-      "label": "Workspace"
+      "label": "Không gian làm việc"
     },
     "workspaceId": {
-      "description": "Định danh duy nhất cho workspace của bạn.",
-      "label": "ID Workspace"
+      "description": "Định danh duy nhất cho không gian làm việc của bạn.",
+      "label": "ID Không gian làm việc"
     },
     "workspaceName": {
       "label": "Tên tài khoản"
     },
     "contact": {
-      "label": "Liên hệ"
+      "label": "Khách hàng"
     },
     "contacts": {
-      "label": "Liên hệ"
+      "label": "Khách hàng"
     },
     "conversation": {
       "label": "Cuộc trò chuyện"
@@ -618,7 +618,7 @@
       "label": "Câu mở đầu cuộc trò chuyện{plural, select, 1 {} other {}}",
       "type": {
         "openWebsite": "Mở trang web",
-        "sendFlow": "Gửi luồng",
+        "sendFlow": "Gửi kịch bản",
         "sendText": "Gửi văn bản"
       }
     },
@@ -656,7 +656,7 @@
       "label": "Thu thập dữ liệu"
     },
     "defaultReply": {
-      "description": "Đây là phản hồi mặc định mà workspace của bạn sẽ gửi cho người dùng khi workspace không biết cách trả lời tin nhắn của người dùng.",
+      "description": "Đây là phản hồi mặc định mà không gian làm việc của bạn sẽ gửi cho người dùng khi không gian làm việc không biết cách trả lời tin nhắn của người dùng.",
       "label": "Trả lời mặc định"
     },
     "delayType": {
@@ -710,13 +710,13 @@
       "label": "Mã quốc gia"
     },
     "contactId": {
-      "label": "ID Liên hệ / ID Người đăng ký / PSID"
+      "label": "ID Khách hàng / ID Người đăng ký / PSID"
     },
     "flow": {
-      "label": "Luồng"
+      "label": "Kịch bản"
     },
     "flowId": {
-      "label": "ID Luồng"
+      "label": "ID Kịch bản"
     },
     "flows": {
       "aiGenerateText": "{aiName}: Tạo văn bản",
@@ -725,9 +725,9 @@
       "aiAnalyzeImage": "{aiName}: Phân tích hình ảnh",
       "aiSpeechToText": "{aiName}: Chuyển giọng nói thành văn bản",
       "aiTextToSpeech": "{aiName}: Chuyển văn bản thành giọng nói",
-      "label": "Luồng",
-      "placeholder": "Chọn luồng",
-      "aiGenerateTextAgent": "{aiName}: Tạo văn bản Agent",
+      "label": "Kịch bản",
+      "placeholder": "Chọn kịch bản",
+      "aiGenerateTextAgent": "{aiName}: Tạo văn bản trợ lý",
       "aiDeleteMessageHistory": "{aiName}: Xóa lịch sử tin nhắn",
       "aiExtractData": "{aiName}: Trích xuất dữ liệu"
     },
@@ -819,7 +819,7 @@
       "label": "Đánh dấu làm mặc định"
     },
     "language": {
-      "description": "Liên hệ được gán ngôn ngữ mặc định khi ngôn ngữ liên hệ không xác định.",
+      "description": "Khách hàng được gán ngôn ngữ mặc định khi ngôn ngữ khách hàng không xác định.",
       "english": "Tiếng Anh",
       "label": "Ngôn ngữ",
       "placeholder": "Chọn ngôn ngữ",
@@ -861,7 +861,7 @@
       "label": "Token tối đa"
     },
     "mcpServer": {
-      "label": "MCP Server"
+      "label": "Máy chủ MCP"
     },
     "systemFunction": {
       "label": "Hàm hệ thống",
@@ -923,7 +923,7 @@
       "label": "Menu cố định{plural, select, 1 {} other {}}",
       "type": {
         "openWebsite": "Mở trang web",
-        "sendFlow": "Gửi luồng"
+        "sendFlow": "Gửi kịch bản"
       }
     },
     "userPersistentMenu": {
@@ -945,7 +945,7 @@
       "label": "Nhà cung cấp"
     },
     "prompt": {
-      "label": "Prompt",
+      "label": "Câu lệnh",
       "placeholder": "Nhập prompt"
     },
     "userMessage": {
@@ -1055,7 +1055,7 @@
       "label": "Đã click(%)"
     },
     "targetCountry": {
-      "description": "Quốc gia nơi hầu hết liên hệ của bạn sinh sống.",
+      "description": "Quốc gia nơi hầu hết khách hàng của bạn sinh sống.",
       "label": "Quốc gia mục tiêu"
     },
     "team": {
@@ -1075,7 +1075,7 @@
       "placeholder": "Nhập văn bản"
     },
     "timezone": {
-      "description": "Liên hệ được gán múi giờ này khi múi giờ liên hệ không xác định.",
+      "description": "Khách hàng được gán múi giờ này khi múi giờ khách hàng không xác định.",
       "label": "Múi giờ"
     },
     "title": {
@@ -1086,8 +1086,8 @@
       "placeholder": "Chọn công cụ"
     },
     "triggerFlowId": {
-      "label": "ID Luồng kích hoạt",
-      "placeholder": "Luồng nào được kích hoạt?"
+      "label": "ID Kịch bản kích hoạt",
+      "placeholder": "Kịch bản nào được kích hoạt?"
     },
     "type": {
       "label": "Loại",
@@ -1103,7 +1103,7 @@
       "label": "Đã chỉnh sửa"
     },
     "estimatedContacts": {
-      "label": "Số liên hệ ước tính"
+      "label": "Số khách hàng ước tính"
     },
     "scheduledAt": {
       "label": "Lên lịch lúc"
@@ -1142,13 +1142,13 @@
     },
     "welcomeFlowId": {
       "description": "Tin nhắn chào mừng được gửi tự động khi người dùng mở webchat của bạn.",
-      "label": "Luồng chào mừng"
+      "label": "Kịch bản chào mừng"
     },
     "whatsapp": {
       "label": "WhatsApp"
     },
     "whatsappFlow": {
-      "label": "Luồng WhatsApp"
+      "label": "Kịch bản WhatsApp"
     },
     "shortText": {
       "label": "Văn bản ngắn",
@@ -1165,7 +1165,7 @@
       "label": "Ngày giờ"
     },
     "boolean": {
-      "label": "Boolean",
+      "label": "Đúng/Sai",
       "placeholder": "Chọn đúng hoặc sai",
       "true": "Đúng",
       "false": "Sai"
@@ -1187,17 +1187,17 @@
       "location": "Vị trí"
     },
     "workspaceMember": {
-      "label": "Thành viên workspace"
+      "label": "Thành viên không gian làm việc"
     },
     "permissions": {
       "label": "Quyền",
       "superAdmin": "Siêu quản trị viên",
-      "analytics": "Phân tích",
-      "flows": "Luồng",
-      "contacts": "Liên hệ",
-      "onlyAssignedContacts": "Chỉ liên hệ được gán",
+      "analytics": "Báo cáo",
+      "flows": "Kịch bản",
+      "contacts": "Khách hàng",
+      "onlyAssignedContacts": "Chỉ khách hàng được gán",
       "emailAndPhone": "Email và Số điện thoại",
-      "broadcast": "Phát sóng",
+      "broadcast": "Gửi tin hàng loạt",
       "ecommerce": "Thương mại điện tử"
     },
     "member": {
@@ -1323,7 +1323,7 @@
       "label": "Khoảng tùy chỉnh"
     },
     "templateId": {
-      "label": "WhatsApp Template"
+      "label": "Mẫu tin WhatsApp"
     },
     "whatsappChannel": {
       "label": "Kênh WhatsApp"
@@ -1344,32 +1344,32 @@
       "label": "Chăm sóc"
     },
     "annualPrice": {
-      "label": "Annual Price"
+      "label": "Giá theo năm"
     },
     "apiVersion": {
-      "label": "API Version"
+      "label": "Phiên bản API"
     },
     "businessId": {
-      "label": "Business ID"
+      "label": "ID doanh nghiệp"
     },
     "businessName": {
-      "label": "Business Name"
+      "label": "Tên doanh nghiệp"
     },
     "clientId": {
-      "label": "Client ID"
+      "label": "ID ứng dụng khách"
     },
     "clientSecret": {
-      "label": "Client Secret"
+      "label": "Khóa bí mật ứng dụng khách"
     },
     "configId": {
-      "label": "App Config ID"
+      "label": "ID cấu hình ứng dụng"
     },
     "currency": {
-      "label": "Currency"
+      "label": "Đơn vị tiền tệ"
     },
     "freeTrial": {
-      "label": "Free Trial",
-      "suffix": "days"
+      "label": "Dùng thử miễn phí",
+      "suffix": "ngày"
     },
     "from": {
       "label": "Từ"
@@ -1379,63 +1379,63 @@
       "placeholder": "noreply@example.com"
     },
     "limitContacts": {
-      "label": "Maximum of Contacts"
+      "label": "Số khách hàng tối đa"
     },
     "messageTemplate": {
-      "label": "Message Template"
+      "label": "Mẫu tin nhắn"
     },
     "plan": {
-      "label": "Plan"
+      "label": "Gói dịch vụ"
     },
     "preheader": {
-      "label": "Preheader"
+      "label": "Nội dung xem trước"
     },
     "price": {
-      "label": "Price"
+      "label": "Giá"
     },
     "pricing": {
-      "label": "Pricing"
+      "label": "Bảng giá"
     },
     "publishableKey": {
-      "label": "Publishable Key"
+      "label": "Khóa công khai"
     },
     "role": {
-      "label": "Role"
+      "label": "Vai trò"
     },
     "secretKey": {
-      "label": "Secret Key"
+      "label": "Khóa bí mật"
     },
     "subject": {
-      "label": "Subject"
+      "label": "Tiêu đề"
     },
     "systemUserId": {
-      "label": "System User ID"
+      "label": "ID người dùng hệ thống"
     },
     "systemUserToken": {
-      "label": "System User Token"
+      "label": "Mã truy cập người dùng hệ thống"
     },
     "to": {
-      "label": "To"
+      "label": "Người nhận"
     },
     "smtpChannel": {
       "label": "Kênh SMTP"
     },
     "verifyToken": {
-      "label": "Webhook Verify Token"
+      "label": "Mã xác minh Webhook"
     },
     "magicLink": {
-      "label": "Magic Link",
-      "nameHint": "Appended after /r/{workspaceId}/ in the public tracking URL. Use letters, numbers, underscore, and hyphen only.",
-      "urlHint": "Use double braces in the URL, e.g. https://example.com/page?utm_campaign='{{campaign}}'. Values come from the tracking link query string."
+      "label": "Liên kết theo dõi",
+      "nameHint": "Được thêm sau /r/{workspaceId}/ trong URL theo dõi công khai. Chỉ dùng chữ cái, chữ số, dấu gạch dưới và dấu gạch ngang.",
+      "urlHint": "Dùng hai dấu ngoặc nhọn trong URL, ví dụ https://example.com/page?utm_campaign='{{campaign}}'. Giá trị được lấy từ tham số truy vấn của liên kết theo dõi."
     },
     "appId": {
-      "label": "App ID"
+      "label": "ID ứng dụng"
     },
     "appSecret": {
-      "label": "App Secret"
+      "label": "Khóa bí mật ứng dụng"
     },
     "webhookVerifyToken": {
-      "label": "Webhook Verify Token"
+      "label": "Mã xác minh Webhook"
     },
     "heading": {
       "label": "Tiêu đề",
@@ -1476,10 +1476,10 @@
     },
     "tiktok": {
       "label": "TikTok",
-      "accessToken": "Access Token",
-      "openId": "Open ID",
-      "clientId": "Client ID",
-      "clientSecret": "Client Secret",
+      "accessToken": "Mã truy cập",
+      "openId": "ID người dùng",
+      "clientId": "ID ứng dụng khách",
+      "clientSecret": "Khóa bí mật ứng dụng khách",
       "displayName": "Tên hiển thị",
       "connectInstructions": {
         "step1": "Tạo ứng dụng TikTok tại <link>developers.tiktok.com</link>.",
@@ -1502,7 +1502,7 @@
     }
   },
   "flows": {
-    "title": "Luồng",
+    "title": "Kịch bản",
     "aiGenerateText": {
       "label": "{name}: Tạo văn bản"
     },
@@ -1519,52 +1519,52 @@
       "label": "{name}: Trích xuất dữ liệu"
     },
     "actions": {
-      "addContactNotes": "Thêm ghi chú liên hệ",
-      "addContactTag": "Thêm thẻ liên hệ",
+      "addContactNotes": "Thêm ghi chú khách hàng",
+      "addContactTag": "Thêm thẻ khách hàng",
       "aiDeleteMessageHistory": "Xóa lịch sử tin nhắn",
       "aiAnalyzeImage": "AI phân tích hình ảnh",
       "aiSpeechToText": "AI chuyển giọng nói thành văn bản",
       "aiGenerateImage": "AI tạo hình ảnh",
-      "aiGenerateTextAgent": "AI tạo văn bản agent",
+      "aiGenerateTextAgent": "AI tạo văn bản trợ lý",
       "aiTextToSpeech": "AI chuyển văn bản thành giọng nói",
       "archiveConversation": "Lưu trữ cuộc trò chuyện",
       "assignConversation": "Gán cuộc trò chuyện",
       "autoAssignConversation": "Tự động gán cuộc trò chuyện",
-      "blockContact": "Chặn liên hệ",
-      "broadcastActions": "Hành động phát sóng",
+      "blockContact": "Chặn khách hàng",
+      "broadcastActions": "Hành động gửi tin hàng loạt",
       "chooseChannel": "Chọn kênh",
       "clearCustomField": "Xóa trường tùy chỉnh",
-      "contactActions": "Hành động liên hệ",
+      "contactActions": "Hành động khách hàng",
       "countCharacters": "Đếm ký tự",
-      "deleteContact": "Xóa liên hệ",
+      "deleteContact": "Xóa khách hàng",
       "emailActions": "Hành động email",
-      "flowActions": "Hành động luồng",
+      "flowActions": "Hành động kịch bản",
       "followConversation": "Theo dõi cuộc trò chuyện",
       "formatDate": "Định dạng ngày",
       "generateCode": "Tạo mã",
       "getDataFromJson": "Lấy dữ liệu từ JSON",
       "inboxActions": "Hành động hộp thư",
       "markEmailVerified": "Đánh dấu email đã xác minh",
-      "activeCampaignSyncContact": "Thêm liên hệ vào ActiveCampaign",
-      "mailchimpAddMember": "Thêm liên hệ vào MailChimp",
-      "mailerLiteAddSubscriber": "Thêm liên hệ vào MailerLite",
-      "klaviyoSyncProfile": "Thêm liên hệ vào Klaviyo",
-      "moosendCreateContact": "Thêm liên hệ vào Moosend",
-      "dripSubscribeSubscriber": "Thêm liên hệ vào Drip",
-      "getResponseAddContact": "Thêm liên hệ vào GetResponse",
-      "sendGridAddContact": "Thêm liên hệ vào SendGrid",
+      "activeCampaignSyncContact": "Thêm khách hàng vào ActiveCampaign",
+      "mailchimpAddMember": "Thêm khách hàng vào MailChimp",
+      "mailerLiteAddSubscriber": "Thêm khách hàng vào MailerLite",
+      "klaviyoSyncProfile": "Thêm khách hàng vào Klaviyo",
+      "moosendCreateContact": "Thêm khách hàng vào Moosend",
+      "dripSubscribeSubscriber": "Thêm khách hàng vào Drip",
+      "getResponseAddContact": "Thêm khách hàng vào GetResponse",
+      "sendGridAddContact": "Thêm khách hàng vào SendGrid",
       "messenger": "Messenger",
       "openWebsite": "Mở trang web",
       "optInEmail": "Đăng ký nhận email",
       "optOutEmail": "Hủy đăng ký email",
       "performAction": "Thực hiện hành động",
-      "removeContactTag": "Xóa thẻ liên hệ",
+      "removeContactTag": "Xóa thẻ khách hàng",
       "setMessengerUserPersistentMenu": "Thiết lập menu cố định người dùng",
       "enableMessengerComposer": "Bật ô nhập tin nhắn Messenger",
       "disableMessengerComposer": "Tắt ô nhập tin nhắn Messenger",
       "sendAudio": "Gửi âm thanh",
       "sendCard": "Gửi thẻ",
-      "sendExternalFlow": "Gửi luồng bên ngoài",
+      "sendExternalFlow": "Gửi kịch bản bên ngoài",
       "sendExternalNode": "Gửi nút bên ngoài",
       "sendFile": "Gửi tệp",
       "sendGif": "Gửi Gif",
@@ -1577,17 +1577,17 @@
       "whatsappOptionList": "Danh sách tùy chọn",
       "setCustomField": "Thiết lập trường tùy chỉnh",
       "startAnotherNode": "Bắt đầu nút khác",
-      "startExternalFlow": "Bắt đầu luồng bên ngoài",
+      "startExternalFlow": "Bắt đầu kịch bản bên ngoài",
       "startExternalNode": "Bắt đầu nút bên ngoài",
-      "startFlow": "Bắt đầu luồng",
-      "subscribeBroadcast": "Đăng ký phát sóng",
+      "startFlow": "Bắt đầu kịch bản",
+      "subscribeBroadcast": "Đăng ký gửi tin hàng loạt",
       "tools": "Công cụ",
       "transferConversationToBot": "Chuyển cuộc trò chuyện cho bot",
       "transferConversationToHuman": "Chuyển cuộc trò chuyện cho người",
       "unarchiveConversation": "Bỏ lưu trữ cuộc trò chuyện",
       "unassignConversation": "Bỏ gán cuộc trò chuyện",
       "unfollowConversation": "Bỏ theo dõi cuộc trò chuyện",
-      "unsubscribeBroadcast": "Hủy đăng ký phát sóng",
+      "unsubscribeBroadcast": "Hủy đăng ký gửi tin hàng loạt",
       "getUserData": "Lấy đầu vào người dùng",
       "sendCarousel": "Gửi băng chuyền",
       "actions": "Hành động",
@@ -1598,14 +1598,14 @@
       "spreadsheetGetRandomRow": "Lấy hàng ngẫu nhiên",
       "spreadsheetClearRow": "Xóa hàng",
       "typing": "Đang gõ",
-      "sequenceActions": "Hành động chăm sóc",
-      "subscribeSequence": "Đăng ký chăm sóc",
-      "unsubscribeSequence": "Hủy đăng ký chăm sóc",
-      "noTemplatesAvailable": "No templates available",
+      "sequenceActions": "Thao tác với chuỗi chăm sóc",
+      "subscribeSequence": "Đăng ký chuỗi chăm sóc",
+      "unsubscribeSequence": "Hủy đăng ký chuỗi chăm sóc",
+      "noTemplatesAvailable": "Chưa có mẫu tin",
       "noFlowsAvailable": "Không có flow nào",
       "splitTraffic": "Chia lưu lượng",
       "aiEditImage": "AI Chỉnh sửa hình ảnh",
-      "whatsappFlow": "Luồng WhatsApp",
+      "whatsappFlow": "Kịch bản WhatsApp",
       "aiExtractData": "AI trích xuất dữ liệu"
     },
     "splitTraffic": {
@@ -1622,9 +1622,9 @@
     },
     "whatsappFlow": {
       "buttonLabel": "Nhãn nút",
-      "editDialogTitle": "Chỉnh sửa Luồng WhatsApp",
-      "selectFlow": "Luồng WhatsApp",
-      "selectFlowPlaceholder": "Chọn luồng",
+      "editDialogTitle": "Chỉnh sửa Kịch bản WhatsApp",
+      "selectFlow": "Kịch bản WhatsApp",
+      "selectFlowPlaceholder": "Chọn kịch bản",
       "startScreen": "Màn hình bắt đầu",
       "selectScreenPlaceholder": "Chọn màn hình",
       "fieldMappings": "Lưu phản hồi vào trường tùy chỉnh",
@@ -1647,7 +1647,7 @@
     },
     "formatTimezone": {
       "timezone": "Múi giờ tài khoản",
-      "contactTimezone": "Múi giờ liên hệ"
+      "contactTimezone": "Múi giờ khách hàng"
     },
     "fields": {
       "selectTemplatePlaceholder": "Chọn mẫu WhatsApp",
@@ -1660,7 +1660,7 @@
       "set": "Thiết lập thành"
     },
     "wait": {
-      "datetimeTooltip": "Ngày và giờ khi luồng sẽ được kích hoạt.",
+      "datetimeTooltip": "Ngày và giờ khi kịch bản sẽ được kích hoạt.",
       "setInterval": "Thiết lập khoảng thời gian",
       "delayTypeLabel": "Đây là độ trễ",
       "fixed": "Cố định",
@@ -1720,7 +1720,7 @@
     "title": "ActiveCampaign",
     "setting": {
       "label": "ActiveCampaign",
-      "description": "Tích hợp này cho phép bạn lưu thông tin liên hệ của khách hàng từ bot vào ActiveCampaign."
+      "description": "Tích hợp này cho phép bạn lưu thông tin khách hàng từ bot vào ActiveCampaign."
     },
     "dialog": {
       "description": "Nhập API URL và API Key từ phần cài đặt tài khoản ActiveCampaign của bạn."
@@ -1731,13 +1731,13 @@
       "apiKey": "API Key",
       "operation": "Thao tác",
       "emailField": "Trường email",
-      "emailTooltip": "Trường liên hệ chứa email dùng để định danh liên hệ trong ActiveCampaign.",
+      "emailTooltip": "Trường khách hàng chứa email dùng để định danh khách hàng trong ActiveCampaign.",
       "phoneField": "Trường số điện thoại",
       "phone": "Số điện thoại",
       "list": "Danh sách",
       "lists": "Danh sách",
       "tags": "Thẻ",
-      "automation": "Automation",
+      "automation": "Quy trình tự động",
       "customFields": "Trường tùy chỉnh trong ActiveCampaign",
       "optional": "Không bắt buộc",
       "nothingSelected": "Chưa chọn",
@@ -1745,8 +1745,8 @@
       "addCustomField": "Thêm trường tùy chỉnh"
     },
     "operations": {
-      "createOrUpdateContact": "Tạo hoặc cập nhật liên hệ",
-      "addContactToAutomation": "Thêm liên hệ vào Automation"
+      "createOrUpdateContact": "Tạo hoặc cập nhật khách hàng",
+      "addContactToAutomation": "Thêm khách hàng vào quy trình tự động"
     },
     "lists": {
       "loading": "Đang tải danh sách ActiveCampaign...",
@@ -1754,9 +1754,9 @@
       "empty": "Không tìm thấy danh sách ActiveCampaign."
     },
     "automations": {
-      "loading": "Đang tải automation ActiveCampaign...",
-      "error": "Không thể tải automation ActiveCampaign. Hãy kiểm tra tích hợp đã được kết nối.",
-      "empty": "Không tìm thấy automation ActiveCampaign."
+      "loading": "Đang tải quy trình tự động ActiveCampaign...",
+      "error": "Không thể tải quy trình tự động ActiveCampaign. Hãy kiểm tra tích hợp đã được kết nối.",
+      "empty": "Không tìm thấy quy trình tự động ActiveCampaign."
     },
     "tags": {
       "loading": "Đang tải thẻ ActiveCampaign...",
@@ -1776,20 +1776,20 @@
     "title": "GetResponse",
     "setting": {
       "label": "GetResponse",
-      "description": "Tích hợp này cho phép bạn lưu thông tin liên hệ của khách hàng từ bot vào GetResponse."
+      "description": "Tích hợp này cho phép bạn lưu thông tin khách hàng từ bot vào GetResponse."
     },
     "fields": {
       "apiKey": "API Key",
-      "list": "List",
+      "list": "Danh sách",
       "listPlaceholder": "Chọn list",
       "email": "Trường Email",
       "emailPlaceholder": "Chọn trường email",
-      "emailTooltip": "Trường liên hệ chứa email để nhận diện contacts trong GetResponse.",
-      "tags": "Tags",
+      "emailTooltip": "Trường khách hàng chứa email để nhận diện khách hàng trong GetResponse.",
+      "tags": "Thẻ",
       "tagsPlaceholder": "Chọn tags",
       "dayOfCycle": "Ngày trong chu kỳ autoresponder",
       "dayOfCyclePlaceholder": "0",
-      "dayOfCycleTooltip": "Di chuyển liên hệ đến ngày cụ thể trong chu kỳ autoresponder. Nhập 0 để bắt đầu từ ngày 0.",
+      "dayOfCycleTooltip": "Di chuyển khách hàng đến ngày cụ thể trong chu kỳ autoresponder. Nhập 0 để bắt đầu từ ngày 0.",
       "optional": "Không bắt buộc"
     },
     "campaigns": {
@@ -1812,14 +1812,14 @@
     "title": "Mailchimp",
     "setting": {
       "label": "Mailchimp",
-      "description": "Tích hợp này cho phép bạn lưu thông tin liên hệ của khách hàng từ bot vào MailChimp."
+      "description": "Tích hợp này cho phép bạn lưu thông tin khách hàng từ bot vào MailChimp."
     },
     "fields": {
       "audience": "Danh sách đối tượng",
       "email": "Trường email",
-      "emailTooltip": "Trường tùy chỉnh chứa email của người dùng để xác định liên hệ MailChimp.",
+      "emailTooltip": "Trường tùy chỉnh chứa email của người dùng để xác định khách hàng MailChimp.",
       "doubleOptIn": "Xác nhận đăng ký hai bước",
-      "doubleOptInTooltip": "Nếu bật, email xác nhận sẽ được gửi trước khi thêm liên hệ vào danh sách.",
+      "doubleOptInTooltip": "Nếu bật, email xác nhận sẽ được gửi trước khi thêm khách hàng vào danh sách.",
       "on": "Bật",
       "off": "Tắt",
       "optional": "Không bắt buộc",
@@ -1831,7 +1831,7 @@
     "title": "MailerLite",
     "setting": {
       "label": "MailerLite",
-      "description": "Tích hợp này cho phép bạn lưu thông tin liên hệ của khách hàng từ bot vào MailerLite."
+      "description": "Tích hợp này cho phép bạn lưu thông tin khách hàng từ bot vào MailerLite."
     },
     "fields": {
       "apiToken": "API Token",
@@ -1868,7 +1868,7 @@
       "orgField": "Trường Tổ chức",
       "orgPlaceholder": "Chọn một trường",
       "customProperties": "Trường tùy chỉnh trong Klaviyo",
-      "emptyField": "Chọn trường liên hệ",
+      "emptyField": "Chọn trường khách hàng",
       "propertyKey": "Tên thuộc tính Klaviyo",
       "addMapping": "Thêm ánh xạ"
     },
@@ -1883,7 +1883,7 @@
     "title": "Moosend",
     "setting": {
       "label": "Moosend",
-      "description": "Tích hợp này cho phép bạn lưu thông tin liên hệ của khách hàng từ bot vào Moosend."
+      "description": "Tích hợp này cho phép bạn lưu thông tin khách hàng từ bot vào Moosend."
     },
     "fields": {
       "apiKey": "API Key",
@@ -1906,13 +1906,13 @@
     "title": "Drip",
     "setting": {
       "label": "Drip",
-      "description": "Tích hợp này cho phép bạn lưu thông tin liên hệ của khách hàng từ bot vào Drip."
+      "description": "Tích hợp này cho phép bạn lưu thông tin khách hàng từ bot vào Drip."
     },
     "fields": {
       "apiToken": "API Token",
       "account": "Tài khoản",
       "emailField": "Trường Email",
-      "emailTooltip": "Trường liên hệ chứa email dùng để xác định người đăng ký Drip.",
+      "emailTooltip": "Trường khách hàng chứa email dùng để xác định người đăng ký Drip.",
       "phone": "Số điện thoại",
       "tags": "Thẻ",
       "customFields": "Trường tùy chỉnh trong Drip",
@@ -1942,10 +1942,10 @@
     "title": "SendGrid",
     "setting": {
       "label": "SendGrid",
-      "description": "Tích hợp này cho phép bạn lưu thông tin liên hệ của khách hàng từ bot vào SendGrid."
+      "description": "Tích hợp này cho phép bạn lưu thông tin khách hàng từ bot vào SendGrid."
     },
     "scopeHelp": "Tạo SendGrid API key có quyền đọc và ghi Marketing.",
-    "acceptedLimitation": "SendGrid chấp nhận cập nhật liên hệ để xử lý bất đồng bộ. Cập nhật đã chấp nhận vẫn có thể thất bại sau đó.",
+    "acceptedLimitation": "SendGrid chấp nhận cập nhật khách hàng để xử lý bất đồng bộ. Cập nhật đã chấp nhận vẫn có thể thất bại sau đó.",
     "fields": {
       "apiKey": "API Key",
       "list": "Danh sách (không bắt buộc)",
@@ -2053,22 +2053,22 @@
     "addFeature": "Thêm {feature}",
     "signOutConfirmation": "Bạn có chắc chắn muốn đăng xuất?",
     "copyInvitationUrlSuccess": "Sao chép liên kết bên dưới và gửi cho người mà bạn muốn thêm làm quản trị viên.",
-    "noAIIntegrationFound": "Không tìm thấy tích hợp AI. Vui lòng kết nối tích hợp AI để sử dụng AI agents.",
+    "noAIIntegrationFound": "Chưa có kết nối AI. Vui lòng kết nối nhà cung cấp AI để sử dụng trợ lý AI.",
     "resendFeature": "Gửi lại {feature}",
-    "resendFeatureDescription": "Gửi lại {feature} cho các liên hệ chưa nhận được.",
+    "resendFeatureDescription": "Gửi lại {feature} cho các khách hàng chưa nhận được.",
     "resendSuccess": "Gửi lại thành công",
     "duplicateTitle": "Nhân bản {feature}",
     "duplicateDescription": "Bạn có chắc chắn muốn nhân bản {feature}?\nHành động này không thể hoàn tác.",
     "duplicateSuccess": "Đã nhân bản {feature} thành công",
     "changeDefault": "Thay đổi mặc định",
-    "changeDefaultDescription": "Bạn có chắc chắn muốn thay đổi AI agent mặc định?",
-    "unsetDefaultDescription": "Bạn có chắc chắn muốn bỏ đặt AI agent mặc định?",
+    "changeDefaultDescription": "Bạn có chắc chắn muốn thay đổi trợ lý AI mặc định?",
+    "unsetDefaultDescription": "Bạn có chắc chắn muốn bỏ đặt trợ lý AI mặc định?",
     "botIsActive": "Bot đang hoạt động",
     "viewPost": "Xem bài viết",
     "selectConversationTitle": "Chọn một cuộc trò chuyện",
     "selectConversationDescription": "Chọn một cuộc trò chuyện từ danh sách bên trái để xem tin nhắn và bắt đầu trò chuyện.",
-    "selectConversationContactTitle": "Chưa chọn liên hệ",
-    "selectConversationContactDescription": "Chọn một cuộc trò chuyện để xem chi tiết liên hệ và thông tin hộp thư tại đây.",
+    "selectConversationContactTitle": "Chưa chọn khách hàng",
+    "selectConversationContactDescription": "Chọn một cuộc trò chuyện để xem chi tiết khách hàng và thông tin hộp thư tại đây.",
     "archiveFeature": "Lưu trữ {feature}",
     "archiveFeatureDescription": "Bạn có chắc chắn muốn lưu trữ {feature}?",
     "disableFeature": "Tắt {feature}",
@@ -2077,21 +2077,21 @@
     "enableFeatureDescription": "Bạn có chắc chắn muốn bật {feature}?",
     "exportedSuccess": "{feature} đã được xuất thành công",
     "syncedSuccessfully": "Đã đồng bộ thành công",
-    "createSuccess": "{feature} created successfully",
-    "deleteFailed": "Failed to delete {feature}",
-    "deleteSuccess": "{feature} deleted successfully",
-    "error": "Error",
-    "moveFolderDescription": "Move {feature} to folder",
-    "noData": "No data",
+    "createSuccess": "Đã tạo {feature}",
+    "deleteFailed": "Không thể xóa {feature}",
+    "deleteSuccess": "Đã xóa {feature}",
+    "error": "Lỗi",
+    "moveFolderDescription": "Chuyển {feature} vào thư mục",
+    "noData": "Chưa có dữ liệu",
     "featureNotFound": "Không tìm thấy {feature}",
     "enableSuccess": "Đã bật {feature} thành công",
     "userInactive": "Người dùng không hoạt động hơn 7 ngày",
     "messagingWindowClosed": "Không thể gửi tin nhắn ngoài cửa sổ thời gian cho phép",
     "sendHumanAgentTag": "Gửi một tin nhắn với thẻ HUMAN_AGENT",
-    "warning": "Warning!",
+    "warning": "Lưu ý!",
     "humanAgentWarningDescription": "Bạn chỉ có thể trả lời tin nhắn của người dùng trong vòng 7 ngày khi vấn đề không thể giải quyết trong vòng 24 giờ. Ví dụ: cuối tuần, ngày lễ, hoặc các trường hợp cần hơn một ngày để xử lý. Không sử dụng tùy chọn này cho bất kỳ lý do nào khác vì có thể ảnh hưởng đến Trang Facebook hoặc tài khoản Instagram của bạn. Nếu bạn không chắc chắn, đừng tiếp tục.",
-    "humanAgentWindowExpired": "Cửa sổ nhắn tin đã hết hạn. Liên hệ phải nhắn tin trước để mở lại cuộc trò chuyện.",
-    "restoreVersionSuccess": "Đã khôi phục luồng về phiên bản đã chọn",
+    "humanAgentWindowExpired": "Cửa sổ nhắn tin đã hết hạn. Khách hàng phải nhắn tin trước để mở lại cuộc trò chuyện.",
+    "restoreVersionSuccess": "Đã khôi phục kịch bản về phiên bản đã chọn",
     "noVersionsFound": "Không tìm thấy phiên bản đã xuất bản",
     "publishVersionSuccess": "Đã xuất bản phiên bản mới",
     "flowConfigIncomplete": "Một số cấu hình chưa hoàn chỉnh"
@@ -2105,18 +2105,18 @@
     "title": "Instagram"
   },
   "coexist": {
-    "title": "Đồng bộ liên hệ và lịch sử chat hiện có?",
-    "descriptionWhatsapp": "Khi bật, ChatbotX sẽ nhập liên hệ và tối đa 6 tháng lịch sử chat từ số WhatsApp này.",
-    "descriptionMessenger": "Khi bật, ChatbotX sẽ nhập liên hệ Messenger hiện có và tối đa 3 tháng lịch sử hội thoại từ Page này.",
+    "title": "Đồng bộ khách hàng và lịch sử chat hiện có?",
+    "descriptionWhatsapp": "Khi bật, ChatbotX sẽ nhập khách hàng và tối đa 6 tháng lịch sử chat từ số WhatsApp này.",
+    "descriptionMessenger": "Khi bật, ChatbotX sẽ nhập khách hàng Messenger hiện có và tối đa 3 tháng lịch sử hội thoại từ Page này.",
     "enable": "Bật đồng bộ",
     "decline": "Không đồng bộ",
     "billingNote": "Page lớn có thể mất vài giờ để hoàn tất.",
-    "toggleLabel": "Đồng bộ liên hệ và lịch sử chat hiện có",
+    "toggleLabel": "Đồng bộ khách hàng và lịch sử chat hiện có",
     "toggleHelper": "Bật lại chỉ hoạt động nếu Meta còn đệm dữ liệu (trong vòng 24 giờ kể từ khi onboarding). Nếu không, hãy ngắt kết nối và kết nối lại.",
     "toggleHelperMessenger": "Bật lại chỉ hoạt động nếu Meta còn đệm dữ liệu (trong vòng 24 giờ kể từ khi onboarding). Nếu không, hãy ngắt kết nối và kết nối lại trang Messenger.",
     "toggleHelperWhatsapp": "Bật lại chỉ hoạt động nếu Meta còn đệm dữ liệu (trong vòng 24 giờ kể từ khi onboarding). Nếu không, hãy ngắt kết nối và kết nối lại số WhatsApp.",
     "success": {
-      "enabled": "Đã bắt đầu đồng bộ. Liên hệ và tin nhắn lịch sử sẽ xuất hiện sớm.",
+      "enabled": "Đã bắt đầu đồng bộ. Khách hàng và tin nhắn lịch sử sẽ xuất hiện sớm.",
       "disabled": "Đã tắt đồng bộ."
     },
     "errors": {
@@ -2194,7 +2194,7 @@
     },
     "tagSync": {
       "title": "Đồng bộ nhãn",
-      "description": "Đồng bộ hai chiều giữa nhãn ở workspace và kênh đã kết nối.",
+      "description": "Đồng bộ hai chiều giữa nhãn ở không gian làm việc và kênh đã kết nối.",
       "toggleSuccess": "Đã cập nhật cài đặt đồng bộ nhãn.",
       "enabledSince": "Đã bật từ {date}",
       "disabled": "Tắt",
@@ -2249,12 +2249,12 @@
   "settings": {
     "title": "Cài đặt",
     "agents": {
-      "description": "Mô tả AI Agents",
-      "title": "AI Agents"
+      "description": "Mô tả Trợ lý AI",
+      "title": "Trợ lý AI"
     },
     "aiTriggers": {
-      "description": "Mô tả AI Triggers",
-      "title": "AI Triggers"
+      "description": "Mô tả kích hoạt AI",
+      "title": "Kích hoạt AI"
     },
     "automatedResponses": {
       "title": "Phản hồi tự động"
@@ -2295,7 +2295,7 @@
     "forgotPassword": "Quên mật khẩu?",
     "rememberedPassword": "Đã nhớ mật khẩu?",
     "forgotPasswordEmailSent": "Chúng tôi đã gửi email hướng dẫn đặt lại mật khẩu cho bạn.",
-    "magicLinkSentTitle": "Đã gửi magic link",
+    "magicLinkSentTitle": "Đã gửi liên kết đăng nhập",
     "passwordResetSuccess": "Đặt lại mật khẩu thành công",
     "resetPasswordTitle": "Đặt lại mật khẩu",
     "resetPasswordDescription": "Nhập mật khẩu mới của bạn bên dưới.",
@@ -2311,7 +2311,8 @@
     "title": "Thẻ"
   },
   "texts": {
-    "or": "hoặc"
+    "or": "hoặc",
+    "optional": "(không bắt buộc)"
   },
   "theme": {
     "dark": "Tối",
@@ -2320,7 +2321,7 @@
   },
   "validation": {
     "maxSize": "Kích thước tệp vượt quá giới hạn tối đa",
-    "maxItemsReached": "Tối đa {max} {feature} cho mỗi workspace",
+    "maxItemsReached": "Tối đa {max} {feature} cho mỗi không gian làm việc",
     "invalidApiKey": "API key không hợp lệ",
     "maxMustBeGreaterThanMin": "{maxField} phải lớn hơn hoặc bằng {minField}"
   },
@@ -2332,7 +2333,7 @@
     "category": {
       "marketing": {
         "description": "Mô tả danh mục Marketing",
-        "label": "Marketing"
+        "label": "Tiếp thị"
       },
       "utility": {
         "description": "Mô tả danh mục Tiện ích",
@@ -2354,7 +2355,7 @@
     },
     "manualConnect": "Kết nối thủ công bằng token truy cập System User.",
     "manualOnboarding": {
-      "title": "Inbox WhatsApp của bạn đã sẵn sàng!",
+      "title": "Hộp thư WhatsApp của bạn đã sẵn sàng!",
       "description": "Cấu hình URL webhook và mã xác minh trong ứng dụng Meta của bạn. Sử dụng các giá trị bên dưới.",
       "webhookUrl": "URL Webhook",
       "verifyToken": "Mã xác minh webhook",
@@ -2396,7 +2397,7 @@
         "couponCodePlaceholder": "Nhập mã giảm giá",
         "quickReplyPayload": "Payload trả lời nhanh",
         "quickReplyPayloadPlaceholder": "Nhập payload (tùy chọn)",
-        "flowToken": "Flow Token",
+        "flowToken": "Mã kịch bản",
         "flowTokenPlaceholder": "Nhập flow token",
         "catalogProductId": "ID sản phẩm",
         "catalogProductIdPlaceholder": "Nhập ID sản phẩm",
@@ -2427,7 +2428,7 @@
       "accountHealths": "Tình trạng tài khoản",
       "automation": "Tự động hóa",
       "ecommerce": "Thương mại điện tử",
-      "flows": "Luồng",
+      "flows": "Kịch bản",
       "messageTemplates": "Mẫu tin nhắn",
       "profile": "Hồ sơ",
       "usefulLinks": "Liên kết hữu ích"
@@ -2462,7 +2463,7 @@
           "tooltip": "Tài khoản WhatsApp Business đang ở chế độ hoạt động hay sandbox."
         },
         "marketingMessages": {
-          "label": "Marketing Messages (MM Lite)",
+          "label": "Tin nhắn tiếp thị (MM Lite)",
           "tooltip": "Trạng thái onboarding của tài khoản WhatsApp Business vào Marketing Messages Lite API.",
           "status": {
             "INELIGIBLE_ON_BEHALF_OF_WABA": "Không đủ điều kiện: mô hình OBO",
@@ -2494,13 +2495,13 @@
         "phoneNumberHealth": {
           "label": "Tình trạng số điện thoại",
           "tooltip": "Số điện thoại có thể gửi tin nhắn hay không và các vấn đề liên quan.",
-          "headline": "Phone Number - {status}"
+          "headline": "Số điện thoại - {status}"
         },
         "wabaHealth": {
           "label": "Tình trạng tài khoản WhatsApp Business",
           "tooltip": "Tài khoản WhatsApp Business có thể gửi tin nhắn hay không và các vấn đề liên quan.",
-          "headline": "WhatsApp Business Account (WABA ID: {id}) - {status}",
-          "headlineNoId": "WhatsApp Business Account - {status}"
+          "headline": "Tài khoản WhatsApp Business (WABA ID: {id}) - {status}",
+          "headlineNoId": "Tài khoản WhatsApp Business - {status}"
         }
       },
       "messagingLimitTier": {
@@ -2521,14 +2522,14 @@
         "PENDING_REVIEW": "Đang chờ duyệt"
       },
       "accountMode": {
-        "LIVE": "Live",
-        "SANDBOX": "Sandbox"
+        "LIVE": "Chính thức",
+        "SANDBOX": "Thử nghiệm"
       },
       "canSendMessage": {
-        "AVAILABLE": "AVAILABLE",
-        "LIMITED": "LIMITED",
-        "BLOCKED": "BLOCKED",
-        "UNKNOWN": "UNKNOWN"
+        "AVAILABLE": "Khả dụng",
+        "LIMITED": "Bị giới hạn",
+        "BLOCKED": "Bị chặn",
+        "UNKNOWN": "Chưa xác định"
       },
       "health": {
         "label": "Trạng thái doanh nghiệp",
@@ -2585,12 +2586,12 @@
     "conditions": {
       "tagApplied": "Thẻ được áp dụng",
       "tagRemoved": "Thẻ bị xóa",
-      "dateTimeBasedTrigger": "Trigger dựa trên ngày giờ",
+      "dateTimeBasedTrigger": "Kích hoạt tự động dựa trên ngày giờ",
       "customFieldValueChanged": "Trường tùy chỉnh thay đổi",
       "conversationTransferredToHuman": "Cuộc trò chuyện được chuyển cho người",
       "conversationTransferredToBot": "Cuộc trò chuyện được chuyển cho bot",
-      "newContact": "Liên hệ mới",
-      "contactUnsubscribedFormBroadcast": "Liên hệ hủy đăng ký phát sóng",
+      "newContact": "Khách hàng mới",
+      "contactUnsubscribedFormBroadcast": "Khách hàng hủy đăng ký gửi tin hàng loạt",
       "archived": "Đã lưu trữ",
       "followUp": "Theo dõi",
       "conversationAssigned": "Cuộc trò chuyện được gán",
@@ -2617,19 +2618,19 @@
       "productAddedToCart": "Sản phẩm thêm vào giỏ",
       "productRemovedFromCart": "Sản phẩm xóa khỏi giỏ",
       "productOrdered": "Sản phẩm đã đặt",
-      "contactReferredANewContact": "Liên hệ giới thiệu liên hệ mới",
-      "contactReferredExistingContact": "Liên hệ giới thiệu liên hệ hiện có"
+      "contactReferredANewContact": "Khách hàng giới thiệu khách hàng mới",
+      "contactReferredExistingContact": "Khách hàng giới thiệu khách hàng hiện có"
     },
     "actions": {
       "addTag": "Thêm thẻ",
       "removeTag": "Xóa thẻ",
       "setCustomField": "Thiết lập trường tùy chỉnh",
       "clearCustomField": "Xóa trường tùy chỉnh",
-      "startAnotherFlow": "Bắt đầu luồng khác",
+      "startAnotherFlow": "Bắt đầu kịch bản khác",
       "notifyAdmins": "Thông báo quản trị viên",
       "transferConversationToHuman": "Chuyển cuộc trò chuyện cho người"
     },
-    "triggerGoesOff": "Trigger kích hoạt",
+    "triggerGoesOff": "Kích hoạt tự động kích hoạt",
     "before": "Trước",
     "after": "Sau",
     "atTheDayOf": "Vào ngày của",
@@ -2640,10 +2641,10 @@
   },
   "developerAccessToken": {
     "title": "Token truy cập API ChatbotX",
-    "description": "Tạo token để cho phép workspace của bạn truy cập API ChatbotX. Giữ token này bí mật và không chia sẻ với ai."
+    "description": "Tạo token để cho phép không gian làm việc của bạn truy cập API ChatbotX. Giữ token này bí mật và không chia sẻ với ai."
   },
   "contacts": {
-    "title": "Liên hệ",
+    "title": "Khách hàng",
     "exportTakingLong": "Xuất dữ liệu đang mất nhiều thời gian hơn dự kiến",
     "exportTakingLongDescription": "Quá trình xuất vẫn đang xử lý. Bạn có thể đóng hộp thoại này và kiểm tra lại sau vài phút từ lịch sử xuất.",
     "copyLink": "Sao chép liên kết",
@@ -2654,7 +2655,7 @@
     "exportReadyTitle": "Tệp xuất đã sẵn sàng",
     "exportPreparing": "Đang chuẩn bị tệp xuất…",
     "exportFailed": "Xuất tệp thất bại. Vui lòng thử lại.",
-    "exportAllNotice": "Tất cả liên hệ khớp với bộ lọc hiện tại sẽ được xuất."
+    "exportAllNotice": "Tất cả khách hàng khớp với bộ lọc hiện tại sẽ được xuất."
   },
   "errorLogs": {
     "title": "Nhật ký lỗi"
@@ -2669,13 +2670,13 @@
     "title": "Từ khóa"
   },
   "triggers": {
-    "title": "Kích hoạt"
+    "title": "Kích hoạt tự động"
   },
   "userPersistentMenus": {
     "title": "Menu cố định người dùng"
   },
   "webhooks": {
-    "title": "Webhooks"
+    "title": "Webhook"
   },
   "reflinks": {
     "title": "Liên kết giới thiệu",
@@ -2686,12 +2687,12 @@
     "description": "Tạo mã QR liên kết đến kịch bản chatbot của bạn."
   },
   "magicLinks": {
-    "title": "Magic Link",
-    "description": "Liên kết rút gọn: chèn biến từ query vào URL đích.",
+    "title": "Liên kết theo dõi",
+    "description": "Liên kết rút gọn: chèn biến từ tham số truy vấn vào URL đích.",
     "createDescription": "Người dùng mở /ml/{workspaceId}/ten-ban; hệ thống chuyển hướng tới URL của bạn.",
     "pathName": "Đường dẫn (tên)",
     "pathHint": "Đoạn này nối sau /ml/{workspaceId}/ trong URL công khai. Chỉ dùng chữ, số, gạch dưới và gạch ngang.",
-    "variableHint": "Dùng hai dấu ngoặc trong URL, ví dụ https://example.com/?x={{utm_source}}. Giá trị lấy từ chuỗi query của liên kết theo dõi.",
+    "variableHint": "Dùng hai dấu ngoặc trong URL, ví dụ https://example.com/?x='{{utm_source}}'. Giá trị lấy từ chuỗi truy vấn của liên kết theo dõi.",
     "copyTrackingLink": "Sao chép liên kết theo dõi",
     "showQr": "Hiện mã QR",
     "qrTitle": "Mã QR",
@@ -2732,13 +2733,13 @@
     "allDay": "Cả ngày",
     "customTime": "Tùy chỉnh thời gian",
     "enrollmentSettings": "Cài đặt đăng ký",
-    "enrollmentDescription": "Kiểm soát cách liên hệ được đăng ký vào chuỗi chăm sóc này",
+    "enrollmentDescription": "Kiểm soát cách khách hàng được đăng ký vào chuỗi chăm sóc này",
     "allowReEnrollment": "Cho phép đăng ký lại",
-    "allowReEnrollmentDescription": "Liên hệ có thể được đăng ký nhiều lần",
+    "allowReEnrollmentDescription": "Khách hàng có thể được đăng ký nhiều lần",
     "skipWeekends": "Bỏ qua cuối tuần",
     "skipWeekendsDescription": "Không gửi tin nhắn vào thứ Bảy và Chủ Nhật",
     "unenrollOnReply": "Hủy đăng ký khi trả lời",
-    "unenrollOnReplyDescription": "Xóa liên hệ khỏi chuỗi chăm sóc khi họ trả lời",
+    "unenrollOnReplyDescription": "Xóa khách hàng khỏi chuỗi chăm sóc khi họ trả lời",
     "performance": "Hiệu suất",
     "enrolled": "Đã đăng ký",
     "stats": {
@@ -2747,7 +2748,7 @@
       "seen": "Đã xem",
       "clicked": "Đã nhấp",
       "failed": "Thất bại",
-      "noContacts": "Không tìm thấy liên hệ",
+      "noContacts": "Không tìm thấy khách hàng",
       "pageInfo": "Trang {page} / {pageCount}"
     },
     "completed": "Hoàn thành",
@@ -2756,7 +2757,7 @@
     "replyRate": "Tỷ lệ trả lời",
     "unsubscribeRate": "Tỷ lệ hủy đăng ký",
     "overview": "Tổng quan",
-    "analytics": "Phân tích",
+    "analytics": "Báo cáo",
     "settings": "Cài đặt",
     "flow": "Kịch bản",
     "active": "Hoạt động",
@@ -2775,7 +2776,7 @@
     "saturday": "Thứ Bảy",
     "sunday": "Chủ Nhật",
     "afterText": "Sau",
-    "title": "Sequences"
+    "title": "Chuỗi chăm sóc"
   },
   "tools": {
     "title": "Công cụ"
@@ -2805,23 +2806,23 @@
   },
   "pollManager": {
     "title": "Quản lý khảo sát",
-    "description": "Tạo và quản lý khảo sát cho các liên hệ của bạn."
+    "description": "Tạo và quản lý khảo sát cho các khách hàng của bạn."
   },
   "placesNearMe": {
     "title": "Địa điểm gần tôi",
-    "description": "Tìm địa điểm gần các liên hệ của bạn."
+    "description": "Tìm địa điểm gần các khách hàng của bạn."
   },
   "questionnaires": {
     "title": "Bảng câu hỏi",
-    "description": "Tạo và quản lý bảng câu hỏi cho các liên hệ của bạn."
+    "description": "Tạo và quản lý bảng câu hỏi cho các khách hàng của bạn."
   },
   "facebookCommentAutomation": {
     "title": "Tự động hóa bình luận Facebook",
-    "description": "Tự động hóa bình luận Facebook cho các liên hệ của bạn."
+    "description": "Tự động hóa bình luận Facebook cho các khách hàng của bạn."
   },
   "facebookLeadAdsAutomation": {
     "title": "Tự động hóa Facebook Lead Ads",
-    "description": "Tự động hóa Facebook Lead Ads cho các liên hệ của bạn."
+    "description": "Tự động hóa Facebook Lead Ads cho các khách hàng của bạn."
   },
   "ecommerce": {
     "title": "Thương mại điện tử",
@@ -2840,13 +2841,13 @@
     "description": "Tạo và quản lý mã QR của bạn."
   },
   "QRCode": {
-    "title": "QR Code",
-    "description": "Share this code so people open your tracking link."
+    "title": "Mã QR",
+    "description": "Chia sẻ mã này để khách hàng mở liên kết theo dõi của bạn."
   },
   "platformAdmin": {
     "platformCredentials": {
       "title": "Thông tin xác thực nền tảng",
-      "description": "Ứng dụng nhà phát triển mặc định dùng chung cho mọi workspace chưa có thông tin xác thực white-label riêng."
+      "description": "Ứng dụng nhà phát triển mặc định dùng chung cho mọi không gian làm việc chưa có thông tin xác thực white-label riêng."
     }
   },
   "platformCredentials": {
@@ -2869,7 +2870,7 @@
       },
       "legal": {
         "title": "Liên kết pháp lý",
-        "description": "Liên kết hiển thị trong phần footer và luồng xác nhận"
+        "description": "Liên kết hiển thị trong phần chân trang và kịch bản xác nhận"
       },
       "advanced": {
         "title": "Nâng cao",
@@ -2878,8 +2879,8 @@
     }
   },
   "platformEmailTemplates": {
-    "title": "Email Templates",
-    "description": "Để trống subject và body sẽ dùng template mặc định của hệ thống.",
+    "title": "Mẫu email",
+    "description": "Để trống subject và body sẽ dùng mẫu tin mặc định của hệ thống.",
     "sections": {
       "signup": {
         "title": "Email Xác Nhận Đăng Ký",
@@ -2890,8 +2891,8 @@
         "description": "Gửi khi người dùng yêu cầu đặt lại mật khẩu"
       },
       "magicLink": {
-        "title": "Email Magic Link Đăng Nhập",
-        "description": "Gửi khi người dùng yêu cầu magic link để đăng nhập"
+        "title": "Email liên kết đăng nhập",
+        "description": "Gửi khi người dùng yêu cầu liên kết đăng nhập"
       }
     },
     "fields": {
@@ -2901,7 +2902,7 @@
       },
       "body": {
         "label": "Nội dung HTML",
-        "placeholder": "Để trống để dùng template mặc định"
+        "placeholder": "Để trống để dùng mẫu tin mặc định"
       }
     },
     "status": {
@@ -2911,14 +2912,14 @@
     "availableVariables": "Biến có thể dùng",
     "preview": {
       "title": "Xem trước",
-      "empty": "Nhập nội dung template để xem trước"
+      "empty": "Nhập nội dung mẫu tin để xem trước"
     }
   },
   "manageSidebar": {
     "platformGroup": "Nền tảng",
     "saasGroup": "SaaS",
     "portalUsers": "Tài khoản con",
-    "portalWorkspaces": "Workspace",
+    "portalWorkspaces": "Không gian làm việc",
     "portalPlans": "Gói dịch vụ",
     "portalUsage": "Mức sử dụng",
     "portalCustomDomain": "Tên miền tùy chỉnh",
@@ -3051,7 +3052,7 @@
     "orderCount": "Số đơn hàng",
     "totalSpend": "Tổng chi tiêu",
     "integrationUnavailable": "Kết nối SmartSales để tạo đơn hàng",
-    "title": "Smart Sales Manager",
+    "title": "Quản lý bán hàng thông minh",
     "ordersTitle": "Đơn hàng (Smart Sales)",
     "url": "URL Smart Sales Manager",
     "token": "API Token",
@@ -3059,7 +3060,7 @@
     "test": "Kiểm tra kết nối",
     "warehouse": "Kho bán hàng",
     "defaultWarehouse": "Dùng kho mặc định",
-    "autoSync": "Tự đồng bộ thông tin liên hệ",
+    "autoSync": "Tự đồng bộ thông tin khách hàng",
     "active": "Hoạt động",
     "save": "Lưu",
     "disconnect": "Ngắt kết nối",
@@ -3162,7 +3163,6 @@
     "allShort": "Tất cả",
     "emptyTitle": "Không có hội thoại phù hợp",
     "emptyDescription": "Thử chọn bộ lọc khác hoặc xóa bộ lọc để xem toàn bộ tin nhắn.",
-
     "resetFilters": "Xóa bộ lọc",
     "soundOn": "Bật âm báo",
     "soundOff": "Tắt âm báo",

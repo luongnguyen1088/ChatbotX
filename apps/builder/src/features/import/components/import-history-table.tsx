@@ -127,7 +127,7 @@ export function ImportHistoryTable({ promises }: ImportHistoryTableProps) {
             title={t("fields.createdAt.label")}
           />
         ),
-        cell: ({ row }) => format(row.original.createdAt, "yyyy/MM/dd HH:mm"),
+        cell: ({ row }) => format(row.original.createdAt, "dd/MM/yyyy HH:mm"),
         enableSorting: true,
         enableHiding: false,
       },
@@ -137,7 +137,7 @@ export function ImportHistoryTable({ promises }: ImportHistoryTableProps) {
         header: t("fields.import.histories.completedAt"),
         cell: ({ row }) =>
           row.original.completedAt
-            ? format(row.original.completedAt, "yyyy/MM/dd HH:mm")
+            ? format(row.original.completedAt, "dd/MM/yyyy HH:mm")
             : "—",
         enableSorting: false,
         enableHiding: false,

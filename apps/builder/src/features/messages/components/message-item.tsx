@@ -122,7 +122,7 @@ export const MessageItem = (props: MessageItemProps) => {
   return (
     <MessageBubble
       className="group"
-      title={format(new Date(message.createdAt), "yyyy/MM/dd HH:mm:ss")}
+      title={format(new Date(message.createdAt), "dd/MM/yyyy HH:mm:ss")}
       variant={variant}
     >
       <div className="flex min-h-11 max-w-[70%] flex-col gap-1">

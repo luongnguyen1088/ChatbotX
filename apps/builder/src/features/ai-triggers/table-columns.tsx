@@ -86,7 +86,7 @@ export function getAITriggersColumns({
       cell: ({ row }) => (
         <div>
           {row?.original.updatedAt
-            ? format(row?.original.updatedAt, "MM/dd/yyyy")
+            ? format(row?.original.updatedAt, "dd/MM/yyyy")
             : ""}
         </div>
       ),
