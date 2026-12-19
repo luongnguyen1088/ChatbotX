@@ -1,0 +1,27 @@
+services:
+  builder:
+    image: chatbotx-builder:local
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: ./apps/builder/docker/Dockerfile
+      args:
+        BUILD_NODE_OPTIONS: "${BUILD_NODE_OPTIONS:---max-old-space-size=2048}"
+
+  worker:
+    image: chatbotx-worker:local
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: ./apps/worker/docker/Dockerfile
+      args:
+        BUILD_NODE_OPTIONS: "${BUILD_NODE_OPTIONS:---max-old-space-size=2048}"
+
+  realtime:
+    image: chatbotx-realtime:local
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: ./apps/realtime/docker/Dockerfile
+      args:
+        BUILD_NODE_OPTIONS: "${REALTIME_BUILD_NODE_OPTIONS:---max-old-space-size=512}"

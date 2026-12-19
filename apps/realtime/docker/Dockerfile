@@ -15,7 +15,7 @@ COPY . .
 RUN turbo prune realtime --docker
 
 FROM base AS deps
-ENV NODE_OPTIONS="--max-old-space-size=4096"
+ARG BUILD_NODE_OPTIONS="--max-old-space-size=512"
 
 RUN apt-get update && apt-get install -y ca-certificates \
     && rm -rf /var/lib/apt/lists/*
@@ -23,7 +23,7 @@ RUN apt-get update && apt-get install -y ca-certificates \
 COPY apps/realtime/docker/rootfs/ /
 
 COPY --from=pre /app/out/json/ .
-RUN pnpm install --frozen-lockfile
+RUN NODE_OPTIONS="${BUILD_NODE_OPTIONS}" pnpm install --frozen-lockfile
 
 COPY --from=pre /app/out/full/ .
 # COPY --from=pre /app/.env .env
