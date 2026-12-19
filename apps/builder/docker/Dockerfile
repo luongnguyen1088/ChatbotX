@@ -17,7 +17,9 @@ RUN turbo prune builder --docker
 # Install dependencies
 FROM base AS deps
 ARG BUILD_NODE_OPTIONS="--max-old-space-size=2048"
+ARG LOW_MEMORY_BUILD="0"
 ENV NODE_OPTIONS="${BUILD_NODE_OPTIONS}"
+ENV NEXT_TELEMETRY_DISABLED="1"
 
 WORKDIR /app
 COPY --from=pre /app/out/json/ .
@@ -35,7 +37,12 @@ COPY --from=pre /app/out/full/ .
 ENV BETTER_AUTH_SECRET="docker-build-time-placeholder-not-used-at-runtime-0"
 ENV BETTER_AUTH_URL="http://localhost:3000"
 
-RUN SKIP_ENV_CHECK=true pnpm turbo run build --filter=builder
+RUN if [ "$LOW_MEMORY_BUILD" = "1" ]; then \
+      SKIP_ENV_CHECK=true pnpm turbo run build --filter=builder^... --concurrency=1 \
+      && SKIP_ENV_CHECK=true LOW_MEMORY_BUILD=1 NEXT_TELEMETRY_DISABLED=1 pnpm --filter builder run build:webpack; \
+    else \
+      SKIP_ENV_CHECK=true pnpm turbo run build --filter=builder; \
+    fi
 
 # Standalone image has no pnpm workspace; bundle a tiny migration runner (drizzle-orm + pg only).
 RUN apt-get update && apt-get install -y --no-install-recommends jq \

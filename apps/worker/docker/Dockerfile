@@ -17,6 +17,7 @@ RUN turbo prune worker --docker
 
 FROM base AS deps
 ARG BUILD_NODE_OPTIONS="--max-old-space-size=2048"
+ARG LOW_MEMORY_BUILD="0"
 ENV NODE_OPTIONS="${BUILD_NODE_OPTIONS}"
 
 WORKDIR /app
@@ -25,7 +26,11 @@ COPY --from=pre /app/out/json/ .
 RUN pnpm install --frozen-lockfile
 
 COPY --from=pre /app/out/full/ .
-RUN SKIP_ENV_CHECK=true pnpm turbo run build --filter=worker
+RUN if [ "$LOW_MEMORY_BUILD" = "1" ]; then \
+      SKIP_ENV_CHECK=true pnpm turbo run build --filter=worker --concurrency=1; \
+    else \
+      SKIP_ENV_CHECK=true pnpm turbo run build --filter=worker; \
+    fi
 
 FROM base AS release
 RUN apt update && \

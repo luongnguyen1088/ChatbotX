@@ -10,6 +10,7 @@ const withNextIntl = createNextIntlPlugin({
 
 const appUrl = env.NEXT_PUBLIC_BUILDER_URL.replace(/\/$/, "")
 const storageUrl = env.NEXT_PUBLIC_STORAGE_URL ?? `${appUrl}/storage`
+const isLowMemoryBuild = process.env.LOW_MEMORY_BUILD === "1"
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -21,6 +22,13 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "20mb",
     },
+    ...(isLowMemoryBuild
+      ? {
+          cpus: 1,
+          workerThreads: false,
+          webpackMemoryOptimizations: true,
+        }
+      : {}),
   },
   poweredByHeader: false,
   async rewrites() {
