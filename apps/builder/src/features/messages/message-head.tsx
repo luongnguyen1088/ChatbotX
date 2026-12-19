@@ -33,10 +33,12 @@ import { unfollowConversationAction } from "../conversations/actions/unfollow-co
 import { unreadConversationAction } from "../conversations/actions/unread-conversation.action"
 import { UpdateConversationAssignee } from "../conversations/components/update-conversation-assignee"
 import { ConversationAction } from "../conversations/conversation-action"
+import { InboxNameBadge } from "../conversations/inbox-name-badge"
 import {
   BOT_DISABLE_DURATION_MS,
   isConversationActive,
 } from "../conversations/utils/bot-state"
+import { ConversationReminder } from "./components/conversation-reminder"
 
 export default function MessageHead() {
   const t = useTranslations()
@@ -180,15 +182,18 @@ export default function MessageHead() {
               </button>
             )}
           </div>
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2 overflow-hidden">
             <span className="text-muted-foreground text-xs">
               {t(
                 activeConversation.sourceId
                   ? "inboxUpgrade.comment"
                   : "inboxUpgrade.message",
               )}{" "}
-              · {activeConversation.contactInboxes[0]?.channel}
             </span>
+            <InboxNameBadge
+              channel={activeConversation.contactInboxes?.[0]?.channel}
+              inboxId={activeConversation.contactInboxes?.[0]?.inboxId}
+            />
             <PresenceViewers conversationId={activeConversationId ?? ""} />
             <UpdateConversationAssignee
               conversation={activeConversation}
@@ -196,6 +201,11 @@ export default function MessageHead() {
             />
           </div>
         </div>
+        <ConversationReminder
+          conversation={activeConversation}
+          key={activeConversation.id}
+          workspaceId={workspaceId}
+        />
         {[
           {
             label: t("inboxUpgrade.unread"),

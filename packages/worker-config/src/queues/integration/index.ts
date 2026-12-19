@@ -3,7 +3,10 @@ import type {
   ConversationModel,
 } from "@chatbotx.io/database/types"
 import type { MetadataPayload } from "@chatbotx.io/flow-config"
-import type { OutgoingMessage } from "@chatbotx.io/sdk"
+import type {
+  IncomingSourceAttribution,
+  OutgoingMessage,
+} from "@chatbotx.io/sdk"
 import { Queue } from "bullmq"
 import {
   defaultJobOptions,
@@ -56,6 +59,7 @@ export type IntegrationJobReceiveComment = {
     integrationType: string
     integrationIdentifier: string
     commentData: {
+      sourceAttribution?: IncomingSourceAttribution
       commentId: string
       postId: string
       parentId?: string

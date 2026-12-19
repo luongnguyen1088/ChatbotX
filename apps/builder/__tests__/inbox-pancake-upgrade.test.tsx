@@ -29,7 +29,12 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace }),
   useSearchParams: () => mocks.params,
 }))
-vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }))
+vi.mock("next-intl", () => {
+  const translate = Object.assign((key: string) => key, {
+    has: () => true,
+  })
+  return { useTranslations: () => translate }
+})
 vi.mock("@/hooks/routing", () => ({ useWorkspaceId: () => "10" }))
 vi.mock("sonner", () => ({
   toast: { success: mocks.success, error: mocks.error },
@@ -115,6 +120,38 @@ vi.mock(
   "../src/features/conversations/actions/archive-conversation.action",
   () => ({ archiveConversationAction: mocks.archive }),
 )
+vi.mock(
+  "../src/features/conversations/actions/set-conversation-reminder.action",
+  () => ({ setConversationReminderAction: vi.fn() }),
+)
+vi.mock("../src/features/conversations/actions/mark-all-read.action", () => ({
+  markAllReadAction: vi.fn(),
+}))
+vi.mock("../src/features/workspaces/actions/seed-inbox-presets.action", () => ({
+  seedInboxPresetsAction: vi.fn(),
+}))
+vi.mock("@/features/inboxes/provider/inbox-store-context", async () => {
+  const { createContext } = await import("react")
+  return {
+    InboxStoreContext: createContext({}),
+    useInboxStore: (selector: (state: { inboxes: unknown[] }) => unknown) =>
+      selector({ inboxes: [] }),
+  }
+})
+vi.mock("@/features/saved-replies/provider/saved-reply-store-context", () => ({
+  useSavedReplyStore: (
+    selector: (state: {
+      savedReplies: unknown[]
+      isLoading: boolean
+      getAllSavedReplies: () => void
+    }) => unknown,
+  ) =>
+    selector({
+      savedReplies: [],
+      isLoading: false,
+      getAllSavedReplies: vi.fn(),
+    }),
+}))
 vi.mock("@/lib/auth/auth-client", () => ({
   authClient: {
     useSession: () => ({ data: { user: { id: "3", name: "Me" } } }),

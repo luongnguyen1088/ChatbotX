@@ -35,6 +35,9 @@ import {
 import { InboxIcon } from "../inboxes/components/inbox-icon"
 import { getTagColor } from "../tags/utils/tag-colors"
 import { readConversationAction } from "./actions/read-conversation.action"
+import { InboxNameBadge } from "./inbox-name-badge"
+import { messagePreview } from "./message-preview"
+import { ReminderPill } from "./reminder-pill"
 import type { ListConversationItemResource } from "./schema/resource"
 
 type ConversationItemProps = {
@@ -83,6 +86,9 @@ export default function ConversationItem({
 }: ConversationItemProps) {
   const { activeConversationId, readConversation, loadInboxCounts } =
     useChatStore((state) => state)
+  const wave2 = useTranslations("inboxWave2")
+  const last = conversation.messages?.[0]
+  const preview = messagePreview(last, wave2)
   const pass2 = useTranslations("inboxPass2")
   const t = useTranslations("inboxUpgrade")
   const unreadCount =
@@ -223,6 +229,16 @@ export default function ConversationItem({
                 : ""}
             </time>
           </div>
+          <div className="flex items-center gap-1 py-0.5">
+            <InboxNameBadge
+              channel={conversation.contactInboxes?.[0]?.channel}
+              inboxId={conversation.contactInboxes?.[0]?.inboxId}
+            />
+            <ReminderPill
+              at={conversation.reminderAt}
+              note={conversation.reminderNote}
+            />
+          </div>
           <div
             className={cn(
               "flex items-center gap-1 text-xs",
@@ -235,9 +251,7 @@ export default function ConversationItem({
                 className="size-3 shrink-0 opacity-60"
               />
             )}
-            <span className="truncate">
-              {conversation.messages?.[0]?.text ?? " "}
-            </span>
+            <span className="truncate">{preview}</span>
           </div>
           <div className="mt-1 flex min-w-0 items-center gap-1">
             <div className="flex min-w-0 flex-1 gap-1 overflow-hidden">

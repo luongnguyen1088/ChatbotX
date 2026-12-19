@@ -7,6 +7,8 @@ import {
 } from "@chatbotx.io/ui/components/ui/popover"
 import { cn } from "@chatbotx.io/ui/lib/utils"
 import {
+  BellIcon,
+  BellRingIcon,
   CornerUpLeftIcon,
   InboxIcon,
   KeyboardIcon,
@@ -15,19 +17,24 @@ import {
   MessageSquareIcon,
   PhoneIcon,
   PhoneOffIcon,
+  SettingsIcon,
   StarIcon,
   UserCheckIcon,
   UserXIcon,
   Volume2Icon,
   VolumeXIcon,
 } from "lucide-react"
+import Link from "next/link"
 import { useTranslations } from "next-intl"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
+import { toast } from "sonner"
 import type { ConversationFilters } from "../chat/store/chat-store"
 import { useChatStore } from "../chat/store/chat-store-provider"
+import { desktopNotificationsEnabled } from "../chat/utils/desktop-notifications"
 
 const quickFilters = [
   { key: "all", icon: InboxIcon },
+  { key: "reminderDue", icon: BellRingIcon },
   { key: "unread", icon: MailIcon },
   { key: "noAdminReply", icon: CornerUpLeftIcon },
   { key: "unassigned", icon: UserXIcon },
@@ -95,11 +102,19 @@ export function ConversationQuickRail({
         const selected = active(key)
         const count =
           inboxCounts &&
-          ["unread", "noAdminReply", "mine", "unassigned", "followUp"].includes(
-            key,
-          )
+          [
+            "reminderDue",
+            "unread",
+            "noAdminReply",
+            "mine",
+            "unassigned",
+            "followUp",
+          ].includes(key)
             ? inboxCounts[key as keyof typeof inboxCounts]
             : 0
+        const countColor = selected
+          ? "bg-white/20 text-white"
+          : "bg-rose-500/15 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300"
         return (
           <Button
             aria-label={t(key)}
@@ -121,9 +136,7 @@ export function ConversationQuickRail({
               <span
                 className={cn(
                   "rounded-full px-1.5 text-[10px] tabular-nums",
-                  selected
-                    ? "bg-white/20 text-white"
-                    : "bg-rose-500/15 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300",
+                  key === "reminderDue" ? "bg-red-500 text-white" : countColor,
                 )}
               >
                 {count > 99 ? "99+" : count}
@@ -136,18 +149,67 @@ export function ConversationQuickRail({
   )
 }
 
-export function InboxUtilityActions() {
+export function InboxUtilityActions({
+  workspaceId,
+}: {
+  workspaceId?: string
+} = {}) {
+  const wave2 = useTranslations("inboxWave2")
+  const [desktop, setDesktop] = useState(false)
+  useEffect(() => {
+    setDesktop(desktopNotificationsEnabled())
+  }, [])
+  async function toggleDesktop() {
+    try {
+      if (typeof Notification === "undefined") {
+        toast.error(wave2("notificationsUnsupported"))
+        return
+      }
+      if (!desktop && (await Notification.requestPermission()) !== "granted") {
+        toast.error(wave2("notificationsDenied"))
+        return
+      }
+      localStorage.setItem("chatbotx:desktop-notifications", String(!desktop))
+      setDesktop(!desktop)
+    } catch {
+      toast.error(wave2("error"))
+    }
+  }
   const pass2 = useTranslations("inboxPass2")
   const t = useTranslations("inboxUpgrade")
   const { soundEnabled, toggleSound } = useChatStore((state) => state)
   return (
     <div className="flex shrink-0 items-center gap-0.5">
+      {workspaceId && (
+        <Button asChild className="size-7" size="icon" variant="ghost">
+          <Link
+            aria-label={wave2("inboxSettings")}
+            href={`/space/${workspaceId}/settings/inbox-settings`}
+            title={wave2("inboxSettings")}
+          >
+            <SettingsIcon className="size-4" />
+          </Link>
+        </Button>
+      )}
+      <Button
+        aria-label={wave2("desktopNotifications")}
+        aria-pressed={desktop}
+        className="size-7"
+        onClick={toggleDesktop}
+        size="icon"
+        title={wave2("desktopNotifications")}
+        type="button"
+        variant="ghost"
+      >
+        <BellIcon className={`size-4 ${desktop ? "text-blue-600" : ""}`} />
+      </Button>
       <Button
         aria-label={t(soundEnabled ? "soundOn" : "soundOff")}
         aria-pressed={soundEnabled}
         className="size-7 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
         onClick={toggleSound}
         size="icon"
+        title={t(soundEnabled ? "soundOn" : "soundOff")}
         type="button"
         variant="ghost"
       >
@@ -163,6 +225,7 @@ export function InboxUtilityActions() {
             aria-label={t("shortcuts")}
             className="size-7 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
             size="icon"
+            title={t("shortcuts")}
             type="button"
             variant="ghost"
           >
@@ -186,9 +249,9 @@ export function InboxUtilityActions() {
           <p className="mb-2 font-semibold">{t("shortcuts")}</p>
           {(
             [
-              ["Alt+↑ / Alt+↓", "navigateShortcut"],
-              ["Alt+1…9", "tagShortcut"],
-              ["Ctrl/⌘+K", "searchShortcut"],
+              ["Alt+\u2191 / Alt+\u2193", "navigateShortcut"],
+              ["Alt+1\u20269", "tagShortcut"],
+              ["Ctrl/\u2318+K", "searchShortcut"],
               ["Alt+O", "orderShortcut"],
               ["Alt+]", "panelShortcut"],
               ["/", "savedReplyShortcut"],

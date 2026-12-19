@@ -4,14 +4,30 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { conversationService } from "../src/conversation/service"
 import { broadcastToWorkspaceParty } from "../src/platform/realtime-broadcast"
 
-const { select, invalidateCacheByTags, set, update, where } = vi.hoisted(() => {
+const {
+  transaction,
+  findConversation,
+  findMember,
+  select,
+  invalidateCacheByTags,
+  set,
+  update,
+  where,
+} = vi.hoisted(() => {
   const where = vi.fn().mockResolvedValue(undefined)
   const set = vi.fn(() => ({ where }))
+  const select = vi.fn()
+  const update = vi.fn(() => ({ set }))
   return {
-    select: vi.fn(),
+    transaction: vi.fn((fn: (tx: unknown) => unknown) =>
+      fn({ select, update }),
+    ),
+    findConversation: vi.fn(),
+    findMember: vi.fn(),
+    select,
     invalidateCacheByTags: vi.fn().mockResolvedValue(undefined),
     set,
-    update: vi.fn(() => ({ set })),
+    update,
     where,
   }
 })
@@ -19,7 +35,18 @@ const { select, invalidateCacheByTags, set, update, where } = vi.hoisted(() => {
 vi.mock("@chatbotx.io/database/client", async (importOriginal) => {
   const original =
     await importOriginal<typeof import("@chatbotx.io/database/client")>()
-  return { ...original, db: { update, select } }
+  return {
+    ...original,
+    db: {
+      update,
+      select,
+      transaction,
+      query: {
+        conversationModel: { findFirst: findConversation },
+        workspaceMemberModel: { findFirst: findMember },
+      },
+    },
+  }
 })
 vi.mock("@chatbotx.io/redis", () => ({
   invalidateCacheByTags,
@@ -207,6 +234,9 @@ describe("conversationService.getInboxCounts", () => {
         expect(query.sql).toContain("filter (where")
       }
     }
+    const due = dialect.sqlToQuery(fields.reminderDue).sql
+    expect(due).toContain('"reminderAt" is not null')
+    expect(due).toContain('"reminderAt" <= now()')
     const unread = dialect.sqlToQuery(fields.unread).sql
     expect(unread).toContain('"contactRepliedAt" is not null')
     expect(unread).toContain('"agentLastReadAt" is null or')
@@ -280,5 +310,178 @@ describe("round robin conditional assignment", () => {
     ).toEqual([])
     expect(broadcastToWorkspaceParty).not.toHaveBeenCalled()
     expect(emitConversationAssigned).not.toHaveBeenCalled()
+  })
+})
+
+describe("conversation reminders", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    findConversation.mockResolvedValue({ id: "12" })
+    findMember.mockResolvedValue({ id: "3" })
+  })
+  test("scopes lookup and update, converts ISO dates, and trims/truncates notes", async () => {
+    const returning = vi.fn().mockResolvedValue([{ id: "12" }])
+    where.mockReturnValueOnce({ returning } as never)
+    await conversationService.setConversationReminder({
+      workspaceId: "1",
+      conversationId: "12",
+      reminderAt: "2026-12-20T00:00:00Z",
+      reminderNote: `  ${"a".repeat(501)}  `,
+      reminderUserId: "3",
+    })
+    expect(findConversation).toHaveBeenCalledWith({
+      where: { workspaceId: "1", id: "12" },
+      columns: { id: true },
+    })
+    expect(findMember).toHaveBeenCalledWith({
+      where: { workspaceId: "1", userId: "3" },
+      columns: { id: true },
+    })
+    expect(set).toHaveBeenCalledWith({
+      reminderAt: new Date("2026-12-20T00:00:00Z"),
+      reminderNote: "a".repeat(500),
+      reminderUserId: "3",
+    })
+    expect(new PgDialect().sqlToQuery(where.mock.calls[0][0]).params).toEqual(
+      expect.arrayContaining(["1", "12"]),
+    )
+  })
+  test("clears all fields and does not check the previous reminder owner", async () => {
+    where.mockReturnValueOnce({
+      returning: vi.fn().mockResolvedValue([{ id: "12" }]),
+    } as never)
+    await conversationService.setConversationReminder({
+      workspaceId: "1",
+      conversationId: "12",
+      reminderAt: null,
+      reminderUserId: "outsider",
+      reminderNote: "stale",
+    })
+    expect(set).toHaveBeenCalledWith({
+      reminderAt: null,
+      reminderNote: null,
+      reminderUserId: null,
+    })
+    expect(findMember).not.toHaveBeenCalled()
+  })
+  test("rejects conversations outside the workspace", async () => {
+    findConversation.mockResolvedValue(undefined)
+    await expect(
+      conversationService.setConversationReminder({
+        workspaceId: "1",
+        conversationId: "12",
+        reminderAt: null,
+      }),
+    ).rejects.toThrow("Conversation not found")
+    expect(update).not.toHaveBeenCalled()
+  })
+  test("rejects invalid dates and nonmember reminder users before writing", async () => {
+    await expect(
+      conversationService.setConversationReminder({
+        workspaceId: "1",
+        conversationId: "12",
+        reminderAt: "bad",
+      }),
+    ).rejects.toThrow("Invalid reminder date")
+    findMember.mockResolvedValue(undefined)
+    await expect(
+      conversationService.setConversationReminder({
+        workspaceId: "1",
+        conversationId: "12",
+        reminderAt: new Date(),
+        reminderUserId: "9",
+      }),
+    ).rejects.toThrow("must belong")
+    expect(update).not.toHaveBeenCalled()
+  })
+})
+
+describe("mark all conversations read", () => {
+  beforeEach(() => vi.clearAllMocks())
+  test.each([
+    ["all", undefined],
+    ["older_than_7d", undefined],
+    ["all", "20"],
+    ["all", "all"],
+  ] as const)("scopes %s with inbox %s", async (scope, inboxId) => {
+    where.mockReturnValueOnce({
+      returning: vi.fn().mockResolvedValue([{ id: "12" }, { id: "13" }]),
+    } as never)
+    expect(
+      await conversationService.markAllConversationsRead({
+        workspaceId: "1",
+        scope,
+        inboxId,
+      }),
+    ).toEqual({ updatedCount: 2 })
+    const query = new PgDialect().sqlToQuery(where.mock.calls[0][0])
+    expect(query.params).toContain("1")
+    expect(query.sql).toContain('"archivedAt" is null')
+    expect(query.sql).toContain('"contactRepliedAt" IS NOT NULL')
+    expect(query.sql).toContain('"agentLastReadAt" IS NULL OR')
+    expect(query.sql.includes("INTERVAL '7 days'")).toBe(
+      scope === "older_than_7d",
+    )
+    expect(query.sql.includes("EXISTS")).toBe(inboxId === "20")
+    if (inboxId === "20") {
+      expect(query.params).toContain("20")
+      expect(query.sql).toContain('i."workspaceId"')
+    }
+  })
+})
+
+describe("incoming conversation state", () => {
+  beforeEach(() => vi.clearAllMocks())
+  test("clears all reminder columns with both conversation and workspace predicates", async () => {
+    await conversationService.clearIncomingReminder({
+      workspaceId: "1",
+      conversationId: "12",
+    })
+    expect(set).toHaveBeenCalledWith({
+      reminderAt: null,
+      reminderNote: null,
+      reminderUserId: null,
+    })
+    expect(new PgDialect().sqlToQuery(where.mock.calls[0][0]).params).toEqual([
+      "12",
+      "1",
+    ])
+  })
+  test("skips empty attribution without opening a transaction", async () => {
+    await conversationService.persistSourceAttribution({
+      workspaceId: "1",
+      conversationId: "12",
+      sourceAttribution: { channel: "messenger" },
+    })
+    expect(transaction).not.toHaveBeenCalled()
+  })
+  test("locks and merges stored attributes with workspace-scoped updates", async () => {
+    const lock = vi.fn().mockResolvedValue([
+      {
+        additionalAttributes: {
+          custom: true,
+          firstAttribution: { adId: "old" },
+        },
+      },
+    ])
+    const lockedWhere = vi.fn((_predicate: unknown) => ({ for: lock }))
+    select.mockReturnValueOnce({ from: () => ({ where: lockedWhere }) })
+    await conversationService.persistSourceAttribution({
+      workspaceId: "1",
+      conversationId: "12",
+      sourceAttribution: { adId: "new", source: "ADS" },
+    })
+    expect(lock).toHaveBeenCalledWith("update")
+    expect(
+      new PgDialect().sqlToQuery(lockedWhere.mock.calls[0][0]).params,
+    ).toEqual(["12", "1"])
+    expect(set).toHaveBeenCalledWith({
+      additionalAttributes: {
+        custom: true,
+        firstAttribution: { adId: "old" },
+        latestAttribution: { adId: "new", source: "ADS" },
+        sourceAttribution: { adId: "new", source: "ADS" },
+      },
+    })
   })
 })

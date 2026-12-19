@@ -37,6 +37,9 @@ vi.mock("next-intl", () => {
   return { useTranslations: () => translate }
 })
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
+vi.mock("@/features/tenant", () => ({
+  useTenantSettings: () => ({ wsUrl: "localhost" }),
+}))
 vi.mock("@/lib/auth/auth-client", () => ({
   authClient: { useSession: () => ({ data: { user: { id: "3" } } }) },
 }))

@@ -16,6 +16,7 @@ import Image from "next/image"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
 import { toast } from "sonner"
+import { StarterPresetsButton } from "../../conversations/starter-presets"
 import { updateInboxSettingsAction } from "../actions/inbox-settings.action"
 
 type Settings = typeof DEFAULT_WORKSPACE_INBOX_SETTINGS
@@ -68,6 +69,9 @@ export function InboxSettingsForm({
         }
       }}
     >
+      <section className="rounded-xl border border-slate-200/80 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <StarterPresetsButton full workspaceId={workspaceId} />
+      </section>
       <fieldset
         className="space-y-4 rounded-xl border border-slate-200/80 p-4 dark:border-zinc-700"
         disabled={busy}

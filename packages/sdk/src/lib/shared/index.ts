@@ -1,10 +1,12 @@
 import type { ContextQueue } from "./context"
 import type { IncomingContact, IncomingMessage } from "./message"
+import type { IncomingSourceAttribution } from "./source-attribution"
 
 export * from "./context"
 export * from "./message"
 export * from "./meta-messaging"
 export * from "./mime-types"
+export * from "./source-attribution"
 
 export type Handler<I, O> = (props: I) => Promise<O>
 
@@ -29,6 +31,7 @@ export const HandleRequestType = {
 } as const
 
 export type ReceivedMessageResult = {
+  sourceAttribution?: IncomingSourceAttribution
   message: IncomingMessage | null
   contact: IncomingContact
   postbackAction: string | null

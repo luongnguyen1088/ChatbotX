@@ -78,6 +78,9 @@ export const messageModel = pgTable(
     attributes: jsonb().$type<{ liked: boolean; hidden: boolean }>(),
   },
   (table) => [
+    index("Message_text_trgm_idx")
+      .using("gin", table.text.op("gin_trgm_ops"))
+      .where(sql`${table.text} IS NOT NULL`),
     primaryKey({ columns: [table.id, table.createdAt] }),
     // TimescaleDB dedup fallback: unique constraint must include the partition key.
     unique("Message_source_dedup_idx").on(

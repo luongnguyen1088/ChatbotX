@@ -7,7 +7,7 @@ import z from "zod"
 import { inboxTeamResource } from "@/enterprise/features/inbox-teams/schema/resource"
 import { contactInboxResource } from "@/features/contact-inboxes/schema/resource"
 import { contactResource } from "@/features/contacts/schemas/resource"
-import { messageResource } from "@/features/messages/schema/resource"
+import { messageResourceWithRelations } from "@/features/messages/schema/resource"
 import { tagResource } from "@/features/tags/schema/resource"
 import { userResource } from "@/features/users/schemas/resource"
 
@@ -23,7 +23,7 @@ export type ConversationResource = z.infer<typeof conversationResource>
 export const listConversationsItemResource = conversationResource.and(
   z.object({
     contactInboxes: z.array(contactInboxResource),
-    messages: z.array(messageResource),
+    messages: z.array(messageResourceWithRelations),
     contact: contactResource
       .extend({ tags: z.array(tagResource).optional() })
       .nullable(),
@@ -57,6 +57,7 @@ export const findConversationResponse = z.object({
 export type FindConversationResponse = z.infer<typeof findConversationResponse>
 
 export const getConversationCountsResponse = z.object({
+  reminderDue: z.number().int().nonnegative(),
   all: z.number().int().nonnegative(),
   unread: z.number().int().nonnegative(),
   noAdminReply: z.number().int().nonnegative(),

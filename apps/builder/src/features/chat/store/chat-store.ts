@@ -28,8 +28,16 @@ export type ConversationFilters = {
   kind?: "all" | "message" | "comment"
   hasPhone?: "all" | "with_phone" | "without_phone"
   contactTagIds?: string[]
+  searchScope?: "all" | "contact" | "message"
   keyword?: string
-  tags?: ("noAdminReply" | "unread" | "followUp" | "archived" | "blocked")[]
+  tags?: (
+    | "noAdminReply"
+    | "unread"
+    | "followUp"
+    | "reminderDue"
+    | "archived"
+    | "blocked"
+  )[]
   contactFilter?: ContactFilterRequest["contactFilter"]
 }
 
@@ -237,7 +245,7 @@ export const createChatStore = () => {
     isLoadingConversation: false,
     hasNextConversationPage: true,
     activeConversationId: null,
-    filters: {},
+    filters: { searchScope: "all" },
 
     // default message state
     messages: [],

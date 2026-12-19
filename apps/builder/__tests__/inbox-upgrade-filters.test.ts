@@ -43,7 +43,7 @@ describe("Pancake conversation metadata", () => {
   test("requires nonempty nonnull phone without losing keyword or blocked guards", () => {
     const where = buildConversationWhere(
       "1",
-      { hasPhone: "with_phone", keyword: "Alice" },
+      { hasPhone: "with_phone", keyword: "Alice", searchScope: "contact" },
       null,
     )
     expect(where.contact).toEqual({
@@ -66,6 +66,7 @@ describe("Pancake conversation metadata", () => {
       {
         hasPhone: "without_phone",
         keyword: "A",
+        searchScope: "contact",
         contactFilter: { operator: "and", conditions: [] },
       },
       { id: "5", lastActivityAt: new Date() },
@@ -152,6 +153,7 @@ test("matches any selected live contact tag without replacing phone, blocked, ke
     "1",
     {
       keyword: "0912",
+      searchScope: "contact",
       hasPhone: "with_phone",
       contactTagIds: ["12", "13"],
       contactFilter: { operator: "and", conditions: [] },

@@ -1,5 +1,6 @@
 import { UnrecoverableError } from "bullmq"
 import { beforeEach, describe, expect, test, vi } from "vitest"
+import { mergeConversationAttribution } from "../../../packages/business/src/conversation/attribution"
 import {
   containsVietnamesePhone,
   resolveWorkspaceInboxSettings,
@@ -12,6 +13,8 @@ import { integrationService } from "../src/services/integrations"
 // ---------------------------------------------------------------------------
 
 const {
+  mockPersistAttribution,
+  mockClearReminder,
   mockSettings,
   mockOnline,
   mockPickNext,
@@ -62,6 +65,8 @@ const {
   })
 
   return {
+    mockPersistAttribution: vi.fn().mockResolvedValue(undefined),
+    mockClearReminder: vi.fn().mockResolvedValue(undefined),
     mockSettings: vi.fn(),
     mockOnline: vi.fn(),
     mockPickNext: vi.fn(),
@@ -140,6 +145,8 @@ vi.mock("@chatbotx.io/business", () => ({
   updateContactFromMessage: mockUpdateContactFromMessage,
   workspaceService: { find: mockWorkspaceFind },
   conversationService: {
+    persistSourceAttribution: mockPersistAttribution,
+    clearIncomingReminder: mockClearReminder,
     findOrCreate: mockFindOrFail,
     updateAssignment: mockAssignment,
   },
@@ -166,7 +173,8 @@ vi.mock("@chatbotx.io/partysocket-config", () => ({
   RealtimeEventType: { messageCreated: "messageCreated" },
 }))
 
-vi.mock("@chatbotx.io/sdk", () => ({
+vi.mock("@chatbotx.io/sdk", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@chatbotx.io/sdk")>()),
   SdkException: class SdkException extends Error {},
 }))
 
@@ -323,6 +331,58 @@ describe("receiveMessage — message repository branch", () => {
     mockEmit.mockResolvedValue(undefined)
     mockBroadcast.mockReturnValue(undefined)
     mockIntegrationQueueAdd.mockResolvedValue(undefined)
+  })
+
+  test("clears all reminder fields only for customer incoming messages", async () => {
+    Object.assign(fakeConversation, {
+      reminderAt: new Date(),
+      reminderNote: "Call",
+      reminderUserId: "2",
+    })
+    mockRunChannelHandler.mockResolvedValue({
+      message: baseIncomingMessage,
+      contact: { sourceId: "psid-123" },
+    })
+    const result = await receiveMessage(baseProps)
+    expect(mockClearReminder).toHaveBeenCalledWith({
+      workspaceId: "ws-1",
+      conversationId: "conv-1",
+    })
+    expect(result.conversation).toMatchObject({
+      reminderAt: null,
+      reminderNote: null,
+      reminderUserId: null,
+    })
+  })
+
+  test.each([
+    "outgoing",
+    "activity",
+  ])("does not clear reminders on %s", async (messageType) => {
+    mockRunChannelHandler.mockResolvedValue({
+      message: { ...baseIncomingMessage, messageType },
+      contact: { sourceId: "psid-123" },
+    })
+    await receiveMessage(baseProps)
+    expect(mockClearReminder).not.toHaveBeenCalled()
+  })
+
+  test("persists attribution with workspace scope and tolerates persistence failures", async () => {
+    const sourceAttribution = { source: "ADS", adId: "123" }
+    mockPersistAttribution.mockRejectedValueOnce(
+      new Error("database unavailable"),
+    )
+    mockRunChannelHandler.mockResolvedValue({
+      message: baseIncomingMessage,
+      sourceAttribution,
+      contact: { sourceId: "psid-123" },
+    })
+    expect((await receiveMessage(baseProps)).message?.id).toBe("msg-created")
+    expect(mockPersistAttribution).toHaveBeenCalledWith({
+      workspaceId: "ws-1",
+      conversationId: "conv-1",
+      sourceAttribution,
+    })
   })
 
   const enableAssignment = (overrides = {}) => {
@@ -830,4 +890,48 @@ describe("receiveMessage — new contact MAC gate", () => {
     expect(mockCreateNewContactWithMac).toHaveBeenCalled()
     expect(mockCreateOrUpdate).toHaveBeenCalled()
   })
+})
+
+describe("source attribution merging", () => {
+  test("preserves unrelated keys and first attribution while enriching latest", () => {
+    const first = { source: "ADS", adId: "1" }
+    expect(
+      mergeConversationAttribution(
+        { custom: true, firstAttribution: first, sourceAttribution: first },
+        { adId: "2", adTitle: "New ad" },
+      ),
+    ).toMatchObject({
+      custom: true,
+      firstAttribution: first,
+      sourceAttribution: { adId: "2", adTitle: "New ad" },
+      latestAttribution: { adId: "2", adTitle: "New ad" },
+    })
+  })
+  test("ignores empty input and retains richer data on a weaker referral", () => {
+    const rich = { adId: "1", adTitle: "Sale", source: "ADS", postId: "123" }
+    expect(
+      mergeConversationAttribution(
+        { sourceAttribution: rich },
+        { channel: "messenger", capturedAt: "now" },
+      ),
+    ).toBeUndefined()
+    expect(
+      mergeConversationAttribution(
+        { sourceAttribution: rich },
+        { source: "OTHER" },
+      ),
+    ).toMatchObject({ sourceAttribution: rich, latestAttribution: rich })
+  })
+})
+
+test("normalizes malformed/blank attribution and keeps a richer legacy latest source", () => {
+  expect(mergeConversationAttribution(null, { adId: 123 })).toBeUndefined()
+  expect(mergeConversationAttribution(null, { source: "   " })).toBeUndefined()
+  const rich = { adId: "1", adTitle: "Sale", source: "ADS" }
+  expect(
+    mergeConversationAttribution(
+      { sourceAttribution: {}, latestAttribution: rich },
+      { source: "  OTHER  ", photoUrl: "javascript:alert(1)" },
+    ),
+  ).toMatchObject({ sourceAttribution: rich, latestAttribution: rich })
 })

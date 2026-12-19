@@ -90,18 +90,39 @@ export const messengerReadSchema = z.object({
   watermark: z.number().optional(),
 })
 
-export const messengerPostbackSchema = z.object({
-  mid: z.string().optional(),
-  title: z.string().optional(),
-  payload: z.string().optional(),
-})
-
-export const messengerReferralSchema = z.object({
-  ref: z.string().optional(),
-  source: z.string().optional(),
-  type: z.string().optional(),
-})
+export const messengerReferralSchema = z
+  .object({
+    ref: z.string().optional(),
+    source: z.string().optional(),
+    type: z.string().optional(),
+    ad_id: z.string().optional(),
+    source_id: z.string().optional(),
+    ctwa_clid: z.string().optional(),
+    post_id: z.string().optional(),
+    post_url: z.string().optional(),
+    ads_context_data: z
+      .object({
+        ad_title: z.string().optional(),
+        photo_url: z.string().optional(),
+        video_url: z.string().optional(),
+        post_id: z.string().optional(),
+        post_url: z.string().optional(),
+        product_id: z.string().optional(),
+      })
+      .passthrough()
+      .optional(),
+  })
+  .passthrough()
 export type MessengerReferral = z.infer<typeof messengerReferralSchema>
+
+export const messengerPostbackSchema = z
+  .object({
+    mid: z.string().optional(),
+    title: z.string().optional(),
+    payload: z.string().optional(),
+    referral: messengerReferralSchema.optional(),
+  })
+  .passthrough()
 
 export const messengerMessagingEventSchema = z.object({
   sender: idSchema.optional(),
@@ -139,6 +160,8 @@ export const messengerFeedCommentValueSchema = z.object({
   verb: z.enum(["add", "remove", "edited"]),
   comment_id: z.string(),
   post_id: z.string(),
+  permalink_url: z.string().optional(),
+  post_url: z.string().optional(),
   parent_id: z.string().optional(),
   from: z.object({ id: z.string(), name: z.string().optional() }),
   message: z.string().optional(),

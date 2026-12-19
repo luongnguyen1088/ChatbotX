@@ -9,6 +9,7 @@ import {
   type MessengerConfig,
   messengerFeedCommentValueSchema,
 } from "../schema"
+import { getCommentSourceAttribution } from "./comment"
 
 const verifyWebhookSignature = async (
   payload: string,
@@ -108,6 +109,11 @@ const handleWebhookEvent = async (
                 integrationType: "messenger",
                 integrationIdentifier: entry.id,
                 commentData: {
+                  sourceAttribution: getCommentSourceAttribution({
+                    postId: value.post_id,
+                    permalinkUrl: value.permalink_url,
+                    postUrl: value.post_url,
+                  }),
                   commentId: value.comment_id,
                   postId: value.post_id,
                   parentId: value.parent_id,

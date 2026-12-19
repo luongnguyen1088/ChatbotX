@@ -1,3 +1,4 @@
+import type { SQLWrapper } from "@chatbotx.io/database/client"
 import { sql } from "@chatbotx.io/database/client"
 import { applyContactFilter } from "@chatbotx.io/database/queries"
 import { parseBigIntId } from "@chatbotx.io/utils"
@@ -87,18 +88,43 @@ export function buildConversationWhere(
   }
 
   // ── keyword (contact firstName / lastName ILIKE) ─────────────────────────
-  if (input.keyword) {
-    const keyword = input.keyword.toLowerCase()
-    where.contact = {
-      ...(typeof where.contact === "object" && where.contact !== null
-        ? where.contact
-        : {}),
-      OR: [
-        { firstName: { ilike: `%${keyword}%` } },
-        { lastName: { ilike: `%${keyword}%` } },
-        { phoneNumber: { ilike: `%${keyword}%` } },
-      ],
+  const keyword = input.keyword?.trim().toLowerCase()
+  if (keyword) {
+    const pattern = `%${keyword.replace(/[\\%_]/g, "\\$&")}%`
+    const contactMatch = {
+      contact: {
+        OR: [
+          { firstName: { ilike: pattern } },
+          { lastName: { ilike: pattern } },
+          { phoneNumber: { ilike: pattern } },
+        ],
+      },
     }
+    const messageMatch =
+      keyword.length >= 2
+        ? {
+            RAW: (table: { id: SQLWrapper }) =>
+              sql`EXISTS (SELECT 1 FROM "Message" m WHERE m."conversationId" = ${table.id} AND m."workspaceId" = ${workspaceId} AND m."deletedAt" IS NULL AND m."text" ILIKE ${pattern} ESCAPE '\\')`,
+          }
+        : { RAW: sql`false` }
+    const scope = input.searchScope ?? "all"
+    if (scope === "contact") {
+      where.contact = { ...(where.contact as object), ...contactMatch.contact }
+    } else {
+      const searchMatch =
+        scope === "message"
+          ? messageMatch
+          : {
+              OR:
+                keyword.length >= 2
+                  ? [contactMatch, messageMatch]
+                  : [contactMatch],
+            }
+      where.AND = [...((where.AND as object[]) ?? []), searchMatch]
+    }
+  }
+  if (tags.includes("reminderDue")) {
+    where.reminderAt = { isNotNull: true, lte: sql`now()` }
   }
 
   // ── tags ──────────────────────────────────────────────────────────────────

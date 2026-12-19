@@ -14,6 +14,7 @@ import { changeMessageAttributesAction } from "./actions/change-message-attribut
 import { deleteMessageAction } from "./actions/delete-message.action"
 import { editMessageAction } from "./actions/edit-message.action"
 import { MessageItem } from "./components/message-item"
+import { SourceAttributionCard } from "./components/source-attribution-card"
 import type { MessageResourceWithRelations } from "./schema/resource"
 
 const MESSAGE_LIST_PER_PAGE = 20
@@ -23,6 +24,9 @@ export function MessageList() {
   const workspaceId = useWorkspaceId()
   const t = useTranslations()
 
+  const attributionConversation = useChatStore((s) =>
+    s.conversations.find((c) => c.id === s.activeConversationId),
+  )
   const messages = useChatStore((state) => state.messages)
   const loadMoreMessages = useChatStore((state) => state.loadMoreMessages)
   const isLoadMoreMessage = useChatStore((state) => state.isLoadMoreMessage)
@@ -263,6 +267,7 @@ export function MessageList() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[#F4F7FB] px-4 dark:bg-zinc-950">
+      <SourceAttributionCard conversation={attributionConversation} />
       <Virtuoso
         alignToBottom={true}
         components={MESSAGE_VIRTUOSO_COMPONENTS}

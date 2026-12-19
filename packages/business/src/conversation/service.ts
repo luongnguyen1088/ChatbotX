@@ -7,7 +7,12 @@ import {
   isNull,
   sql,
 } from "@chatbotx.io/database/client"
-import { contactModel, conversationModel } from "@chatbotx.io/database/schema"
+import {
+  contactInboxModel,
+  contactModel,
+  conversationModel,
+  inboxModel,
+} from "@chatbotx.io/database/schema"
 import type {
   AttachmentModel,
   ContactCustomFieldModel,
@@ -37,6 +42,7 @@ import { createId } from "@chatbotx.io/utils"
 import { BaseService } from "../base.service"
 import { notFoundException } from "../errors"
 import { broadcastToWorkspaceParty } from "../platform/realtime-broadcast"
+import { mergeConversationAttribution } from "./attribution"
 
 const BOT_DISABLE_DURATION_MS = 24 * 60 * 60 * 1000
 
@@ -46,6 +52,7 @@ export type InboxCounts = {
   noAdminReply: number
   mine: number
   unassigned: number
+  reminderDue: number
   followUp: number
   withPhone: number
   message: number
@@ -138,6 +145,10 @@ class ConversationService extends BaseService {
           sql<number>`count(*) filter (where ${conversationModel.assignedUserId} is null and ${conversationModel.assignedInboxTeamId} is null)`.mapWith(
             Number,
           ),
+        reminderDue:
+          sql<number>`count(*) filter (where ${conversationModel.reminderAt} is not null and ${conversationModel.reminderAt} <= now())`.mapWith(
+            Number,
+          ),
         followUp:
           sql<number>`count(*) filter (where ${conversationModel.followed} = true)`.mapWith(
             Number,
@@ -165,6 +176,162 @@ class ConversationService extends BaseService {
         ),
       )
     return counts
+  }
+
+  async setConversationReminder(props: {
+    workspaceId: string
+    conversationId: string
+    reminderAt: Date | string | null
+    reminderNote?: string | null
+    reminderUserId?: string | null
+    tx?: DatabaseClient
+  }) {
+    const { workspaceId, conversationId, tx = db } = props
+    const conversation = await tx.query.conversationModel.findFirst({
+      where: { id: conversationId, workspaceId },
+      columns: { id: true },
+    })
+    if (!conversation) {
+      throw notFoundException("Conversation not found in workspace")
+    }
+    const reminderAt =
+      props.reminderAt === null ? null : new Date(props.reminderAt)
+    if (reminderAt && Number.isNaN(reminderAt.getTime())) {
+      throw new Error("Invalid reminder date")
+    }
+    const reminderUserId = reminderAt ? (props.reminderUserId ?? null) : null
+    if (reminderUserId) {
+      const member = await tx.query.workspaceMemberModel.findFirst({
+        where: { workspaceId, userId: reminderUserId },
+        columns: { id: true },
+      })
+      if (!member) {
+        throw new Error("Reminder user must belong to workspace")
+      }
+    }
+    const [updated] = await tx
+      .update(conversationModel)
+      .set({
+        reminderAt,
+        reminderNote: reminderAt
+          ? props.reminderNote?.trim().slice(0, 500) || null
+          : null,
+        reminderUserId,
+      })
+      .where(
+        and(
+          eq(conversationModel.id, conversationId),
+          eq(conversationModel.workspaceId, workspaceId),
+        ),
+      )
+      .returning({
+        id: conversationModel.id,
+        reminderAt: conversationModel.reminderAt,
+        reminderNote: conversationModel.reminderNote,
+        reminderUserId: conversationModel.reminderUserId,
+      })
+    if (!updated) {
+      throw notFoundException("Conversation not found in workspace")
+    }
+    await this.invalidate({ workspaceId, ids: [conversationId] })
+    return updated
+  }
+
+  async markAllConversationsRead(props: {
+    workspaceId: string
+    scope: "all" | "older_than_7d"
+    inboxId?: string
+    tx?: DatabaseClient
+  }) {
+    const { workspaceId, scope, inboxId, tx = db } = props
+    if (scope !== "all" && scope !== "older_than_7d") {
+      throw new Error("Invalid read scope")
+    }
+    const updated = await tx
+      .update(conversationModel)
+      .set({ agentLastReadAt: sql`now()` })
+      .where(
+        and(
+          eq(conversationModel.workspaceId, workspaceId),
+          isNull(conversationModel.archivedAt),
+          sql`${conversationModel.contactRepliedAt} IS NOT NULL`,
+          sql`(${conversationModel.agentLastReadAt} IS NULL OR ${conversationModel.contactRepliedAt} > ${conversationModel.agentLastReadAt})`,
+          scope === "older_than_7d"
+            ? sql`${conversationModel.contactRepliedAt} < NOW() - INTERVAL '7 days'`
+            : undefined,
+          inboxId && inboxId !== "all"
+            ? sql`EXISTS (SELECT 1 FROM ${contactInboxModel} ci INNER JOIN ${inboxModel} i ON i.id = ci."inboxId" WHERE ci."contactId" = ${conversationModel.contactId} AND ci."inboxId" = ${inboxId} AND i."workspaceId" = ${workspaceId})`
+            : undefined,
+        ),
+      )
+      .returning({ id: conversationModel.id })
+    await this.invalidate({ workspaceId, ids: updated.map((row) => row.id) })
+    return { updatedCount: updated.length }
+  }
+
+  async clearIncomingReminder(props: {
+    workspaceId: string
+    conversationId: string
+  }) {
+    await db
+      .update(conversationModel)
+      .set({ reminderAt: null, reminderNote: null, reminderUserId: null })
+      .where(
+        and(
+          eq(conversationModel.id, props.conversationId),
+          eq(conversationModel.workspaceId, props.workspaceId),
+        ),
+      )
+    await this.invalidate({
+      workspaceId: props.workspaceId,
+      ids: [props.conversationId],
+    })
+  }
+
+  async persistSourceAttribution(props: {
+    workspaceId: string
+    conversationId: string
+    sourceAttribution: unknown
+  }) {
+    if (!mergeConversationAttribution(null, props.sourceAttribution)) {
+      return
+    }
+    await db.transaction(async (tx) => {
+      const [conversation] = await tx
+        .select({
+          additionalAttributes: conversationModel.additionalAttributes,
+        })
+        .from(conversationModel)
+        .where(
+          and(
+            eq(conversationModel.id, props.conversationId),
+            eq(conversationModel.workspaceId, props.workspaceId),
+          ),
+        )
+        .for("update")
+      if (!conversation) {
+        return
+      }
+      const additionalAttributes = mergeConversationAttribution(
+        conversation.additionalAttributes,
+        props.sourceAttribution,
+      )
+      if (additionalAttributes) {
+        await tx
+          .update(conversationModel)
+          .set({ additionalAttributes })
+          .where(
+            and(
+              eq(conversationModel.id, props.conversationId),
+              eq(conversationModel.workspaceId, props.workspaceId),
+            ),
+          )
+      }
+    })
+    await this.invalidate({
+      workspaceId: props.workspaceId,
+      ids: [props.conversationId],
+    })
   }
 
   async findByUncached(props: {

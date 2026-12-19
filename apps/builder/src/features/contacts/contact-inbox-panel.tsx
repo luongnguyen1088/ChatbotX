@@ -21,6 +21,7 @@ import { ContactNotesManage } from "../contact-notes/contact-notes-manage"
 import type { ContactOnSequenceWithRelations } from "../contact-sequences/schema"
 import UpdateContactSequenceField from "../contact-sequences/update-contact-sequence-field"
 import { InboxOrdersPanel } from "../inbox-orders/components/orders-panel"
+import { SourceAttributionCard } from "../messages/components/source-attribution-card"
 import { SequenceStoreProvider } from "../sequences/provider/sequence-store-context"
 import type { TagResource } from "../tags/schema/resource"
 import UpdateContactTagField from "./components/update-contact-tag-field"
@@ -152,6 +153,9 @@ export const ContactInboxPanel = ({
     totalSpend: number
   }) => (
     <div className="flex w-full flex-col gap-2">
+      <SourceAttributionCard
+        conversation={conversations.find((c) => c.id === activeConversationId)}
+      />
       <ContactDetail
         activeConversationId={activeConversationId}
         contact={contactData}

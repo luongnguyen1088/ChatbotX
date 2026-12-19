@@ -16,13 +16,21 @@ export const listConversationsRequest = z.object({
   inboxId: zodBigintAsString().optional(),
   status: z.array(conversationStatuses).optional(),
   keyword: z.string().optional(),
+  searchScope: z.enum(["all", "contact", "message"]).default("all").optional(),
   contactTagIds: z.array(zodBigintAsString()).optional(),
   kind: z.enum(["all", "message", "comment"]).optional(),
   hasPhone: z.enum(["all", "with_phone", "without_phone"]).optional(),
   botEnabled: z.boolean().nullish(),
   tags: z
     .array(
-      z.enum(["noAdminReply", "unread", "followUp", "archived", "blocked"]),
+      z.enum([
+        "noAdminReply",
+        "unread",
+        "followUp",
+        "archived",
+        "blocked",
+        "reminderDue",
+      ]),
     )
     .optional(),
   contactFilter: contactFilterRequest.shape.contactFilter.optional(),

@@ -1,5 +1,6 @@
 import type { ButtonPayload } from "@chatbotx.io/flow-config"
 import { z } from "zod"
+import type { IncomingSourceAttribution } from "./source-attribution"
 
 export type IncomingContact = {
   sourceId: string
@@ -37,6 +38,7 @@ export const messageTypes = z.enum(["outgoing", "incoming", "activity"])
 export type MessageType = z.infer<typeof messageTypes>
 
 export type IncomingMessage = {
+  sourceAttribution?: IncomingSourceAttribution
   sourceId: string
   messageType: MessageType
   contentType: ContentType

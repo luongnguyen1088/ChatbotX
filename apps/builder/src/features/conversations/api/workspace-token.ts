@@ -31,6 +31,7 @@ const listConversationsQueryRequest = z.object({
   inboxId: zodBigintAsString().optional(),
   status: jsonQueryParam(z.array(conversationStatuses).optional()),
   keyword: z.string().optional(),
+  searchScope: z.enum(["all", "contact", "message"]).default("all").optional(),
   botEnabled: z.preprocess((val) => {
     if (val === "true") {
       return true
@@ -43,7 +44,14 @@ const listConversationsQueryRequest = z.object({
   tags: jsonQueryParam(
     z
       .array(
-        z.enum(["noAdminReply", "unread", "followUp", "archived", "blocked"]),
+        z.enum([
+          "noAdminReply",
+          "unread",
+          "followUp",
+          "archived",
+          "blocked",
+          "reminderDue",
+        ]),
       )
       .optional(),
   ),

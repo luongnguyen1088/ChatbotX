@@ -51,6 +51,24 @@ vi.mock("@/lib/auth/auth-client", () => ({
 vi.mock("../src/features/workspaces/actions/inbox-settings.action", () => ({
   updateInboxSettingsAction: mocks.settings,
 }))
+vi.mock("../src/features/workspaces/actions/seed-inbox-presets.action", () => ({
+  seedInboxPresetsAction: vi.fn(),
+}))
+vi.mock(
+  "../src/features/conversations/actions/set-conversation-reminder.action",
+  () => ({ setConversationReminderAction: vi.fn() }),
+)
+vi.mock("../src/features/conversations/actions/mark-all-read.action", () => ({
+  markAllReadAction: vi.fn(),
+}))
+vi.mock("@/features/inboxes/provider/inbox-store-context", async () => {
+  const { createContext } = await import("react")
+  return {
+    InboxStoreContext: createContext(null),
+    useInboxStore: (selector: (state: { inboxes: unknown[] }) => unknown) =>
+      selector({ inboxes: [] }),
+  }
+})
 vi.mock(
   "../src/features/conversations/actions/bulk-update-conversations.action",
   () => ({ bulkUpdateConversationsAction: mocks.bulk }),

@@ -5,6 +5,9 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { useStore } from "zustand"
 import { createChatStore } from "../src/features/chat/store/chat-store"
 
+vi.mock("@/features/tenant", () => ({
+  useTenantSettings: () => ({ wsUrl: "localhost" }),
+}))
 vi.mock("@/lib/auth/auth-client", () => ({
   authClient: { useSession: () => ({ data: { user: { id: "3" } } }) },
 }))

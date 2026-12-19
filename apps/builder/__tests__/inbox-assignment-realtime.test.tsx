@@ -18,6 +18,12 @@ vi.mock("partysocket/react", () => ({
     return { readyState: 1, send: mocks.socketSend }
   },
 }))
+vi.mock("next-intl", () => ({
+  useTranslations: () => (key: string) => key,
+}))
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }),
+}))
 vi.mock("@/hooks/routing", () => ({ useWorkspaceId: () => "1" }))
 vi.mock("@/features/tenant", () => ({
   useTenantSettings: () => ({ wsUrl: "localhost" }),
@@ -35,6 +41,8 @@ vi.mock("@/lib/orpc/orpc", () => ({
 vi.mock("../src/features/chat/store/chat-store-provider", () => ({
   useChatStore: (select: (s: unknown) => unknown) =>
     select({
+      conversations: [],
+      setActiveConversationId: vi.fn(),
       activeConversationId: mocks.activeId,
       setPresence: mocks.presence,
       updateConversation: mocks.update,

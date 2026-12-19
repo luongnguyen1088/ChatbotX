@@ -127,6 +127,20 @@ export const receiveMessage = async (
   }
   const { contactInbox, conversation } = detected
 
+  try {
+    await conversationService.persistSourceAttribution({
+      workspaceId: inbox.workspaceId,
+      conversationId: conversation.id,
+      sourceAttribution:
+        parsedMessage.sourceAttribution ?? incomingMessage?.sourceAttribution,
+    })
+  } catch (err) {
+    logger.warn(
+      { err, conversationId: conversation.id },
+      "Unable to persist source attribution",
+    )
+  }
+
   // Overwrite Contact.phoneNumber/email from message text — every inbound
   // channel. Unconditional: the customer just typed the value, so it's
   // treated as fresher truth than any prior column value.
@@ -279,6 +293,29 @@ const saveAndBroadcastMessage = async (props: {
   }
 
   const newMessage = messageWithAttachments
+
+  if (incomingMessage.messageType === "incoming") {
+    try {
+      await conversationService.clearIncomingReminder({
+        workspaceId: inbox.workspaceId,
+        conversationId: conversation.id,
+      })
+      Object.assign(conversation, {
+        reminderAt: null,
+        reminderNote: null,
+        reminderUserId: null,
+      })
+    } catch (error) {
+      logger.warn(
+        {
+          conversationId: conversation.id,
+          workspaceId: inbox.workspaceId,
+          error,
+        },
+        "Failed to clear conversation reminder on incoming message",
+      )
+    }
+  }
 
   if (isNew) {
     const lastMessageUpdate: Partial<typeof contactInboxModel.$inferInsert> = {
@@ -458,6 +495,24 @@ export const receiveComment = async (
     throw new SdkException("Unable to resolve contact and conversation")
   }
   const { contactInbox, conversation } = detected
+
+  try {
+    await conversationService.persistSourceAttribution({
+      workspaceId: inbox.workspaceId,
+      conversationId: conversation.id,
+      sourceAttribution: commentData.sourceAttribution ?? {
+        channel: inbox.channel,
+        source: "COMMENT",
+        type: "POST_COMMENT",
+        postId: commentData.postId,
+      },
+    })
+  } catch (err) {
+    logger.warn(
+      { err, conversationId: conversation.id },
+      "Unable to persist comment attribution",
+    )
+  }
 
   const repository = await createMessageRepository()
   let parentId: string | null = null

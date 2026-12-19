@@ -778,6 +778,7 @@ export const MessageInput = () => {
 
             <div className="message-toolbar flex items-center gap-1">
               <button
+                aria-label={t("inboxUpgrade.savedReplyShortcut")}
                 className="rounded px-2 py-1 text-muted-foreground text-xs"
                 onClick={() => {
                   setSavedReplyOpenRequest((value) => value + 1)
@@ -849,6 +850,11 @@ export const MessageInput = () => {
                 disabled={
                   !form.formState.isValid || form.formState.isSubmitting
                 }
+                title={t(
+                  composerMode === "internal_note"
+                    ? "inboxPass2.saveNote"
+                    : "inboxUpgrade.sendMessage",
+                )}
                 type="submit"
                 variant="default"
               >

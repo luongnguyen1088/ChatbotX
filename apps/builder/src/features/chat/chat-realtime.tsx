@@ -4,24 +4,31 @@ import {
   type RealtimeEventData,
   RealtimeEventType,
 } from "@chatbotx.io/partysocket-config"
+import { useTranslations } from "next-intl"
 import usePartySocket from "partysocket/react"
 import { useEffect, useRef } from "react"
+import { toast } from "sonner"
 import { useWorkspaceId } from "@/hooks/routing"
 import { authClient } from "@/lib/auth/auth-client"
 import { client } from "@/lib/orpc/orpc"
+import { isInternalNote } from "../conversations/message-preview"
 import type { MessageResourceWithRelations } from "../messages/schema/resource"
 import { useTenantSettings } from "../tenant"
 import { heartbeatInboxPresenceAction } from "./actions/presence-heartbeat.action"
 import { useChatStore } from "./store/chat-store-provider"
+import { notifyDesktop } from "./utils/desktop-notifications"
 import { playIncomingMessageSound } from "./utils/notification-sound"
 
 export function ChatRealtime() {
+  const t = useTranslations("inboxWave2")
   const workspaceId = useWorkspaceId()
   const session = authClient.useSession()
   const { wsUrl } = useTenantSettings()
   const assignmentVersions = useRef(new Map<string, number>())
 
   const {
+    conversations,
+    setActiveConversationId,
     activeConversationId,
     setPresence,
     loadInboxCounts,
@@ -34,6 +41,64 @@ export function ChatRealtime() {
     updateConversations,
     updateConversation,
   } = useChatStore((state) => state)
+
+  const reminded = useRef(new Set<string>())
+  const reminderState = useRef({
+    conversations,
+    userId: session.data?.user.id,
+    workspaceId,
+  })
+  reminderState.current = {
+    conversations,
+    userId: session.data?.user.id,
+    workspaceId,
+  }
+  useEffect(() => {
+    const check = () => {
+      const state = reminderState.current
+      if (!state.userId) {
+        return
+      }
+      for (const conversation of state.conversations) {
+        if (
+          !conversation.reminderAt ||
+          (conversation.reminderUserId &&
+            conversation.reminderUserId !== state.userId)
+        ) {
+          continue
+        }
+        const at = new Date(conversation.reminderAt).getTime()
+        if (!Number.isFinite(at) || at > Date.now()) {
+          continue
+        }
+        const key = `${state.workspaceId}:${conversation.id}:${at}`
+        if (reminded.current.has(key)) {
+          continue
+        }
+        reminded.current.add(key)
+        const title = t("reminderDue")
+        toast(title, {
+          description:
+            conversation.reminderNote || conversation.contact?.fullName || "",
+          action: {
+            label: t("openConversation"),
+            onClick: () => setActiveConversationId(conversation.id),
+          },
+        })
+        if (soundRef.current) {
+          playIncomingMessageSound()
+        }
+        notifyDesktop(
+          title,
+          conversation.reminderNote || conversation.contact?.fullName || "",
+          () => setActiveConversationId(conversation.id),
+          key,
+        )
+      }
+    }
+    const timer = setInterval(check, 30_000)
+    return () => clearInterval(timer)
+  }, [t, setActiveConversationId])
 
   const countsTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const soundRef = useRef(soundEnabled)
@@ -92,6 +157,22 @@ export function ChatRealtime() {
             setPresence(data)
             break
           case RealtimeEventType.messageCreated:
+            if (
+              (data as MessageResourceWithRelations).messageType ===
+                "incoming" &&
+              !isInternalNote(data as MessageResourceWithRelations) &&
+              (document.hidden ||
+                (data as MessageResourceWithRelations).conversationId !==
+                  view.current.conversationId)
+            ) {
+              const message = data as MessageResourceWithRelations
+              notifyDesktop(
+                t("newMessage"),
+                message.text?.trim() || t("previewFile"),
+                () => setActiveConversationId(message.conversationId),
+                message.id,
+              )
+            }
             if (
               (data as MessageResourceWithRelations).messageType ===
                 "incoming" &&

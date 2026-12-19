@@ -565,6 +565,7 @@ export function InboxOrdersPanel({
         </TabsTrigger>
         <TabsTrigger
           className="min-w-0 flex-1 truncate rounded-lg border-b-0 px-1.5 py-1.5 font-medium text-xs data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700 data-[state=active]:shadow-none dark:data-[state=active]:bg-blue-950/60 dark:data-[state=active]:text-blue-300"
+          title={t("createTab")}
           value="create"
         >
           {t("createTab")}

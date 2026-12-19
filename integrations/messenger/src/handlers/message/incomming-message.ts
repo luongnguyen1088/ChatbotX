@@ -18,6 +18,7 @@ import {
   type MessengerMessagingEvent,
   messengerWebhookEventSchema,
 } from "../../schema"
+import { getReferralAttribution } from "../source-attribution"
 
 const getMessageAttachments = async (
   ctx: Context<MessengerAuthValue>,
@@ -130,5 +131,15 @@ const getMessageEntity = async (
     // }
   }
 
-  return { message, postbackAction, quickReplyAction, ref, contact }
+  const referral = messaging.referral ?? messaging.postback?.referral
+  ref = referral?.ref ?? ref
+  const sourceAttribution = getReferralAttribution(referral)
+  return {
+    message,
+    postbackAction,
+    quickReplyAction,
+    ref,
+    contact,
+    sourceAttribution,
+  }
 }

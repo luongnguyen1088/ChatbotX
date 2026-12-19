@@ -25,6 +25,12 @@ export const conversationModel = pgTable(
     botEnabled: boolean().default(true).notNull(),
     botResumeAt: timestamp(timestampConfig),
     archivedAt: timestamp(timestampConfig),
+    reminderAt: timestamp(timestampConfig),
+    reminderNote: text(),
+    reminderUserId: bigintAsString().references(() => userModel.id, {
+      onDelete: "set null",
+      onUpdate: "cascade",
+    }),
     additionalAttributes: jsonb().$type<{
       [x: string]: unknown
     }>(),
@@ -58,6 +64,9 @@ export const conversationModel = pgTable(
     contactRepliedAt: timestamp(timestampConfig),
   },
   (table) => [
+    index("Conversation_workspaceId_reminderAt_idx")
+      .on(table.workspaceId, table.reminderAt)
+      .where(sql`${table.reminderAt} IS NOT NULL`),
     uniqueIndex("Conversation_contactId_sourceId_key")
       .on(table.contactId, table.sourceId)
       .where(sql`${table.sourceId} IS NOT NULL`),

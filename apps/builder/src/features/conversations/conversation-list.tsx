@@ -37,7 +37,10 @@ import {
   ConversationQuickRail,
   InboxUtilityActions,
 } from "./conversation-quick-rail"
+import { MarkAllReadMenu } from "./mark-all-read-menu"
 import type { ListConversationItemResource } from "./schema/resource"
+import { SearchScope } from "./search-scope"
+import { StarterPresetsBanner } from "./starter-presets"
 
 export default function ConversationList({
   workspaceId,
@@ -45,6 +48,7 @@ export default function ConversationList({
   workspaceId: string
 }) {
   const t = useTranslations()
+  const [searchFocused, setSearchFocused] = useState(false)
   const [selectionMode, setSelectionMode] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const router = useRouter()
@@ -92,6 +96,7 @@ export default function ConversationList({
 
   const form = useForm<ConversationFilters>({
     defaultValues: {
+      searchScope: "all",
       kind: "all",
       hasPhone: "all",
       keyword: "",
@@ -213,7 +218,15 @@ export default function ConversationList({
               >
                 <CheckSquareIcon className="size-4" />
               </Button>
-              <InboxUtilityActions />
+              <MarkAllReadMenu
+                inboxName={
+                  inboxOptions.find(
+                    (option) => option.value === filters.inboxId,
+                  )?.label
+                }
+                workspaceId={workspaceId}
+              />
+              <InboxUtilityActions workspaceId={workspaceId} />
               <CreateContactDialog
                 trigger={
                   <Button
@@ -241,6 +254,11 @@ export default function ConversationList({
               data-inbox-search="true"
               placeholder={t("inboxUpgrade.searchPlaceholder")}
               {...form.register("keyword")}
+              onBlur={(event) => {
+                form.register("keyword").onBlur(event)
+                setSearchFocused(false)
+              }}
+              onFocus={() => setSearchFocused(true)}
             />
             {filters.keyword && (
               <Button
@@ -255,6 +273,8 @@ export default function ConversationList({
               </Button>
             )}
           </div>
+          <SearchScope visible={searchFocused || !!filters.keyword} />
+          <StarterPresetsBanner workspaceId={workspaceId} />
           <ConversationQuickRail workspaceId={workspaceId} />
           {tags.length > 0 && (
             <fieldset
