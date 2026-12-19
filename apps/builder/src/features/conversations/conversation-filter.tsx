@@ -37,7 +37,9 @@ export function ConversationFilter() {
   const inboxOptions = useConfiguredInboxTypeOptions()
 
   const hasFilter = Boolean(
-    (filters.inboxId && filters.inboxId !== "all") ||
+    (filters.botCategory && filters.botCategory !== "all") ||
+      Boolean(filters.contactTagIds?.length) ||
+      (filters.inboxId && filters.inboxId !== "all") ||
       (filters.channel && filters.channel !== "omnichannel") ||
       (filters.assignedId &&
         filters.assignedId !== assignerFilterTypes.enum.all) ||
@@ -82,12 +84,28 @@ export function ConversationFilter() {
   return (
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger asChild>
-        <Button className="px-2" size="sm" variant="outline">
+        <Button
+          aria-label={t("inboxUpgrade.quickFilters")}
+          className="relative size-7 rounded-lg"
+          size="icon"
+          type="button"
+          variant="ghost"
+        >
+          {hasFilter && (
+            <span className="absolute top-1 right-1 size-1.5 rounded-full bg-blue-600" />
+          )}
           <FilterIcon className={hasFilter ? "text-primary" : ""} />
         </Button>
       </PopoverTrigger>
       <PopoverContent>
         <div className="flex flex-col gap-4">
+          <SelectField
+            name="botCategory"
+            options={(["all", "human", "bot"] as const).map((value) => ({
+              value,
+              label: t(`conversationFilters.${value}`),
+            }))}
+          />
           <SelectField
             label={t("fields.channel.label")}
             name="channel"

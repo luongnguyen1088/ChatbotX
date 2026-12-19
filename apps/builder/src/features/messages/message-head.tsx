@@ -147,7 +147,7 @@ export default function MessageHead() {
 
   return (
     activeConversation && (
-      <div className="flex shrink-0 items-center gap-2 border-b bg-white px-3 py-2 dark:bg-zinc-900">
+      <div className="flex min-h-[56px] shrink-0 items-center gap-2 border-slate-200/80 border-b bg-white px-4 py-2 dark:border-zinc-800 dark:bg-zinc-900">
         <Avatar className="size-9">
           <AvatarImage src={avatarUrl} />
           <AvatarFallback>
@@ -155,40 +155,44 @@ export default function MessageHead() {
           </AvatarFallback>
         </Avatar>
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="truncate font-medium text-semibold">
-            {activeConversation?.contact?.fullName}
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="truncate font-semibold text-[13px]">
+              {activeConversation?.contact?.fullName}
+            </div>
+            {activeConversation.contact?.phoneNumber && (
+              <button
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-50 px-1 text-blue-800 text-xs dark:bg-blue-950 dark:text-blue-100"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(
+                      activeConversation.contact?.phoneNumber ?? "",
+                    )
+                    toast.success(t("inboxUpgrade.phoneCopied"))
+                  } catch {
+                    toast.error(t("inboxUpgrade.copyError"))
+                  }
+                }}
+                type="button"
+              >
+                <PhoneIcon className="size-3" />
+                {activeConversation.contact.phoneNumber}
+              </button>
+            )}
           </div>
-          <span className="text-muted-foreground text-xs">
-            {t(
-              activeConversation.sourceId
-                ? "inboxUpgrade.comment"
-                : "inboxUpgrade.message",
-            )}{" "}
-            · {activeConversation.contactInboxes[0]?.channel}
-          </span>
-          {activeConversation.contact?.phoneNumber && (
-            <button
-              className="inline-flex items-center gap-1 self-start rounded bg-blue-50 px-1 text-blue-800 text-xs dark:bg-blue-950 dark:text-blue-100"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(
-                    activeConversation.contact?.phoneNumber ?? "",
-                  )
-                  toast.success(t("inboxUpgrade.phoneCopied"))
-                } catch {
-                  toast.error(t("inboxUpgrade.copyError"))
-                }
-              }}
-              type="button"
-            >
-              <PhoneIcon className="size-3" />
-              {activeConversation.contact.phoneNumber}
-            </button>
-          )}
-          <UpdateConversationAssignee
-            conversation={activeConversation}
-            onChange={setAssignee}
-          />
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="text-muted-foreground text-xs">
+              {t(
+                activeConversation.sourceId
+                  ? "inboxUpgrade.comment"
+                  : "inboxUpgrade.message",
+              )}{" "}
+              · {activeConversation.contactInboxes[0]?.channel}
+            </span>
+            <UpdateConversationAssignee
+              conversation={activeConversation}
+              onChange={setAssignee}
+            />
+          </div>
         </div>
         {[
           {
@@ -232,7 +236,11 @@ export default function MessageHead() {
               <Button
                 aria-label={label}
                 aria-pressed={active}
-                className={active ? "size-8 text-amber-600" : "size-8"}
+                className={
+                  active
+                    ? "size-8 rounded-lg text-amber-600"
+                    : "size-8 rounded-lg"
+                }
                 disabled={disabled}
                 onClick={click}
                 size="icon"

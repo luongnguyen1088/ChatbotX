@@ -453,15 +453,15 @@ export function InboxOrdersPanel({
       }
       value={tab}
     >
-      <TabsList className="sticky top-0 z-10 w-full min-w-0 shrink-0 overflow-x-auto rounded-none border-b bg-white px-1 shadow-none dark:bg-zinc-900 [&>div]:w-full [&>div]:min-w-0 [&>div]:gap-1">
+      <TabsList className="sticky top-0 z-10 h-11 w-full min-w-0 shrink-0 gap-1 overflow-x-auto rounded-none border-slate-200/80 border-b bg-white px-2 shadow-none dark:border-zinc-800 dark:bg-zinc-900 [&>div]:h-full [&>div]:w-full [&>div]:min-w-0 [&>div]:items-center [&>div]:gap-1">
         <TabsTrigger
-          className="min-w-0 flex-1 truncate px-1.5 py-1.5 text-xs"
+          className="min-w-0 flex-1 truncate rounded-lg border-b-0 px-1.5 py-1.5 font-medium text-xs data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700 data-[state=active]:shadow-none dark:data-[state=active]:bg-blue-950/60 dark:data-[state=active]:text-blue-300"
           value="information"
         >
           {t("informationTab")}
         </TabsTrigger>
         <TabsTrigger
-          className="min-w-0 flex-1 truncate px-1.5 py-1.5 text-xs"
+          className="min-w-0 flex-1 truncate rounded-lg border-b-0 px-1.5 py-1.5 font-medium text-xs data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700 data-[state=active]:shadow-none dark:data-[state=active]:bg-blue-950/60 dark:data-[state=active]:text-blue-300"
           value="orders"
         >
           {t("ordersTab")}
@@ -472,7 +472,7 @@ export function InboxOrdersPanel({
           )}
         </TabsTrigger>
         <TabsTrigger
-          className="min-w-0 flex-1 truncate px-1.5 py-1.5 text-xs"
+          className="min-w-0 flex-1 truncate rounded-lg border-b-0 px-1.5 py-1.5 font-medium text-xs data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700 data-[state=active]:shadow-none dark:data-[state=active]:bg-blue-950/60 dark:data-[state=active]:text-blue-300"
           value="create"
         >
           {t("createTab")}

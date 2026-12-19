@@ -20,7 +20,6 @@ import { toast } from "sonner"
 import { ContactInboxPanel } from "../contacts/contact-inbox-panel"
 import { disableBotAction } from "../conversations/actions/disable-bot.action"
 import ConversationList from "../conversations/conversation-list"
-import { ConversationQuickRail } from "../conversations/conversation-quick-rail"
 import type { ConversationResource } from "../conversations/schema/resource"
 import {
   BOT_DISABLE_DURATION_MS,
@@ -48,7 +47,7 @@ export const ChatLayout = (props: ChatLayoutProps) => (
 
 const ChatLayoutContent = (props: ChatLayoutProps) => {
   const t = useTranslations()
-  const { workspaceId, layout = [25, 50, 25] } = props
+  const { workspaceId, layout = [27, 47, 26] } = props
   useInboxShortcuts(workspaceId)
   const isRightPanelOpen = useChatStore((state) => state.isRightPanelOpen)
 
@@ -98,24 +97,23 @@ const ChatLayoutContent = (props: ChatLayoutProps) => {
   }, [activeConversationId, conversations])
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 overflow-hidden">
-      <ConversationQuickRail workspaceId={workspaceId} />
+    <div className="flex h-full min-h-0 min-w-0 overflow-hidden bg-[#F4F7FB] dark:bg-zinc-950">
       <ResizablePanelGroup className="h-full min-w-0 flex-1 items-stretch">
         {/* CONVERSATION LIST */}
         <ResizablePanel
-          className="p-3"
-          defaultSize={`${layout[0] ?? 25}%`}
-          maxSize={"30%"}
-          minSize={"20%"}
+          className="flex h-full min-h-0 flex-col bg-white dark:bg-zinc-900"
+          defaultSize={`${layout[0] ?? 27}%`}
+          maxSize="38%"
+          minSize="22%"
         >
           <ConversationList workspaceId={workspaceId} />
         </ResizablePanel>
 
-        <ResizableHandle withHandle />
+        <ResizableHandle className="w-px bg-slate-200/90 transition-colors hover:bg-blue-500/70 data-[resize-handle-active]:bg-blue-600 dark:bg-zinc-800" />
 
         {/* MESSAGE LIST */}
         <ResizablePanel
-          className="min-h-0 overflow-hidden"
+          className="flex h-full min-h-0 flex-col overflow-hidden bg-[#F4F7FB] dark:bg-zinc-950"
           defaultSize={`${layout[1] ?? 43}%`}
         >
           {isFirstLoadConversation && isLoadingConversation && (
@@ -126,7 +124,7 @@ const ChatLayoutContent = (props: ChatLayoutProps) => {
               <MessageHead />
               {isConversationActive(activeConversation) && (
                 <Button
-                  className="rounded-none"
+                  className="h-8 rounded-none border-blue-100 border-b bg-blue-50/90 font-medium text-blue-700 text-xs hover:bg-blue-100/80 dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-200"
                   disabled={isDisablingBot}
                   onClick={() => {
                     disableBot({ ids: [activeConversation.id] })
@@ -147,11 +145,8 @@ const ChatLayoutContent = (props: ChatLayoutProps) => {
               aria-live="polite"
               className="flex h-full w-full flex-col items-center justify-center px-6 text-center"
             >
-              <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted">
-                <MessagesSquareIcon
-                  aria-hidden="true"
-                  className="size-7 text-muted-foreground"
-                />
+              <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-blue-50 text-blue-600 ring-1 ring-blue-100 dark:bg-blue-950/60 dark:text-blue-400 dark:ring-blue-900/60">
+                <MessagesSquareIcon aria-hidden="true" className="size-7" />
               </div>
               <h3 className="font-semibold text-base">
                 {t("messages.selectConversationTitle")}
@@ -164,19 +159,21 @@ const ChatLayoutContent = (props: ChatLayoutProps) => {
           <ChatRealtime />
         </ResizablePanel>
 
-        {isRightPanelOpen && <ResizableHandle withHandle />}
+        {isRightPanelOpen && (
+          <ResizableHandle className="w-px bg-slate-200/90 transition-colors hover:bg-blue-500/70 data-[resize-handle-active]:bg-blue-600 dark:bg-zinc-800" />
+        )}
 
         {/* CONTACT DETAIL */}
 
         <ResizablePanel
           className={
             isRightPanelOpen
-              ? "flex h-full min-h-0 flex-col overflow-hidden bg-background"
+              ? "flex h-full min-h-0 flex-col overflow-hidden bg-slate-50/60 dark:bg-zinc-900/60"
               : "hidden!"
           }
-          defaultSize={`${layout[2] ?? 32}%`}
-          maxSize={"45%"}
-          minSize={"20%"}
+          defaultSize={`${layout[2] ?? 26}%`}
+          maxSize="42%"
+          minSize="22%"
         >
           {isFirstLoadConversation && isLoadingConversation && (
             <Loader2Icon className="mx-auto my-4 animate-spin" />
@@ -192,11 +189,8 @@ const ChatLayoutContent = (props: ChatLayoutProps) => {
               aria-live="polite"
               className="flex h-full w-full flex-col items-center justify-center px-6 text-center"
             >
-              <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-muted">
-                <UserRoundIcon
-                  aria-hidden="true"
-                  className="size-7 text-muted-foreground"
-                />
+              <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-blue-50 text-blue-600 ring-1 ring-blue-100 dark:bg-blue-950/60 dark:text-blue-400 dark:ring-blue-900/60">
+                <UserRoundIcon aria-hidden="true" className="size-7" />
               </div>
               <h3 className="font-semibold text-base">
                 {t("messages.selectConversationContactTitle")}

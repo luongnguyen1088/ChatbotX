@@ -16,7 +16,9 @@ import { useInboxOptionsByChannel } from "../inboxes/provider/inbox-hook"
 
 export function ConversationInboxFilter({
   showLabel = false,
+  compact = false,
 }: {
+  compact?: boolean
   showLabel?: boolean
 }) {
   const t = useTranslations()
@@ -35,36 +37,43 @@ export function ConversationInboxFilter({
     }
   }, [inboxId, options, setValue])
 
+  const select = (
+    <Select
+      name="inboxId"
+      onValueChange={(value) => setValue("inboxId", value)}
+      value={inboxId ?? "all"}
+    >
+      <SelectTrigger
+        aria-label={t("fields.inbox.label")}
+        className={
+          compact
+            ? "h-8 w-full min-w-0 border-slate-200/80 bg-slate-50/80 font-medium text-xs dark:border-zinc-700 dark:bg-zinc-800 [&_[data-slot=select-value]]:truncate"
+            : "w-full min-w-0 [&_[data-slot=select-value]]:truncate"
+        }
+        size={compact ? "sm" : "default"}
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">{t("conversationFilters.allPages")}</SelectItem>
+        {options.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+  if (compact) {
+    return select
+  }
   return (
     <FormFieldWrapper<Pick<ConversationFilters, "inboxId">>
       label={showLabel ? t("fields.inbox.label") : undefined}
       name="inboxId"
       required
     >
-      {(field) => (
-        <Select
-          name="inboxId"
-          onValueChange={field.onChange}
-          value={field.value ?? "all"}
-        >
-          <SelectTrigger
-            aria-label={t("fields.inbox.label")}
-            className="w-full min-w-0 truncate [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">
-              {t("conversationFilters.allPages")}
-            </SelectItem>
-            {options.map((option) => (
-              <SelectItem key={option.value} value={option.value}>
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
+      {() => select}
     </FormFieldWrapper>
   )
 }

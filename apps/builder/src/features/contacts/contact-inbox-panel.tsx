@@ -198,7 +198,7 @@ export const ContactInboxPanel = ({
         }
         value={rightPanelTab}
       >
-        <TabsList className="sticky top-0 w-full shrink-0 rounded-none border-b bg-white dark:bg-zinc-900">
+        <TabsList className="sticky top-0 z-10 h-11 w-full min-w-0 shrink-0 gap-1 overflow-x-auto rounded-none border-slate-200/80 border-b bg-white px-2 shadow-none dark:border-zinc-800 dark:bg-zinc-900 [&>div]:h-full [&>div]:w-full [&>div]:min-w-0 [&>div]:items-center [&>div]:gap-1">
           {(
             [
               ["information", "informationTab"],
@@ -207,7 +207,7 @@ export const ContactInboxPanel = ({
             ] as const
           ).map(([value, label]) => (
             <TabsTrigger
-              className="flex-1 px-1 text-xs"
+              className="min-w-0 flex-1 truncate rounded-lg border-b-0 px-1.5 py-1.5 font-medium text-xs data-[state=active]:bg-blue-50 data-[state=active]:text-blue-700 data-[state=active]:shadow-none dark:data-[state=active]:bg-blue-950/60 dark:data-[state=active]:text-blue-300"
               key={value}
               value={value}
             >

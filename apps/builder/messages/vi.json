@@ -3158,6 +3158,11 @@
     }
   },
   "inboxUpgrade": {
+    "inboxTitle": "Hội thoại",
+    "allShort": "Tất cả",
+    "emptyTitle": "Không có hội thoại phù hợp",
+    "emptyDescription": "Thử chọn bộ lọc khác hoặc xóa bộ lọc để xem toàn bộ tin nhắn.",
+
     "resetFilters": "Xóa bộ lọc",
     "soundOn": "Bật âm báo",
     "soundOff": "Tắt âm báo",
@@ -3195,8 +3200,8 @@
     "message": "Tin nhắn",
     "comment": "Bình luận",
     "noAdminReply": "Chưa trả lời",
-    "with_phone": "Có số điện thoại",
-    "without_phone": "Không có số điện thoại",
+    "with_phone": "Có SĐT",
+    "without_phone": "Chưa có SĐT",
     "followUp": "Theo dõi",
     "kind": "Loại hội thoại",
     "phone": "Số điện thoại",

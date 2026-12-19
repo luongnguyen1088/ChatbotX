@@ -6,7 +6,6 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@chatbotx.io/ui/components/ui/avatar"
-import { Button } from "@chatbotx.io/ui/components/ui/button"
 import {
   Tooltip,
   TooltipContent,
@@ -144,16 +143,13 @@ export default function ConversationItem({
 
   return (
     <div className="w-full">
-      <Button
+      <button
         className={cn(
-          "h-auto w-full justify-center rounded-none border-l-[3px] border-l-transparent px-2 py-2 font-normal hover:bg-zinc-200 hover:text-foreground dark:hover:bg-muted",
-          isActive
-            ? "border-l-blue-600 bg-blue-50/75 dark:bg-blue-950/40!"
-            : "",
+          "flex w-full cursor-pointer items-start gap-2.5 border-slate-100 border-b border-l-[3px] border-l-transparent px-3 py-2.5 text-left transition-colors hover:bg-slate-50/90 dark:border-zinc-800/70 dark:hover:bg-zinc-800/50",
+          isActive ? "border-l-blue-600 bg-blue-50/75 dark:bg-blue-950/35" : "",
         )}
         onClick={() => onSelect()}
         type="button"
-        variant={isActive ? "secondary" : "ghost"}
       >
         <div className="relative">
           {contactAvatar}
@@ -190,13 +186,13 @@ export default function ConversationItem({
           <div className="flex items-center justify-between gap-2">
             <span
               className={cn(
-                "truncate",
+                "truncate text-[13px]",
                 unreadCount > 0 ? "font-bold" : "font-medium",
               )}
             >
               {conversation.contact?.fullName}
             </span>
-            <time className="shrink-0 text-muted-foreground text-xs">
+            <time className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
               {conversation.lastActivityAt
                 ? format(
                     new Date(conversation.lastActivityAt),
@@ -209,7 +205,7 @@ export default function ConversationItem({
           </div>
           <div
             className={cn(
-              "flex items-center gap-1 text-sm",
+              "flex items-center gap-1 text-xs",
               unreadCount > 0 ? "font-semibold" : "text-muted-foreground",
             )}
           >
@@ -227,7 +223,7 @@ export default function ConversationItem({
             <div className="flex min-w-0 flex-1 gap-1 overflow-hidden">
               {tags.slice(0, 3).map((tag) => (
                 <span
-                  className="max-w-20 truncate rounded px-1 text-[10px] leading-4"
+                  className="max-w-20 truncate rounded-full px-1.5 text-[10px] leading-4"
                   key={tag.id}
                   style={getTagColor(tag.name, tag.color)}
                 >
@@ -275,7 +271,7 @@ export default function ConversationItem({
             />
           </div>
         </div>
-      </Button>
+      </button>
     </div>
   )
 }

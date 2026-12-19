@@ -174,6 +174,12 @@ test("header has clean subtitle and bound no-input follow/unread actions, with p
   await act(async () => root.render(<MessageHead />))
   expect(container.textContent).not.toContain("?")
   expect(container.textContent).toContain("messenger")
+  const header = container.firstElementChild
+  expect(header?.className).toContain("min-h-[56px]")
+  expect(header?.className).toContain("dark:bg-zinc-900")
+  expect(
+    container.querySelector('[aria-label="inboxUpgrade.unread"]')?.className,
+  ).toContain("rounded-lg")
   await click("inboxUpgrade.followUp")
   expect(mocks.follow).toHaveBeenCalledWith("10", "1")
   expect(store.getState().conversations[0].followed).toBe(true)

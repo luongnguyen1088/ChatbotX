@@ -262,7 +262,7 @@ export function MessageList() {
   )
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-slate-50/80 px-3 dark:bg-zinc-950">
+    <div className="flex min-h-0 flex-1 flex-col bg-[#F4F7FB] px-4 dark:bg-zinc-950">
       <Virtuoso
         alignToBottom={true}
         components={MESSAGE_VIRTUOSO_COMPONENTS}
@@ -335,7 +335,7 @@ function MessageDateDivider({
   }
   return (
     <div className="flex justify-center py-3">
-      <span className="rounded-full border border-slate-200 bg-white px-3 py-1 text-slate-600 text-xs dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
+      <span className="rounded-full border border-slate-200/80 bg-white/95 px-3 py-1 font-medium text-[11px] text-slate-500 shadow-2xs dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
         {dateLabel(date, t)}
       </span>
     </div>

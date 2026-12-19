@@ -5,12 +5,11 @@ import {
   channelTypes,
   conversationBotCategories,
 } from "@chatbotx.io/database/partials"
-import { SelectField } from "@chatbotx.io/ui/components/form/select-field"
 import { Button } from "@chatbotx.io/ui/components/ui/button"
 import { Form } from "@chatbotx.io/ui/components/ui/form"
 import { Input } from "@chatbotx.io/ui/components/ui/input"
 import { Skeleton } from "@chatbotx.io/ui/components/ui/skeleton"
-import { SearchIcon, UserPlusIcon, XIcon } from "lucide-react"
+import { InboxIcon, SearchIcon, UserPlusIcon, XIcon } from "lucide-react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useTranslations } from "next-intl"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -27,7 +26,10 @@ import { useInboxOptionsByChannel } from "../inboxes/provider/inbox-hook"
 import { ConversationFilter } from "./conversation-filter"
 import { ConversationInboxFilter } from "./conversation-inbox-filter"
 import ConversationItem from "./conversation-item"
-import { ConversationQuickRail } from "./conversation-quick-rail"
+import {
+  ConversationQuickRail,
+  InboxUtilityActions,
+} from "./conversation-quick-rail"
 import type { ListConversationItemResource } from "./schema/resource"
 
 export default function ConversationList({
@@ -166,114 +168,137 @@ export default function ConversationList({
         className="flex h-full min-h-0 min-w-0 flex-col"
         onSubmit={(event) => event.preventDefault()}
       >
-        <ConversationQuickRail compact workspaceId={workspaceId} />
-        <div className="relative mb-2 shrink-0">
-          <SearchIcon className="absolute top-2.5 left-2 size-4 text-muted-foreground" />
-          <Input
-            aria-label={t("inboxUpgrade.searchPlaceholder")}
-            className="h-9 pr-8 pl-8"
-            data-inbox-search="true"
-            placeholder={t("inboxUpgrade.searchPlaceholder")}
-            {...form.register("keyword")}
-          />
-          {filters.keyword && (
-            <Button
-              aria-label={t("inboxUpgrade.clearSearch")}
-              className="absolute top-0 right-0 size-9"
-              onClick={() => form.setValue("keyword", "")}
-              size="icon"
-              type="button"
-              variant="ghost"
+        <div className="shrink-0 space-y-2 border-slate-200/80 border-b bg-white px-3 pt-2.5 pb-2 dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex min-w-0 items-center justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              {inboxOptions.length > 0 ? (
+                <ConversationInboxFilter compact />
+              ) : (
+                <h2 className="font-semibold text-slate-900 text-sm dark:text-zinc-100">
+                  {t("inboxUpgrade.inboxTitle")}
+                </h2>
+              )}
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              <InboxUtilityActions />
+              <CreateContactDialog
+                trigger={
+                  <Button
+                    aria-label={t("actions.createFeature", {
+                      feature: t("fields.contact.label"),
+                    })}
+                    className="size-7 rounded-lg"
+                    size="icon"
+                    type="button"
+                    variant="ghost"
+                  >
+                    <UserPlusIcon className="size-4" />
+                  </Button>
+                }
+                workspaceId={workspaceId}
+              />
+              <ConversationFilter />
+            </div>
+          </div>
+          <div className="relative shrink-0">
+            <SearchIcon className="absolute top-2 left-2 size-4 text-muted-foreground" />
+            <Input
+              aria-label={t("inboxUpgrade.searchPlaceholder")}
+              className="h-8 rounded-lg border border-transparent bg-slate-100/90 pr-7 pl-8 text-xs focus-visible:border-blue-500/80 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-blue-500/15 dark:bg-zinc-800/80"
+              data-inbox-search="true"
+              placeholder={t("inboxUpgrade.searchPlaceholder")}
+              {...form.register("keyword")}
+            />
+            {filters.keyword && (
+              <Button
+                aria-label={t("inboxUpgrade.clearSearch")}
+                className="absolute top-0 right-0 size-8"
+                onClick={() => form.setValue("keyword", "")}
+                size="icon"
+                type="button"
+                variant="ghost"
+              >
+                <XIcon className="size-4" />
+              </Button>
+            )}
+          </div>
+          <ConversationQuickRail workspaceId={workspaceId} />
+          {tags.length > 0 && (
+            <fieldset
+              aria-label={t("inboxUpgrade.tagFilters")}
+              className="flex shrink-0 gap-1 overflow-x-auto"
             >
-              <XIcon className="size-4" />
-            </Button>
+              {[...tags]
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((tag) => (
+                  <button
+                    aria-pressed={!!filters.contactTagIds?.includes(tag.id)}
+                    className="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] aria-pressed:ring-2 aria-pressed:ring-blue-600"
+                    key={tag.id}
+                    onClick={() =>
+                      setFilters({
+                        ...filters,
+                        contactTagIds: filters.contactTagIds?.includes(tag.id)
+                          ? filters.contactTagIds.filter((id) => id !== tag.id)
+                          : [...(filters.contactTagIds ?? []), tag.id],
+                      })
+                    }
+                    style={getTagColor(tag.name, tag.color)}
+                    type="button"
+                  >
+                    {tag.name}
+                  </button>
+                ))}
+            </fieldset>
+          )}
+          {hasFilters && (
+            <div className="flex shrink-0 items-center justify-between rounded-md bg-blue-50/80 px-2.5 py-1 text-[11px] text-blue-700 dark:bg-blue-950/50 dark:text-blue-200">
+              <span>{t("inboxUpgrade.filtersActive")}</span>
+              <Button
+                className="h-5 px-1 text-[11px]"
+                onClick={() => setFilters({})}
+                type="button"
+                variant="ghost"
+              >
+                {t("inboxUpgrade.resetFilters")}
+              </Button>
+            </div>
           )}
         </div>
-        <div className="mb-2 flex min-w-0 flex-wrap items-center gap-1">
-          <div className="min-w-0 flex-1 basis-20">
-            <SelectField
-              name="botCategory"
-              options={[
-                {
-                  label: t("conversationFilters.all"),
-                  value: conversationBotCategories.enum.all,
-                },
-                {
-                  label: t("conversationFilters.human"),
-                  value: conversationBotCategories.enum.human,
-                },
-                {
-                  label: t("conversationFilters.bot"),
-                  value: conversationBotCategories.enum.bot,
-                },
-              ]}
-            />
-          </div>
-
-          <CreateContactDialog
-            trigger={
-              <Button className="px-2" size="sm" variant="outline">
-                <UserPlusIcon />
-              </Button>
-            }
-            workspaceId={workspaceId}
-          />
-
-          <ConversationFilter />
-        </div>
-
-        {inboxOptions.length > 0 && (
-          <div className="mb-2 min-w-0">
-            <ConversationInboxFilter />
-          </div>
-        )}
-
-        <fieldset
-          aria-label={t("inboxUpgrade.tagFilters")}
-          className="mb-2 flex shrink-0 gap-1 overflow-x-auto"
-        >
-          {[...tags]
-            .sort((a, b) => a.name.localeCompare(b.name))
-            .map((tag) => (
-              <button
-                aria-pressed={!!filters.contactTagIds?.includes(tag.id)}
-                className="shrink-0 rounded border px-2 py-1 text-xs aria-pressed:ring-2 aria-pressed:ring-blue-600"
-                key={tag.id}
-                onClick={() =>
-                  setFilters({
-                    ...filters,
-                    contactTagIds: filters.contactTagIds?.includes(tag.id)
-                      ? filters.contactTagIds.filter((id) => id !== tag.id)
-                      : [...(filters.contactTagIds ?? []), tag.id],
-                  })
-                }
-                style={getTagColor(tag.name, tag.color)}
-                type="button"
-              >
-                {tag.name}
-              </button>
-            ))}
-        </fieldset>
-        {hasFilters && (
-          <div className="mb-2 flex shrink-0 items-center justify-between rounded bg-blue-50 px-2 text-blue-900 text-xs dark:bg-blue-950 dark:text-blue-100">
-            <span>{t("inboxUpgrade.filtersActive")}</span>
-            <Button
-              className="h-7 px-1 text-xs"
-              onClick={() => setFilters({})}
-              type="button"
-              variant="ghost"
-            >
-              {t("inboxUpgrade.resetFilters")}
-            </Button>
-          </div>
-        )}
         <div className="min-h-0 min-w-0 flex-1">
-          <Virtuoso
-            components={CONVERSATION_VIRTUOSO_COMPONENTS}
-            data={conversations}
-            itemContent={itemContent}
-            rangeChanged={rangeChanged}
-          />
+          {!isLoadingConversation && conversations.length === 0 ? (
+            <div
+              aria-live="polite"
+              className="flex h-full flex-col items-center justify-center px-6 text-center"
+            >
+              <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+                <InboxIcon className="size-6" />
+              </div>
+              <h3 className="font-semibold text-sm">
+                {t("inboxUpgrade.emptyTitle")}
+              </h3>
+              <p className="mt-1 max-w-64 text-muted-foreground text-xs">
+                {t("inboxUpgrade.emptyDescription")}
+              </p>
+              {hasFilters && (
+                <Button
+                  className="mt-3 h-7 text-xs"
+                  onClick={() => setFilters({})}
+                  type="button"
+                  variant="outline"
+                >
+                  {t("inboxUpgrade.resetFilters")}
+                </Button>
+              )}
+            </div>
+          ) : (
+            <Virtuoso
+              components={CONVERSATION_VIRTUOSO_COMPONENTS}
+              data={conversations}
+              itemContent={itemContent}
+              rangeChanged={rangeChanged}
+            />
+          )}
         </div>
       </form>
     </Form>
@@ -300,7 +325,7 @@ const ConversationListList: GridComponents["List"] = ({
   children,
   ...props
 }) => (
-  <div {...props} className="virtuoso-item-list flex flex-col gap-1">
+  <div {...props} className="virtuoso-item-list flex flex-col">
     {children}
   </div>
 )

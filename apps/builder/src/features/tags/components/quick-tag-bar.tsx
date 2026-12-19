@@ -55,7 +55,7 @@ export function QuickTagBar({ workspaceId }: { workspaceId: string }) {
   return (
     <fieldset
       aria-label={t("quickTags")}
-      className="flex shrink-0 items-center gap-1 overflow-x-auto border-t bg-background px-3 py-2"
+      className="flex shrink-0 items-center gap-1 overflow-x-auto border-slate-200/80 border-t bg-white px-3 py-1.5 dark:border-zinc-800 dark:bg-zinc-900"
     >
       {[...tags]
         .sort((a, b) => a.name.localeCompare(b.name))
@@ -64,7 +64,7 @@ export function QuickTagBar({ workspaceId }: { workspaceId: string }) {
           return (
             <button
               aria-pressed={active}
-              className="h-6 max-w-32 shrink-0 truncate rounded border border-transparent px-2 text-xs disabled:opacity-60 aria-pressed:border-current aria-pressed:font-semibold aria-pressed:ring-1 aria-pressed:ring-current"
+              className="h-6 max-w-32 shrink-0 truncate rounded-full border border-transparent px-2 text-xs disabled:opacity-60 aria-pressed:border-current aria-pressed:font-semibold aria-pressed:ring-1 aria-pressed:ring-current"
               disabled={pending}
               key={tag.id}
               onClick={() => toggle(tag)}

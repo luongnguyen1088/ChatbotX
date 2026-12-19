@@ -4,6 +4,7 @@ import { useFormContext } from "react-hook-form"
 import { VirtuosoMockContext } from "react-virtuoso"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { useStore } from "zustand"
+import { ChatLayout } from "../src/features/chat/chat-layout"
 import { createChatStore } from "../src/features/chat/store/chat-store"
 
 const UPDATE_DEPTH_ERROR = /Maximum update depth|Minified React error #185/
@@ -25,6 +26,29 @@ vi.mock("react-virtuoso", async (importOriginal) => {
     },
   }
 })
+vi.mock("@chatbotx.io/ui/components/ui/resizable", () => ({
+  ResizablePanelGroup: ({
+    children,
+    className,
+  }: {
+    children: React.ReactNode
+    className?: string
+  }) => (
+    <div className={className} data-panel-group="true">
+      {children}
+    </div>
+  ),
+  ResizablePanel: ({
+    children,
+    className,
+  }: {
+    children: React.ReactNode
+    className?: string
+  }) => <div className={className}>{children}</div>,
+  ResizableHandle: ({ className }: { className?: string }) => (
+    <div className={className} data-resize-handle="true" />
+  ),
+}))
 vi.mock("@/lib/orpc/orpc", () => ({ client: {} }))
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }))
 vi.mock("next/navigation", () => ({
@@ -72,7 +96,8 @@ vi.mock("../src/features/conversations/conversation-inbox-filter", () => ({
   ConversationInboxFilter: () => null,
 }))
 vi.mock("../src/features/conversations/conversation-quick-rail", () => ({
-  ConversationQuickRail: () => null,
+  ConversationQuickRail: () => <nav aria-label="quickFilters" />,
+  InboxUtilityActions: () => null,
 }))
 vi.mock("../src/features/conversations/conversation-filter", () => ({
   ConversationFilter: () => {
@@ -84,6 +109,27 @@ vi.mock("../src/features/conversations/conversation-filter", () => ({
     )
   },
 }))
+vi.mock("../src/features/chat/hooks/use-inbox-shortcuts", () => ({
+  useInboxShortcuts: () => undefined,
+}))
+vi.mock("../src/features/chat/chat-realtime", () => ({
+  ChatRealtime: () => null,
+}))
+vi.mock("../src/features/contacts/contact-inbox-panel", () => ({
+  ContactInboxPanel: () => null,
+}))
+vi.mock("../src/features/messages/message-head", () => ({
+  default: () => null,
+}))
+vi.mock("../src/features/messages/components/message-input", () => ({
+  MessageInput: () => null,
+}))
+vi.mock("../src/features/tags/components/quick-tag-bar", () => ({
+  QuickTagBar: () => null,
+}))
+vi.mock("../src/features/conversations/actions/disable-bot.action", () => ({
+  disableBotAction: vi.fn(),
+}))
 let store = createChatStore()
 vi.mock("../src/features/chat/store/chat-store-provider", () => ({
   useChatStore: (
@@ -93,6 +139,7 @@ vi.mock("../src/features/chat/store/chat-store-provider", () => ({
 const { default: ConversationList } = await import(
   "../src/features/conversations/conversation-list"
 )
+
 const { MessageList } = await import("../src/features/messages/message-list")
 let container: HTMLDivElement
 let root: Root
@@ -215,4 +262,39 @@ test("search is always visible and the quick tag strip filters in one click and 
   )
   await act(async () => reset?.click())
   expect(store.getState().filters).toEqual({})
+})
+
+test("empty filtered conversations show guidance and a working body reset", async () => {
+  store.setState({
+    conversations: [],
+    isLoadingConversation: false,
+    filters: { keyword: "missing" },
+  })
+  await render()
+  const empty = container.querySelector('[aria-live="polite"]')
+  expect(empty?.textContent).toContain("inboxUpgrade.emptyTitle")
+  expect(empty?.textContent).toContain("inboxUpgrade.emptyDescription")
+  const reset = empty?.querySelector("button")
+  expect(reset).not.toBeNull()
+  await act(async () => reset?.click())
+  expect(store.getState().filters).toEqual({})
+  expect(empty?.querySelector("button")).toBeNull()
+})
+
+test("ChatLayout contains one list filter strip and no duplicate outer rail", async () => {
+  store.setState({
+    isFirstLoadConversation: false,
+    isLoadingConversation: false,
+  })
+  await act(async () => root.render(<ChatLayout workspaceId="1" />))
+  expect(
+    container.querySelectorAll('nav[aria-label="quickFilters"]'),
+  ).toHaveLength(1)
+  expect(container.querySelector("form nav")).not.toBeNull()
+  expect(container.querySelectorAll("[data-panel-group] > nav")).toHaveLength(0)
+  expect(container.querySelector('[class*="bg-slate-900"]')).toBeNull()
+  expect(container.textContent).toContain("messages.selectConversationTitle")
+  expect(container.textContent).toContain(
+    "messages.selectConversationContactTitle",
+  )
 })

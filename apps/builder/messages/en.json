@@ -3158,6 +3158,11 @@
     }
   },
   "inboxUpgrade": {
+    "inboxTitle": "Inbox",
+    "allShort": "All",
+    "emptyTitle": "No conversations found",
+    "emptyDescription": "Try another filter or reset filters to view all conversations.",
+
     "resetFilters": "Reset filters",
     "soundOn": "Sound on",
     "soundOff": "Sound off",

@@ -64,7 +64,7 @@ const { default: ConversationItem } = await import(
 const { QuickTagBar } = await import(
   "../src/features/tags/components/quick-tag-bar"
 )
-const { ConversationQuickRail } = await import(
+const { ConversationQuickRail, InboxUtilityActions } = await import(
   "../src/features/conversations/conversation-quick-rail"
 )
 const { TagColorField } = await import(
@@ -268,7 +268,7 @@ test("assignee rail toggles mine and unassigned and All clears assignment", asyn
   expect(store.getState().filters.assignedId).toBe("all")
 })
 
-test("rail caps counts, clears every filter and persists sound preference", async () => {
+test("horizontal rail labels and caps counts; utility actions persist sound preference", async () => {
   const loadInboxCounts = vi.fn()
   store.setState({
     loadInboxCounts,
@@ -285,15 +285,53 @@ test("rail caps counts, clears every filter and persists sound preference", asyn
     },
     filters: { keyword: "Alice", contactTagIds: ["t1"] },
   })
-  await render(<ConversationQuickRail workspaceId="1" />)
+  await render(
+    <>
+      <ConversationQuickRail workspaceId="1" />
+      <InboxUtilityActions />
+    </>,
+  )
   expect(loadInboxCounts).toHaveBeenCalledWith("1")
   expect(
     container.querySelector('[aria-label="unread"]')?.textContent,
   ).toContain("99+")
-  await click(container.querySelector('[aria-label="resetFilters"]'))
-  expect(store.getState().filters).toEqual({})
+  const nav = container.querySelector("nav")
+  expect(nav?.className).toContain("overflow-x-auto")
+  expect(nav?.className).not.toContain("bg-slate-900")
+  expect(nav?.className).not.toContain("flex-col")
+  expect(
+    Array.from(nav?.querySelectorAll("button") ?? []).map((button) =>
+      button.getAttribute("aria-label"),
+    ),
+  ).toEqual([
+    "all",
+    "unread",
+    "noAdminReply",
+    "unassigned",
+    "mine",
+    "with_phone",
+    "followUp",
+    "message",
+    "comment",
+    "without_phone",
+  ])
+  expect(nav?.querySelector('[aria-label="all"]')?.textContent).toBe("allShort")
+  expect(nav?.querySelector('[aria-label="mine"]')?.textContent).toContain(
+    "mine",
+  )
   await click(container.querySelector('[aria-label="soundOn"]'))
   expect(store.getState().soundEnabled).toBe(false)
   expect(localStorage.getItem("chatbotx.inbox.soundEnabled")).toBe("false")
   expect(createChatStore().getState().soundEnabled).toBe(false)
+})
+
+test("utility shortcuts popover opens with translated shortcut help", async () => {
+  await render(<InboxUtilityActions />)
+  await act(() => {
+    container
+      .querySelector<HTMLButtonElement>('[aria-label="shortcuts"]')
+      ?.dispatchEvent(new MouseEvent("click", { bubbles: true }))
+  })
+  expect(document.body.textContent).toContain("navigateShortcut")
+  expect(document.body.textContent).toContain("savedReplyShortcut")
 })

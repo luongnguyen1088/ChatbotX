@@ -67,9 +67,9 @@ export const MessageItem = (props: MessageItemProps) => {
   const [isEditing, setIsEditing] = useState(false)
 
   const variants: Record<"left" | "right" | "full", string> = {
-    left: "px-3 py-2 rounded-xl bg-white text-slate-900 border border-slate-200/80 shadow-2xs dark:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-100",
+    left: "px-3 py-2 rounded-2xl rounded-tl-sm bg-white text-slate-900 border border-slate-200/80 shadow-2xs dark:bg-zinc-800 dark:border-zinc-700 dark:text-zinc-100",
     right:
-      "px-3 py-2 rounded-xl bg-[#EBF4FF] text-slate-900 border border-blue-200/80 shadow-2xs dark:bg-blue-950/70 dark:border-blue-800/70 dark:text-blue-50",
+      "px-3 py-2 rounded-2xl rounded-tr-sm bg-[#EBF4FF] text-slate-900 border border-blue-200/80 shadow-2xs dark:bg-blue-950/70 dark:border-blue-800/70 dark:text-blue-50",
     full: "text-center w-full text-muted-foreground",
   }
 
