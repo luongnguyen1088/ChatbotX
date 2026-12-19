@@ -215,13 +215,13 @@ export const ContactDetail = ({
         </Button>
       </div>
       <div className="mb-2 grid grid-cols-2 gap-2 rounded-lg border bg-white p-2 text-xs dark:bg-zinc-900">
-        <div>
+        <div className="min-w-0">
           {t("smartSales.orderCount")}
-          <strong className="block text-base">{orderCount}</strong>
+          <strong className="block truncate text-base">{orderCount}</strong>
         </div>
-        <div>
+        <div className="min-w-0">
           {t("smartSales.totalSpend")}
-          <strong className="block text-base">
+          <strong className="block truncate text-base">
             {new Intl.NumberFormat(undefined, {
               style: "currency",
               currency: "VND",

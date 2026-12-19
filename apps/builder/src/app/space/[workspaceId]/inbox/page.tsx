@@ -21,10 +21,10 @@ export default async function InboxPage({ params }: InboxPageProps) {
   }
 
   const layout = (await cookies()).get("csm:layout:inbox")
-  const savedLayout = layout ? JSON.parse(layout.value) : [25, 50, 25]
+  const savedLayout = layout ? JSON.parse(layout.value) : [26, 46, 28]
 
   return (
-    <div className="-m-6">
+    <div className="-m-6 flex h-dvh min-w-0 flex-col overflow-hidden">
       <ChatStoreProvider>
         <InboxStoreProvider workspaceId={workspaceId}>
           <UserStoreProvider workspaceId={workspaceId}>

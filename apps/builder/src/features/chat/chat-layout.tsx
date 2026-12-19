@@ -97,11 +97,11 @@ const ChatLayoutContent = (props: ChatLayoutProps) => {
   }, [activeConversationId, conversations])
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 overflow-hidden bg-[#F4F7FB] dark:bg-zinc-950">
-      <ResizablePanelGroup className="h-full min-w-0 flex-1 items-stretch">
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 overflow-hidden bg-[#F4F7FB] dark:bg-zinc-950">
+      <ResizablePanelGroup className="h-full w-full min-w-0 flex-1 items-stretch overflow-hidden">
         {/* CONVERSATION LIST */}
         <ResizablePanel
-          className="flex h-full min-h-0 flex-col bg-white dark:bg-zinc-900"
+          className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-white dark:bg-zinc-900"
           defaultSize={`${layout[0] ?? 27}%`}
           maxSize="38%"
           minSize="22%"
@@ -113,7 +113,7 @@ const ChatLayoutContent = (props: ChatLayoutProps) => {
 
         {/* MESSAGE LIST */}
         <ResizablePanel
-          className="flex h-full min-h-0 flex-col overflow-hidden bg-[#F4F7FB] dark:bg-zinc-950"
+          className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[#F4F7FB] dark:bg-zinc-950"
           defaultSize={`${layout[1] ?? 43}%`}
         >
           {isFirstLoadConversation && isLoadingConversation && (
@@ -168,7 +168,7 @@ const ChatLayoutContent = (props: ChatLayoutProps) => {
         <ResizablePanel
           className={
             isRightPanelOpen
-              ? "flex h-full min-h-0 flex-col overflow-hidden bg-slate-50/60 dark:bg-zinc-900/60"
+              ? "flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-slate-50/60 dark:bg-zinc-900/60"
               : "hidden!"
           }
           defaultSize={`${layout[2] ?? 26}%`}

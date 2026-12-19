@@ -94,8 +94,10 @@ export default async function WorkspaceLayout({
         quota={quotaSummary}
         workspaceId={workspaceId}
       />
-      <SidebarInset>
-        <main className="flex flex-1 flex-col gap-4 p-6">{children}</main>
+      <SidebarInset className="min-w-0 overflow-x-hidden">
+        <main className="flex min-w-0 flex-1 flex-col gap-4 p-6">
+          {children}
+        </main>
         <SidebarTrigger className="absolute top-3 -left-2 z-10 border" />
       </SidebarInset>
     </SidebarProvider>

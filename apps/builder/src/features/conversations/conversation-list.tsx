@@ -165,10 +165,10 @@ export default function ConversationList({
   return (
     <Form {...form}>
       <form
-        className="flex h-full min-h-0 min-w-0 flex-col"
+        className="flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden"
         onSubmit={(event) => event.preventDefault()}
       >
-        <div className="shrink-0 space-y-2 border-slate-200/80 border-b bg-white px-3 pt-2.5 pb-2 dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="min-w-0 shrink-0 space-y-2 overflow-hidden border-slate-200/80 border-b bg-white px-3 pt-2.5 pb-2 dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               {inboxOptions.length > 0 ? (

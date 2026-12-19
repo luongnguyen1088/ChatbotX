@@ -89,7 +89,7 @@ export function ConversationQuickRail({
   return (
     <nav
       aria-label={t("quickFilters")}
-      className="flex shrink-0 items-center gap-1.5 overflow-x-auto pr-4 [mask-image:linear-gradient(to_right,black_90%,transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex w-full min-w-0 shrink-0 items-center gap-1.5 overflow-x-auto pr-4 [mask-image:linear-gradient(to_right,black_90%,transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {quickFilters.map(({ key, icon: Icon }) => {
         const selected = active(key)
