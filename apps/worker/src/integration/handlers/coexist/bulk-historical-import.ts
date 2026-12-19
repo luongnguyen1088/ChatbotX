@@ -307,6 +307,26 @@ export const applyCoexistActivityUpdates = async (
             )
             THEN u.incoming_ts
           ELSE t."contactRepliedAt"
+        END,
+        "adminRepliedAt" = CASE
+          WHEN
+            (u.incoming_ts IS NULL OR u.message_ts > u.incoming_ts)
+            AND (
+              t."adminRepliedAt" IS NULL
+              OR t."adminRepliedAt" < u.message_ts
+            )
+            THEN u.message_ts
+          ELSE t."adminRepliedAt"
+        END,
+        "agentLastReadAt" = CASE
+          WHEN
+            (u.incoming_ts IS NULL OR u.message_ts > u.incoming_ts)
+            AND (
+              t."agentLastReadAt" IS NULL
+              OR t."agentLastReadAt" < u.message_ts
+            )
+            THEN u.message_ts
+          ELSE t."agentLastReadAt"
         END
       FROM (VALUES ${sql.join(conversationRows, sql`, `)})
         AS u(id, message_ts, incoming_ts)

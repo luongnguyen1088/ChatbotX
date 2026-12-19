@@ -295,6 +295,7 @@ const saveAndBroadcastMessage = async (props: {
         }
       if (incomingMessage.messageType === "outgoing") {
         conversationUpdate.adminRepliedAt = newMessage.createdAt
+        conversationUpdate.agentLastReadAt = newMessage.createdAt
       } else {
         conversationUpdate.contactRepliedAt = newMessage.createdAt
       }
