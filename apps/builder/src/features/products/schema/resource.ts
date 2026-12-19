@@ -14,6 +14,7 @@ export const productResource = createSelectSchema(productModel, {
     z.object({ url: z.string(), type: z.enum(["link", "file"]) }),
   ),
   tags: z.array(z.string()),
+  warehouseStocks: z.record(z.string(), z.number()).nullable(),
   inventoryPolicy: inventoryPolicyTypes,
 })
 export type ProductResource = z.infer<typeof productResource>

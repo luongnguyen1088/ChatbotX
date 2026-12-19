@@ -40,6 +40,32 @@ export function AddCondition({
   const options = useMemo(
     () => [
       {
+        label: t("smartSales.title"),
+        children: [
+          {
+            label: t("trigger.conditions.smartSalesOrderCreated"),
+            value: triggerEventTypes.enum.smartSalesOrderCreated,
+            defaultFn: createDefaultFn(
+              triggerEventTypes.enum.smartSalesOrderCreated,
+            ),
+          },
+          {
+            label: t("trigger.conditions.smartSalesOrderUpdated"),
+            value: triggerEventTypes.enum.smartSalesOrderUpdated,
+            defaultFn: createDefaultFn(
+              triggerEventTypes.enum.smartSalesOrderUpdated,
+            ),
+          },
+          {
+            label: t("trigger.conditions.smartSalesOrderCancelled"),
+            value: triggerEventTypes.enum.smartSalesOrderCancelled,
+            defaultFn: createDefaultFn(
+              triggerEventTypes.enum.smartSalesOrderCancelled,
+            ),
+          },
+        ],
+      },
+      {
         label: t("fields.tags.label"),
         children: [
           {

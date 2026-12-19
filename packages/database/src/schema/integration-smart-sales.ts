@@ -11,6 +11,7 @@ export const integrationSmartSalesModel = pgTable(
       .references(() => workspaceModel.id, { onDelete: "cascade" }),
     baseUrl: text().notNull(),
     apiToken: text().notNull(),
+    webhookSecret: text(),
     defaultWarehouseId: text(),
     defaultWarehouseName: text(),
     storeName: text(),

@@ -2,6 +2,7 @@
 
 import {
   contactService,
+  integrationSmartSalesService,
   quotaEnforcementService,
   workspaceService,
 } from "@chatbotx.io/business"
@@ -85,6 +86,7 @@ export const createContact = async ({
     workspaceId,
     create: async (tx) => {
       const contact = await contactService.insert({
+        skipSmartSalesPush: true,
         workspaceId,
         data: parsedInput,
         tx,
@@ -128,6 +130,7 @@ export const createContact = async ({
   }
 
   const { contact, contactInbox } = result.value
+  integrationSmartSalesService.pushSavedContact(workspaceId, contact.id)
 
   await emitContactCreated(
     workspaceId,

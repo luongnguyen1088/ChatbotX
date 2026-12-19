@@ -26,6 +26,7 @@ import { invalidateCacheByTags, withCache } from "@chatbotx.io/redis"
 import { createId } from "@chatbotx.io/utils"
 import { BaseService } from "../base.service"
 import { ChatbotXException, notFoundException } from "../errors"
+import { integrationSmartSalesService } from "../integration-smart-sales/service"
 import { quotaEnforcementService } from "../quota-enforcement/service"
 import { workspaceService } from "../workspace/service"
 
@@ -169,6 +170,7 @@ class ContactService extends BaseService {
 
   // ─── Writes ──────────────────────────────────────────────────────────────
   async insert(props: {
+    skipSmartSalesPush?: boolean
     workspaceId: string
     data: Omit<ContactWriteData, "blockedAt" | "emailOptIn"> &
       Record<string, unknown>
@@ -180,11 +182,14 @@ class ContactService extends BaseService {
       .values({ id: createId(), workspaceId, ...data })
       .returning()
     await this.invalidate({ workspaceId })
+    if (!props.skipSmartSalesPush && contact) {
+      integrationSmartSalesService.pushSavedContact(workspaceId, contact.id)
+    }
     return contact
   }
 
   async update(
-    ctx: { workspaceId: string; id: string },
+    ctx: { workspaceId: string; id: string; skipSmartSalesPush?: boolean },
     data: ContactWriteData,
     tx: DatabaseClient = db,
   ): Promise<ContactModel> {
@@ -195,6 +200,9 @@ class ContactService extends BaseService {
       .where(eq(contactModel.id, ctx.id))
       .returning()
     await this.invalidate({ workspaceId: ctx.workspaceId, ids: [ctx.id] })
+    if (!ctx.skipSmartSalesPush && updated) {
+      integrationSmartSalesService.pushSavedContact(ctx.workspaceId, ctx.id)
+    }
     return updated
   }
 
@@ -349,6 +357,7 @@ class ContactService extends BaseService {
       workspaceId,
       create: async (tx) => {
         const newContact = await this.insert({
+          skipSmartSalesPush: true,
           workspaceId,
           data: { ...identifierData, ...data },
           tx,
@@ -389,6 +398,7 @@ class ContactService extends BaseService {
     }
 
     const { contact, contactInbox } = result.value
+    integrationSmartSalesService.pushSavedContact(workspaceId, contact.id)
 
     if (avatar) {
       const avatarPath = await this.resolveAvatarPath(

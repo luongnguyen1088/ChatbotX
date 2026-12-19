@@ -1,7 +1,57 @@
-import { and, type DatabaseClient, db, eq } from "../client"
-import { inboxOrderModel, integrationSmartSalesModel } from "../schema"
+import { and, type DatabaseClient, db, eq, sql } from "../client"
+import {
+  inboxOrderModel,
+  integrationSmartSalesModel,
+  smartSalesWebhookEventModel,
+} from "../schema"
 
 export const smartSalesRepository = {
+  // Serialize all inbound writes in a workspace, including phone/SKU fallback matching.
+  withWebhookLock<T>(
+    workspaceId: string,
+    fn: (tx: DatabaseClient) => Promise<T>,
+  ) {
+    return db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`smart-sales:${workspaceId}`}, 0))`,
+      )
+      return fn(tx)
+    })
+  },
+  findWebhookEvent: (
+    workspaceId: string,
+    eventId: string,
+    tx: DatabaseClient = db,
+  ) =>
+    tx.query.smartSalesWebhookEventModel.findFirst({
+      where: { workspaceId, eventId },
+    }),
+  async saveWebhookEvent(
+    data: typeof smartSalesWebhookEventModel.$inferInsert,
+    tx: DatabaseClient = db,
+  ) {
+    await tx
+      .insert(smartSalesWebhookEventModel)
+      .values(data)
+      .onConflictDoUpdate({
+        target: [
+          smartSalesWebhookEventModel.workspaceId,
+          smartSalesWebhookEventModel.eventId,
+        ],
+        set: {
+          status: data.status,
+          error: data.error ?? null,
+          processedAt: data.processedAt ?? null,
+        },
+      })
+  },
+  async updateWebhookSecret(workspaceId: string, webhookSecret: string) {
+    await db
+      .update(integrationSmartSalesModel)
+      .set({ webhookSecret })
+      .where(eq(integrationSmartSalesModel.workspaceId, workspaceId))
+  },
+
   findConfig: (workspaceId: string, tx: DatabaseClient = db) =>
     tx.query.integrationSmartSalesModel.findFirst({ where: { workspaceId } }),
   async saveConfig(

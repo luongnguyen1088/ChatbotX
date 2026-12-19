@@ -9,6 +9,9 @@ import { client } from "@/lib/orpc/orpc"
 type Warehouse = { id: string; name: string }
 export function SmartSalesSettings({ workspaceId }: { workspaceId: string }) {
   const t = useTranslations("smartSales")
+  const [webhookUrl, setWebhookUrl] = useState("")
+  const [webhookSecret, setWebhookSecret] = useState<string | null>(null)
+  const [revealed, setRevealed] = useState(false)
   const [baseUrl, setBaseUrl] = useState("")
   const [apiToken, setApiToken] = useState("")
   const [warehouseId, setWarehouseId] = useState("")
@@ -26,6 +29,7 @@ export function SmartSalesSettings({ workspaceId }: { workspaceId: string }) {
         if (!live) {
           return
         }
+        setWebhookUrl(`${window.location.origin}${s.webhookPath}`)
         setBaseUrl(s.baseUrl)
         setWarehouseId(s.defaultWarehouseId ?? "")
         setStoreName(s.storeName ?? "")
@@ -69,17 +73,52 @@ export function SmartSalesSettings({ workspaceId }: { workspaceId: string }) {
             isActive,
           },
         })
+        setWebhookUrl(`${window.location.origin}${result.webhookPath}`)
+        setWebhookSecret(null)
+        setRevealed(false)
         setConnected(result.connected)
         setApiToken("")
       }
       if (action === "disconnect") {
         await client.integrationSmartSalesAPIs.disconnect({ workspaceId })
+        setWebhookSecret(null)
+        setRevealed(false)
         setConnected(false)
         setApiToken("")
         setWarehouses([])
         setStoreName("")
       }
       toast.success(t("success"))
+    } catch {
+      toast.error(t("error"))
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function receiverAction(
+    action: "reveal" | "copySecret" | "rotate" | "copyUrl",
+  ) {
+    setBusy(true)
+    try {
+      if (action === "copyUrl") {
+        await navigator.clipboard.writeText(webhookUrl)
+        return
+      }
+      const secret =
+        action === "rotate"
+          ? await client.integrationSmartSalesAPIs.rotateWebhookSecret({
+              workspaceId,
+            })
+          : (webhookSecret ??
+            (await client.integrationSmartSalesAPIs.revealWebhookSecret({
+              workspaceId,
+            })))
+      setWebhookSecret(secret)
+      if (action === "copySecret" && secret) {
+        await navigator.clipboard.writeText(secret)
+      } else {
+        setRevealed(true)
+      }
     } catch {
       toast.error(t("error"))
     } finally {
@@ -143,6 +182,59 @@ export function SmartSalesSettings({ workspaceId }: { workspaceId: string }) {
         />
         {t("active")}
       </label>
+      {connected && (
+        <section className="space-y-2 rounded border p-3">
+          <h3 className="font-medium">{t("webhookReceiver")}</h3>
+          <p className="text-muted-foreground text-sm">
+            {t("webhookInstruction")}
+          </p>
+          <label className="block" htmlFor="ssm-webhook-url">
+            {t("webhookUrl")}
+          </label>
+          <Input id="ssm-webhook-url" readOnly value={webhookUrl} />
+          <Button
+            disabled={busy}
+            onClick={() => receiverAction("copyUrl")}
+            variant="outline"
+          >
+            {t("copy")}
+          </Button>
+          <label className="block" htmlFor="ssm-webhook-secret">
+            {t("webhookSecret")}
+          </label>
+          <Input
+            id="ssm-webhook-secret"
+            readOnly
+            type={revealed ? "text" : "password"}
+            value={webhookSecret ?? "????????"}
+          />
+          <div className="flex gap-2">
+            <Button
+              disabled={busy}
+              onClick={() =>
+                revealed ? setRevealed(false) : receiverAction("reveal")
+              }
+              variant="outline"
+            >
+              {t(revealed ? "hide" : "reveal")}
+            </Button>
+            <Button
+              disabled={busy}
+              onClick={() => receiverAction("copySecret")}
+              variant="outline"
+            >
+              {t("copy")}
+            </Button>
+            <Button
+              disabled={busy}
+              onClick={() => receiverAction("rotate")}
+              variant="outline"
+            >
+              {t("rotate")}
+            </Button>
+          </div>
+        </section>
+      )}
       <div className="flex gap-2">
         <Button disabled={busy} onClick={() => run("save")}>
           {t("save")}

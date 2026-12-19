@@ -4,6 +4,10 @@ import {
   DEFAULT_WORKSPACE_INBOX_SETTINGS,
 } from "@chatbotx.io/business/inbox-helpers"
 import {
+  type RealtimeEventData,
+  RealtimeEventType,
+} from "@chatbotx.io/partysocket-config"
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -45,6 +49,7 @@ import {
 } from "lucide-react"
 import Image from "next/image"
 import { useTranslations } from "next-intl"
+import usePartySocket from "partysocket/react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { useChatStore } from "@/features/chat/store/chat-store-provider"
@@ -52,6 +57,7 @@ import type { GetContactResponse } from "@/features/contacts/schemas/query"
 import { useAssignmentCollision } from "@/features/conversations/assignment-collision"
 import { assigneeDisplayName } from "@/features/conversations/utils/assignee"
 import { createMessageAction } from "@/features/messages/actions/create-message.action"
+import { useTenantSettings } from "@/features/tenant"
 import { useUserStore } from "@/features/users/provider/user-store-context"
 import { getInboxSettingsAction } from "@/features/workspaces/actions/inbox-settings.action"
 import { authClient } from "@/lib/auth/auth-client"
@@ -93,6 +99,7 @@ export function InboxOrdersPanel({
   contact: GetContactResponse
   onContactRefresh: () => void
 }) {
+  const { wsUrl } = useTenantSettings()
   const p2 = useTranslations("inboxPass2")
   const [qr, setQr] = useState(DEFAULT_WORKSPACE_INBOX_SETTINGS.vietQr)
   const [qrPreviewId, setQrPreviewId] = useState<string | null>(null)
@@ -231,6 +238,28 @@ export function InboxOrdersPanel({
       setOrders(rows)
     }
   }, [workspaceId, contact.id])
+  usePartySocket({
+    host: wsUrl,
+    room: workspaceId,
+    party: "workspaces",
+    query: async () => ({
+      token: (await authClient.oneTimeToken.generate()).data?.token,
+    }),
+    onMessage(event) {
+      try {
+        const message = JSON.parse(event.data) as RealtimeEventData
+        if (
+          message.eventType === RealtimeEventType.smartSalesSynced &&
+          (!message.data.contactId || message.data.contactId === contact.id)
+        ) {
+          refresh().catch(() => toast.error(t("error")))
+          onContactRefresh()
+        }
+      } catch {
+        /* Ignore unrelated/malformed realtime messages. */
+      }
+    },
+  })
   useEffect(() => {
     let live = true
     client.integrationSmartSalesAPIs
@@ -619,6 +648,15 @@ export function InboxOrdersPanel({
               <Badge className={statusColors[order.status]}>
                 {t(order.status)}
               </Badge>
+            </div>
+            <div className="mb-2 flex flex-wrap gap-1">
+              {order.source && <Badge variant="outline">{order.source}</Badge>}
+              {order.shippingStatus && (
+                <Badge variant="outline">{order.shippingStatus}</Badge>
+              )}
+              {order.reconciliationStatus && (
+                <Badge variant="outline">{order.reconciliationStatus}</Badge>
+              )}
             </div>
             <p className="inline-flex rounded-full bg-emerald-100 px-2 py-1 font-semibold text-emerald-900">
               {t("total")}: {money(order.total)} · {t("cod")}:{" "}

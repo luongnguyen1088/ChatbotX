@@ -7,6 +7,7 @@ import {
   pgEnum,
   pgTable,
   text,
+  uniqueIndex,
 } from "drizzle-orm/pg-core"
 import { inventoryPolicyTypes } from "../partials/product"
 import { bigintAsString, sharedColumns } from "../partials/shared"
@@ -28,6 +29,9 @@ export const productModel = pgTable(
     taxes: doublePrecision().default(0).notNull(),
     discount: doublePrecision().default(0).notNull(),
     sku: text(),
+    externalSource: text(),
+    externalProductId: text(),
+    warehouseStocks: jsonb().$type<Record<string, number>>(),
     inventoryPolicy: inventoryPolicy().default("dont_track").notNull(),
     inventoryQuantity: integer().default(0).notNull(),
     allowOutOfStockPurchase: boolean().default(false).notNull(),
@@ -52,6 +56,11 @@ export const productModel = pgTable(
       }),
   },
   (table) => [
+    uniqueIndex("Product_workspaceId_externalSource_externalProductId_key").on(
+      table.workspaceId,
+      table.externalSource,
+      table.externalProductId,
+    ),
     index("Product_workspaceId_idx").using(
       "btree",
       table.workspaceId.asc().nullsLast(),

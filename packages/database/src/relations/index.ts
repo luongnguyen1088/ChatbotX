@@ -88,6 +88,7 @@ import { savedReplyRelations } from "./save-reply"
 import { sequenceRelations } from "./sequence"
 import { sequenceDispatchRelations } from "./sequence-dispatch"
 import { sequenceStepRelations } from "./sequence-step"
+import { smartSalesWebhookEventRelations } from "./smart-sales-webhook-event"
 import { spreadsheetRelations } from "./spreadsheet"
 import { tagRelations } from "./tag"
 import { tagChannelRelations } from "./tag-channel"
@@ -206,6 +207,7 @@ export const relations = {
   ...analyticsSequenceEventRelations,
   ...analyticsFlowNodeEventRelations,
   ...productRelations,
+  ...smartSalesWebhookEventRelations,
   ...coexistSyncRunRelations,
   ...userPersistentMenuRelations,
 }

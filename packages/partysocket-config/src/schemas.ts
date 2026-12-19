@@ -1,4 +1,5 @@
 export const RealtimeEventType = {
+  smartSalesSynced: "smartSalesSynced",
   presenceUpdated: "presence:updated",
   messageCreated: "messageCreated",
   messageDeleted: "messageDeleted",
@@ -81,7 +82,18 @@ export type RealtimeEventNotifyExportResult = {
   }
 }
 
+export type RealtimeEventSmartSalesSynced = {
+  eventType: typeof RealtimeEventType.smartSalesSynced
+  data: {
+    entity: string
+    batch?: boolean
+    contactId?: string
+    orderId?: string
+  }
+}
+
 export type RealtimeEventData =
+  | RealtimeEventSmartSalesSynced
   | RealtimeEventPresenceUpdated
   | RealtimeEventCreateMessage
   | RealtimeEventMessageDeleted

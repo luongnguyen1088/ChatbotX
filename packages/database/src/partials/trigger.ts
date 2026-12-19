@@ -19,6 +19,9 @@ export const triggerActions = z.enum([
 export type TriggerAction = z.infer<typeof triggerActions>
 
 export const triggerEventTypes = z.enum([
+  "smartSalesOrderCreated",
+  "smartSalesOrderUpdated",
+  "smartSalesOrderCancelled",
   "tagApplied",
   "tagRemoved",
   "customFieldValueChanged",

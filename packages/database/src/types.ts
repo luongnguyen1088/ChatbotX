@@ -159,3 +159,6 @@ export type IntegrationSmartSalesModel =
   typeof schema.integrationSmartSalesModel.$inferSelect
 
 export type InboxOrderModel = typeof schema.inboxOrderModel.$inferSelect
+
+export type SmartSalesWebhookEventModel =
+  typeof schema.smartSalesWebhookEventModel.$inferSelect

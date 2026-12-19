@@ -99,6 +99,16 @@ export class TriggerMatcherService {
 
   private mapEventTypeToConditionTypes(eventType: string): string[] {
     const mapping: Record<string, string[]> = {
+      [triggerEventTypes.enum.smartSalesOrderCreated]: [
+        triggerEventTypes.enum.smartSalesOrderCreated,
+      ],
+      [triggerEventTypes.enum.smartSalesOrderUpdated]: [
+        triggerEventTypes.enum.smartSalesOrderUpdated,
+      ],
+      [triggerEventTypes.enum.smartSalesOrderCancelled]: [
+        triggerEventTypes.enum.smartSalesOrderCancelled,
+      ],
+
       [triggerEventTypes.enum.tagApplied]: [triggerEventTypes.enum.tagApplied],
       [triggerEventTypes.enum.tagRemoved]: [triggerEventTypes.enum.tagRemoved],
       [triggerEventTypes.enum.customFieldValueChanged]: [

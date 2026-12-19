@@ -60,6 +60,11 @@ export const inboxOrderModel = pgTable(
     idempotencyKey: text().notNull(),
     externalOrderId: text(),
     externalOrderCode: text(),
+    externalStatus: text(),
+    reconciliationStatus: text(),
+    shippingStatus: text(),
+    source: text(),
+    orderMetadata: jsonb().$type<Record<string, unknown>>(),
     warehouseId: text().notNull(),
     warehouseName: text(),
     customerName: text().notNull(),
@@ -84,6 +89,10 @@ export const inboxOrderModel = pgTable(
     syncPayload: jsonb().$type<InboxOrderPayload>().notNull(),
   },
   (t) => [
+    uniqueIndex("InboxOrder_workspaceId_externalOrderId_key").on(
+      t.workspaceId,
+      t.externalOrderId,
+    ),
     uniqueIndex("InboxOrder_idempotencyKey_key").on(t.idempotencyKey),
     index("InboxOrder_workspaceId_contactId_idx").on(
       t.workspaceId,

@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto"
 import { db } from "@chatbotx.io/database/client"
 import { smartSalesRepository } from "@chatbotx.io/database/repositories"
 import { encryptUtils } from "@chatbotx.io/encryption"
@@ -10,6 +11,10 @@ import {
   IntegrationSmartSalesService,
   integrationSmartSalesService,
 } from "../src/integration-smart-sales/service"
+import {
+  normalizeSmartSalesPhone,
+  verifySmartSalesSignature,
+} from "../src/integration-smart-sales/webhook.schema"
 
 vi.mock("../src/conversation/service", () => ({
   conversationService: { claimIfUnassigned: vi.fn() },
@@ -637,5 +642,115 @@ describe("Order validation shared by API and dialog", () => {
   })
   it("accepts valid order and zero price", () => {
     expect(createInboxOrderSchema.safeParse(input).success).toBe(true)
+  })
+})
+
+describe("Smart Sales inbound signatures", () => {
+  const timestamp = "1800000000"
+  const now = Number(timestamp) * 1000
+  const raw = '{"event":"sync.ping"}'
+  const signature = `sha256=${createHmac("sha256", "secret").update(`${timestamp}.${raw}`).digest("hex")}`
+  it("verifies the exact raw body", () => {
+    expect(
+      verifySmartSalesSignature("secret", timestamp, signature, raw, now),
+    ).toBe(true)
+    expect(
+      verifySmartSalesSignature("secret", timestamp, signature, `${raw} `, now),
+    ).toBe(false)
+  })
+  it("rejects stale, future, missing and malformed authentication", () => {
+    expect(
+      verifySmartSalesSignature(
+        "secret",
+        timestamp,
+        signature,
+        raw,
+        now + 301_000,
+      ),
+    ).toBe(false)
+    expect(
+      verifySmartSalesSignature(
+        "secret",
+        timestamp,
+        signature,
+        raw,
+        now - 301_000,
+      ),
+    ).toBe(false)
+    expect(
+      verifySmartSalesSignature("secret", timestamp, "sha256=abc", raw, now),
+    ).toBe(false)
+    expect(
+      verifySmartSalesSignature("secret", "NaN", signature, raw, now),
+    ).toBe(false)
+    expect(verifySmartSalesSignature("secret", null, null, raw, now)).toBe(
+      false,
+    )
+    expect(
+      verifySmartSalesSignature(
+        "secret",
+        timestamp,
+        signature,
+        raw,
+        now + 300_000,
+      ),
+    ).toBe(true)
+  })
+  it.each([
+    "+84 (901) 234-567",
+    "84.901.234.567",
+    "0901234567",
+  ])("normalizes %s", (phone) => {
+    expect(normalizeSmartSalesPhone(phone)).toBe("0901234567")
+  })
+})
+describe("Smart Sales outbound contact push", () => {
+  it("uses the upsert-customer contract", async () => {
+    respond({ ok: true })
+    await new IntegrationSmartSalesService().pushContactToSmartSales("1", {
+      id: "2",
+      name: "Buyer",
+      phone: "0901234567",
+      address: "Street",
+    })
+    expect(fetch).toHaveBeenCalledWith(
+      new URL(`${config.baseUrl}/api/integrations/chatbotx`),
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({ Authorization: "Bearer secret" }),
+        body: JSON.stringify({
+          action: "upsert-customer",
+          customer: { name: "Buyer", phone: "0901234567", address: "Street" },
+          contactId: "2",
+          workspaceId: "1",
+        }),
+      }),
+    )
+  })
+  it("swallows remote failures and skips empty phone/inactive integrations", async () => {
+    respond({ ok: false }, 503)
+    await expect(
+      new IntegrationSmartSalesService().pushContactToSmartSales("1", {
+        id: "2",
+        name: "Buyer",
+        phone: "0901234567",
+      }),
+    ).resolves.toBeUndefined()
+    vi.mocked(fetch).mockClear()
+    await new IntegrationSmartSalesService().pushContactToSmartSales("1", {
+      id: "2",
+      name: "Buyer",
+      phone: " ",
+    })
+    vi.mocked(smartSalesRepository.findConfig).mockResolvedValueOnce({
+      ...config,
+      isActive: false,
+    } as never)
+    await new IntegrationSmartSalesService().pushContactToSmartSales("1", {
+      id: "2",
+      name: "Buyer",
+      phone: "0901234567",
+    })
+    expect(fetch).not.toHaveBeenCalled()
   })
 })

@@ -8,6 +8,10 @@ import { hasActiveTriggers } from "./cache"
 import { isWorkerContext } from "./context"
 
 const SUPPORTED_EVENT_TYPES: Set<TriggerEventType> = new Set([
+  triggerEventTypes.enum.smartSalesOrderCreated,
+  triggerEventTypes.enum.smartSalesOrderUpdated,
+  triggerEventTypes.enum.smartSalesOrderCancelled,
+
   triggerEventTypes.enum.tagApplied,
   triggerEventTypes.enum.tagRemoved,
   triggerEventTypes.enum.customFieldValueChanged,

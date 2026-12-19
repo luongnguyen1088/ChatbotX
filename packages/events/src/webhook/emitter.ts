@@ -8,6 +8,10 @@ import { hasActiveWebhooks } from "./cache"
 import { isWebhookContext } from "./context"
 
 const SUPPORTED_EVENT_TYPES: Set<TriggerEventType> = new Set([
+  triggerEventTypes.enum.smartSalesOrderCreated,
+  triggerEventTypes.enum.smartSalesOrderUpdated,
+  triggerEventTypes.enum.smartSalesOrderCancelled,
+
   triggerEventTypes.enum.tagApplied,
   triggerEventTypes.enum.tagRemoved,
   triggerEventTypes.enum.customFieldValueChanged,
@@ -31,7 +35,16 @@ class WebhookEventEmitterImpl extends BaseEventEmitter {
     workspaceId: string,
     sourceId?: string,
   ): Promise<boolean> {
-    if (!isWebhookContext()) {
+    if (
+      !(
+        isWebhookContext() ||
+        [
+          "smartSalesOrderCreated",
+          "smartSalesOrderUpdated",
+          "smartSalesOrderCancelled",
+        ].includes(eventType)
+      )
+    ) {
       return false
     }
 

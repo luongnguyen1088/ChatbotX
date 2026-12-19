@@ -63,3 +63,15 @@ export const createDefaultFn =
 export const createDefaultFnWithSourceId =
   <T extends TriggerEventType>(type: T) =>
   () => ({ type, sourceId: "" })
+
+export const smartSalesOrderCreated = createSimpleCondition(
+  triggerEventTypes.enum.smartSalesOrderCreated,
+)
+
+export const smartSalesOrderUpdated = createSimpleCondition(
+  triggerEventTypes.enum.smartSalesOrderUpdated,
+)
+
+export const smartSalesOrderCancelled = createSimpleCondition(
+  triggerEventTypes.enum.smartSalesOrderCancelled,
+)

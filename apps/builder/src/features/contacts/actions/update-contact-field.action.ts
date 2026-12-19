@@ -1,6 +1,9 @@
 "use server"
 
-import { contactService } from "@chatbotx.io/business"
+import {
+  contactService,
+  integrationSmartSalesService,
+} from "@chatbotx.io/business"
 import { db } from "@chatbotx.io/database/client"
 import {
   type FillableContactKey,
@@ -67,7 +70,11 @@ export const updateContactFields = async (
 
   await db.transaction(async (tx) => {
     if (Object.keys(contactFields).length > 0) {
-      await contactService.update(ctx, contactFields, tx)
+      await contactService.update(
+        { ...ctx, skipSmartSalesPush: true },
+        contactFields,
+        tx,
+      )
     }
 
     if (Object.keys(customFields).length > 0) {
@@ -91,4 +98,9 @@ export const updateContactFields = async (
       }
     }
   })
+  await contactService.invalidate({
+    workspaceId: ctx.workspaceId,
+    ids: [ctx.id],
+  })
+  integrationSmartSalesService.pushSavedContact(ctx.workspaceId, ctx.id)
 }

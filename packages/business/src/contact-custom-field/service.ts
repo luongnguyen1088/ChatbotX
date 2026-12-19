@@ -4,8 +4,11 @@ import { emitCustomFieldChanged } from "@chatbotx.io/events"
 import { createId, isNumericId } from "@chatbotx.io/utils"
 import { BaseService } from "../base.service"
 import { notFoundException } from "../errors"
+import { integrationSmartSalesService } from "../integration-smart-sales/service"
 
 type SetValuesInput = {
+  skipSmartSalesPush?: boolean
+  suppressEvents?: boolean
   workspaceId: string
   contactId: string
   fields: Array<{ customFieldId: string; value: string }>
@@ -72,7 +75,7 @@ class ContactCustomFieldService extends BaseService {
       )
     })
 
-    for (const customField of customFields) {
+    for (const customField of input.suppressEvents ? [] : customFields) {
       const field = fields.find((f) => f.customFieldId === customField.id)
       if (!field) {
         continue
@@ -89,6 +92,12 @@ class ContactCustomFieldService extends BaseService {
     }
 
     await this.invalidate({ workspaceId, contactId })
+    if (
+      !input.skipSmartSalesPush &&
+      customFields.some((field) => field.name === "address")
+    ) {
+      integrationSmartSalesService.pushSavedContact(workspaceId, contactId)
+    }
   }
 
   async clearByContactId(input: {

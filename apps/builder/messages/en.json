@@ -2608,6 +2608,9 @@
   "trigger": {
     "when": "When this happens",
     "conditions": {
+      "smartSalesOrderCreated": "Smart Sales order created",
+      "smartSalesOrderUpdated": "Smart Sales order updated",
+      "smartSalesOrderCancelled": "Smart Sales order cancelled",
       "tagApplied": "Tag Applied",
       "tagRemoved": "Tag Removed",
       "dateTimeBasedTrigger": "DateTime Based Trigger",
@@ -3042,6 +3045,13 @@
     "assignedStaff": "Assigned agent"
   },
   "smartSales": {
+    "webhookReceiver": "Webhook Receiver",
+    "webhookInstruction": "Paste this URL and secret into Sales Manager. Rotating the secret requires updating Sales Manager. Workspace owners can reveal or rotate it.",
+    "webhookUrl": "Webhook URL",
+    "webhookSecret": "Webhook Secret",
+    "reveal": "Reveal",
+    "hide": "Hide",
+    "rotate": "Rotate",
     "ordersTab": "Orders",
     "orderCount": "Order count",
     "totalSpend": "Total spend",

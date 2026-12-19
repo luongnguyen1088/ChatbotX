@@ -2584,6 +2584,9 @@
   "trigger": {
     "when": "Khi điều này xảy ra",
     "conditions": {
+      "smartSalesOrderCreated": "??n Smart Sales ???c t?o",
+      "smartSalesOrderUpdated": "??n Smart Sales ???c c?p nh?t",
+      "smartSalesOrderCancelled": "??n Smart Sales b? h?y",
       "tagApplied": "Thẻ được áp dụng",
       "tagRemoved": "Thẻ bị xóa",
       "dateTimeBasedTrigger": "Kích hoạt tự động dựa trên ngày giờ",
@@ -3048,6 +3051,13 @@
     "assignedStaff": "Nhân viên phụ trách"
   },
   "smartSales": {
+    "webhookReceiver": "Nh?n Webhook",
+    "webhookInstruction": "D?n URL v? m? b? m?t n?y v?o Sales Manager. Sau khi ??i m?, h?y c?p nh?t l?i trong Sales Manager. Ch? workspace c? th? xem v? ??i m?.",
+    "webhookUrl": "URL Webhook",
+    "webhookSecret": "M? b? m?t Webhook",
+    "reveal": "Hi?n",
+    "hide": "?n",
+    "rotate": "??i m?",
     "ordersTab": "Đơn hàng",
     "orderCount": "Số đơn hàng",
     "totalSpend": "Tổng chi tiêu",

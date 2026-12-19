@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto"
+import { db } from "@chatbotx.io/database/client"
 import { smartSalesRepository } from "@chatbotx.io/database/repositories"
 import { encryptedDataSchema, encryptUtils } from "@chatbotx.io/encryption"
 import { z } from "zod"
@@ -55,12 +57,106 @@ export const remoteOrderSchema = z.object({
 const TRAILING_SLASHES = /\/+$/
 
 export class IntegrationSmartSalesService extends BaseService {
+  async assertAdmin(workspaceId: string, userId: string) {
+    const member = await db.query.workspaceMemberModel.findFirst({
+      where: { workspaceId, userId },
+    })
+    if (member?.role !== "owner") {
+      throw new Error("Workspace administrator required")
+    }
+  }
+  async webhookSecret(workspaceId: string) {
+    const row = await this.findByWorkspaceId(workspaceId)
+    if (!(row?.isActive && row.webhookSecret)) {
+      return null
+    }
+    return encryptUtils.decryptText(
+      encryptedDataSchema.parse(JSON.parse(row.webhookSecret)),
+    )
+  }
+  async revealWebhookSecret(workspaceId: string) {
+    const row = await this.findByWorkspaceId(workspaceId)
+    return row?.webhookSecret
+      ? encryptUtils.decryptText(
+          encryptedDataSchema.parse(JSON.parse(row.webhookSecret)),
+        )
+      : null
+  }
+  async rotateWebhookSecret(workspaceId: string) {
+    if (!(await this.findByWorkspaceId(workspaceId))) {
+      throw new Error("Smart Sales not configured")
+    }
+    const secret = randomBytes(32).toString("hex")
+    await smartSalesRepository.updateWebhookSecret(
+      workspaceId,
+      JSON.stringify(await encryptUtils.encryptText(secret)),
+    )
+    return secret
+  }
+  async pushSavedContact(workspaceId: string, contactId: string) {
+    try {
+      const contact = await db.query.contactModel.findFirst({
+        where: { workspaceId, id: contactId },
+      })
+      if (!contact) {
+        return
+      }
+      const field = await db.query.customFieldModel.findFirst({
+        where: { workspaceId, name: "address", type: "shortText" },
+      })
+      const value = field
+        ? await db.query.contactCustomFieldModel.findFirst({
+            where: { contactId, customFieldId: field.id },
+          })
+        : null
+      await this.pushContactToSmartSales(workspaceId, {
+        id: contactId,
+        name: contact.fullName ?? "",
+        phone: contact.phoneNumber ?? "",
+        address: value?.value ?? undefined,
+      })
+    } catch {
+      // Contact saves must survive remote/configuration/read failures.
+    }
+  }
+  async pushContactToSmartSales(
+    workspaceId: string,
+    contact: { id: string; name: string; phone: string; address?: string },
+  ) {
+    if (!contact.phone.trim()) {
+      return
+    }
+    try {
+      const row = await this.findByWorkspaceId(workspaceId)
+      if (!(row?.isActive && row.autoSyncContact)) {
+        return
+      }
+      const config = await this.credentials(workspaceId)
+      await this.request(config.baseUrl, config.apiToken, undefined, {
+        action: "upsert-customer",
+        customer: {
+          name: contact.name,
+          phone: contact.phone,
+          ...(contact.address === undefined
+            ? {}
+            : { address: contact.address }),
+        },
+        contactId: contact.id,
+        workspaceId,
+      })
+    } catch {
+      // Best effort: never fail a local Contact write when SSM is unavailable.
+    }
+  }
+
   findByWorkspaceId(workspaceId: string) {
     return smartSalesRepository.findConfig(workspaceId)
   }
   async getPublicStatus(workspaceId: string) {
     const row = await this.findByWorkspaceId(workspaceId)
     return {
+      webhookPath: `/api/integrations/smart-sales/webhook/${workspaceId}`,
+      hasWebhookSecret: !!row?.webhookSecret,
       connected: !!row,
       isActive: row?.isActive ?? false,
       baseUrl: row?.baseUrl ?? "",
@@ -169,7 +265,13 @@ export class IntegrationSmartSalesService extends BaseService {
     if (input.defaultWarehouseId && !warehouse) {
       throw new Error("Invalid warehouse")
     }
+    const previous = await this.findByWorkspaceId(workspaceId)
     await smartSalesRepository.saveConfig({
+      webhookSecret:
+        previous?.webhookSecret ??
+        JSON.stringify(
+          await encryptUtils.encryptText(randomBytes(32).toString("hex")),
+        ),
       workspaceId,
       baseUrl,
       apiToken: JSON.stringify(await encryptUtils.encryptText(apiToken)),

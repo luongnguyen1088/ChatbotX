@@ -198,3 +198,20 @@ export const emitSequenceUnsubscribed = async (
     sequenceId,
     sequenceName,
   )
+
+export const emitSmartSalesOrder = async (
+  eventType:
+    | "smartSalesOrderCreated"
+    | "smartSalesOrderUpdated"
+    | "smartSalesOrderCancelled",
+  workspaceId: string,
+  contactId: string,
+  metadata: Record<string, unknown>,
+) =>
+  await emitToAllEmitters(
+    "smartSalesOrder",
+    eventType,
+    workspaceId,
+    contactId,
+    metadata,
+  )

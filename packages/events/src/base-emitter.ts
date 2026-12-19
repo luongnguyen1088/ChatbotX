@@ -55,6 +55,18 @@ export abstract class BaseEventEmitter {
     await this.emitToQueue(eventType, data)
   }
 
+  async smartSalesOrder(
+    eventType:
+      | "smartSalesOrderCreated"
+      | "smartSalesOrderUpdated"
+      | "smartSalesOrderCancelled",
+    workspaceId: string,
+    contactId: string,
+    metadata: Record<string, unknown>,
+  ): Promise<void> {
+    await this.emit(eventType, { workspaceId, contactId, metadata })
+  }
+
   async tagApplied(
     workspaceId: string,
     contactId: string,
