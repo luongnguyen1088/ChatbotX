@@ -17,6 +17,7 @@ import {
   PanelRightCloseIcon,
   PanelRightOpenIcon,
   PhoneIcon,
+  PinIcon,
   StarIcon,
 } from "lucide-react"
 import { useTranslations } from "next-intl"
@@ -29,6 +30,7 @@ import { getContactInitials, useAvatarUrl } from "../contacts/utils"
 import { disableBotAction } from "../conversations/actions/disable-bot.action"
 import { enableBotAction } from "../conversations/actions/enable-bot.action"
 import { followConversationAction } from "../conversations/actions/follow-conversation.action"
+import { pinConversationAction } from "../conversations/actions/pin-conversation.action"
 import { unfollowConversationAction } from "../conversations/actions/unfollow-conversation.action"
 import { unreadConversationAction } from "../conversations/actions/unread-conversation.action"
 import { UpdateConversationAssignee } from "../conversations/components/update-conversation-assignee"
@@ -84,6 +86,20 @@ export default function MessageHead() {
       toast.error(error.serverError)
     }
   }
+  const { execute: togglePin, isExecuting: isPinning } = useAction(
+    pinConversationAction.bind(null, workspaceId),
+    {
+      onSuccess: ({ data, input }) => {
+        if (activeConversationId) {
+          updateConversation(input.conversationId, {
+            pinnedAt: data?.pinnedAt ?? (input.pinned ? new Date() : null),
+          })
+        }
+        loadInboxCounts(workspaceId)
+      },
+      onError: actionError,
+    },
+  )
   const { execute: markUnread, isExecuting: isMarkingUnread } = useAction(
     unreadConversationAction.bind(
       null,
@@ -201,6 +217,34 @@ export default function MessageHead() {
             />
           </div>
         </div>
+        <Button
+          aria-label={t(
+            activeConversation?.pinnedAt
+              ? "inboxWave3a.unpin"
+              : "inboxWave3a.pin",
+          )}
+          disabled={isPinning || !activeConversationId}
+          onClick={() =>
+            togglePin({
+              conversationId: activeConversationId ?? "",
+              pinned: !activeConversation?.pinnedAt,
+            })
+          }
+          size="icon"
+          title={t(
+            activeConversation?.pinnedAt
+              ? "inboxWave3a.unpin"
+              : "inboxWave3a.pin",
+          )}
+          type="button"
+          variant="ghost"
+        >
+          <PinIcon
+            className={
+              activeConversation?.pinnedAt ? "size-4 text-amber-600" : "size-4"
+            }
+          />
+        </Button>
         <ConversationReminder
           conversation={activeConversation}
           key={activeConversation.id}

@@ -27,6 +27,10 @@ export type ConversationFilters = {
   status?: ConversationStatus[]
   kind?: "all" | "message" | "comment"
   hasPhone?: "all" | "with_phone" | "without_phone"
+  tagMatchMode?: "any" | "all"
+  excludeContactTagIds?: string[]
+  dateFrom?: string
+  dateTo?: string
   contactTagIds?: string[]
   searchScope?: "all" | "contact" | "message"
   keyword?: string
@@ -35,6 +39,7 @@ export type ConversationFilters = {
     | "unread"
     | "followUp"
     | "reminderDue"
+    | "pinned"
     | "archived"
     | "blocked"
   )[]
@@ -195,6 +200,9 @@ function writePreference(key: string, value: boolean) {
   }
 }
 
+export const pinnedFirst = (items: ListConversationItemResource[]) =>
+  [...items].sort((a, b) => Number(!!b.pinnedAt) - Number(!!a.pinnedAt))
+
 export const createChatStore = () => {
   let countsRequest = 0
   let conversationsRequest = 0
@@ -257,10 +265,10 @@ export const createChatStore = () => {
 
     prependConversation: (newConversation: ListConversationItemResource) =>
       set((state) => ({
-        conversations: [
+        conversations: pinnedFirst([
           newConversation,
           ...state.conversations.filter((c) => c.id !== newConversation.id),
-        ],
+        ]),
       })),
 
     loadMoreConversations: async (workspaceId: string) => {
@@ -324,9 +332,8 @@ export const createChatStore = () => {
         }
 
         set({
-          conversations: appendUniqueConversations(
-            conversations,
-            newConversations,
+          conversations: pinnedFirst(
+            appendUniqueConversations(conversations, newConversations),
           ),
           nextCursorConversation: nextCursor,
           isLoadingConversation: false,
@@ -389,7 +396,7 @@ export const createChatStore = () => {
         conversation.unreadCount = 0
 
         updatedConversations[conversationIndex] = conversation
-        set({ conversations: updatedConversations })
+        set({ conversations: pinnedFirst(updatedConversations) })
       }
     },
 
@@ -444,7 +451,7 @@ export const createChatStore = () => {
         }
 
         updatedConversations[conversationIndex] = conversation
-        set({ conversations: updatedConversations })
+        set({ conversations: pinnedFirst(updatedConversations) })
       }
     },
 
@@ -616,7 +623,9 @@ export const createChatStore = () => {
         updatedConversations.splice(conversationIndex, 1)
 
         // Add to the beginning of the list
-        set({ conversations: [conversation, ...updatedConversations] })
+        set({
+          conversations: pinnedFirst([conversation, ...updatedConversations]),
+        })
       } else {
         // New conversation, we'll need basic details
         const newConversation =
@@ -666,7 +675,7 @@ export const createChatStore = () => {
           ...data,
         } as ListConversationItemResource
 
-        set({ conversations: updatedConversations })
+        set({ conversations: pinnedFirst(updatedConversations) })
       }
     },
 
@@ -692,7 +701,7 @@ export const createChatStore = () => {
           } as ListConversationItemResource
         }
       }
-      set({ conversations: updatedConversations })
+      set({ conversations: pinnedFirst(updatedConversations) })
     },
 
     handleNewMessage: async (message: MessageResourceWithRelations) => {

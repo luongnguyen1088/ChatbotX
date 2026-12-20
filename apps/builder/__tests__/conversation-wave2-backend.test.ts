@@ -19,6 +19,8 @@ const mocks = vi.hoisted(() => ({
   seed: vi.fn(),
   counts: vi.fn(),
   access: vi.fn(),
+  scope: vi.fn(),
+  conversationAccess: vi.fn(),
 }))
 vi.mock("@chatbotx.io/business", () => ({
   conversationService: {
@@ -27,6 +29,11 @@ vi.mock("@chatbotx.io/business", () => ({
     getInboxCounts: mocks.counts,
   },
   seedInboxStarterPresets: mocks.seed,
+  assertInboxAllowed: vi.fn(),
+}))
+vi.mock("../src/features/conversations/queries/member-inbox-scope", () => ({
+  getCurrentMemberInboxScope: mocks.scope,
+  assertCurrentMemberConversationAccess: mocks.conversationAccess,
 }))
 vi.mock("@/lib/auth/utils", () => ({
   assertCurrentUserCanAccessChatbot: mocks.access,
@@ -43,7 +50,21 @@ vi.mock("@chatbotx.io/database/queries", () => ({
   applyContactFilter: () => ({}),
 }))
 
-beforeEach(() => vi.clearAllMocks())
+const fullScope = {
+  isFullAccess: true,
+  allowedInboxIds: null,
+  onlyAssignedToUserId: null,
+  allowedTeamIds: [],
+  canViewContactPii: true,
+}
+beforeEach(() => {
+  vi.clearAllMocks()
+  mocks.scope.mockResolvedValue({ user: { id: "2" }, scope: fullScope })
+  mocks.conversationAccess.mockResolvedValue({
+    user: { id: "2" },
+    scope: fullScope,
+  })
+})
 const dialect = {
   sqlToQuery: (query: SQL) =>
     query.toQuery({
@@ -127,7 +148,11 @@ test("counts use the authorized workspace and preserve reminderDue", async () =>
   mocks.access.mockResolvedValue({ user: { id: "2" } })
   mocks.counts.mockResolvedValue({ reminderDue: 3 })
   expect(await getConversationCounts("10")).toEqual({ reminderDue: 3 })
-  expect(mocks.counts).toHaveBeenCalledWith({ workspaceId: "10", userId: "2" })
+  expect(mocks.counts).toHaveBeenCalledWith({
+    workspaceId: "10",
+    userId: "2",
+    scope: fullScope,
+  })
 })
 
 type InvokeAction = (props: {
@@ -160,6 +185,7 @@ test("actions use bound workspace and authenticated user rather than input overr
   expect(mocks.read).toHaveBeenCalledWith({
     workspaceId: "10",
     scope: "older_than_7d",
+    memberScope: fullScope,
     inboxId: "30",
   })
   await invoke(seedInboxPresetsAction, { userId: "evil", workspaceId: "evil" })

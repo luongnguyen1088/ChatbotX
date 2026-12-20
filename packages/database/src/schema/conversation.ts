@@ -25,6 +25,7 @@ export const conversationModel = pgTable(
     botEnabled: boolean().default(true).notNull(),
     botResumeAt: timestamp(timestampConfig),
     archivedAt: timestamp(timestampConfig),
+    pinnedAt: timestamp(timestampConfig),
     reminderAt: timestamp(timestampConfig),
     reminderNote: text(),
     reminderUserId: bigintAsString().references(() => userModel.id, {
@@ -64,6 +65,9 @@ export const conversationModel = pgTable(
     contactRepliedAt: timestamp(timestampConfig),
   },
   (table) => [
+    index("Conversation_workspaceId_pinnedAt_idx")
+      .on(table.workspaceId, table.pinnedAt.desc().nullsLast())
+      .where(sql`${table.pinnedAt} IS NOT NULL`),
     index("Conversation_workspaceId_reminderAt_idx")
       .on(table.workspaceId, table.reminderAt)
       .where(sql`${table.reminderAt} IS NOT NULL`),

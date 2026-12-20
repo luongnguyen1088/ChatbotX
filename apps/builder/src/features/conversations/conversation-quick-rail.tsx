@@ -17,6 +17,7 @@ import {
   MessageSquareIcon,
   PhoneIcon,
   PhoneOffIcon,
+  PinIcon,
   SettingsIcon,
   StarIcon,
   UserCheckIcon,
@@ -35,6 +36,7 @@ import { desktopNotificationsEnabled } from "../chat/utils/desktop-notifications
 const quickFilters = [
   { key: "all", icon: InboxIcon },
   { key: "reminderDue", icon: BellRingIcon },
+  { key: "pinned", icon: PinIcon },
   { key: "unread", icon: MailIcon },
   { key: "noAdminReply", icon: CornerUpLeftIcon },
   { key: "unassigned", icon: UserXIcon },
@@ -52,6 +54,7 @@ export function ConversationQuickRail({
   compact?: boolean
   workspaceId?: string
 }) {
+  const wave3a = useTranslations("inboxWave3a")
   const t = useTranslations("inboxUpgrade")
   const { filters, setFilters, inboxCounts, loadInboxCounts } = useChatStore(
     (state) => state,
@@ -103,6 +106,7 @@ export function ConversationQuickRail({
         const count =
           inboxCounts &&
           [
+            "pinned",
             "reminderDue",
             "unread",
             "noAdminReply",
@@ -117,7 +121,7 @@ export function ConversationQuickRail({
           : "bg-rose-500/15 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300"
         return (
           <Button
-            aria-label={t(key)}
+            aria-label={key === "pinned" ? wave3a("pinned") : t(key)}
             aria-pressed={selected}
             className={cn(
               "h-7 shrink-0 cursor-pointer gap-1.5 rounded-full px-2.5 font-medium text-[11px]",
@@ -131,7 +135,9 @@ export function ConversationQuickRail({
             variant="ghost"
           >
             <Icon className="size-3.5" />
-            {t(key === "all" ? "allShort" : key)}
+            {key === "pinned"
+              ? wave3a("pinned")
+              : t(key === "all" ? "allShort" : key)}
             {!!count && count > 0 && (
               <span
                 className={cn(

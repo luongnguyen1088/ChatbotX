@@ -31,6 +31,7 @@ import { isCloud, isCommunity } from "@/env"
 import { useWorkspaceId } from "@/hooks/routing"
 import { inviteWorkspaceMemberAction } from "../actions/invite-workspace-member.action"
 import { inviteWorkspaceMemberRequest } from "../schema/mutation"
+import { InboxPermissionFields } from "./inbox-permission-fields"
 export function InviteWorkspaceMemberDialog({
   atLimit = false,
 }: {
@@ -179,6 +180,7 @@ export function AddWorkspaceMemberForm({
               flows: false,
               contacts: false,
               onlyAssignedContacts: false,
+              allowedInboxIds: null,
               emailAndPhone: false,
               broadcast: false,
               ecommerce: false,
@@ -198,7 +200,8 @@ export function AddWorkspaceMemberForm({
       setValue("permissions.analytics", true)
       setValue("permissions.flows", true)
       setValue("permissions.contacts", true)
-      setValue("permissions.onlyAssignedContacts", true)
+      setValue("permissions.onlyAssignedContacts", false)
+      setValue("permissions.allowedInboxIds", null)
       setValue("permissions.emailAndPhone", true)
       setValue("permissions.broadcast", true)
       setValue("permissions.ecommerce", true)
@@ -217,8 +220,14 @@ export function AddWorkspaceMemberForm({
             name="permissions.superAdmin"
             required
           />
+          {isSuperAdmin && (
+            <p className="text-slate-600 text-xs">
+              {t("inboxWave3a.superAdminHelp")}
+            </p>
+          )}
           {!isSuperAdmin && (
             <>
+              <InboxPermissionFields />
               <SwitchField
                 formItemClassName="flex flex-row-reverse items-center justify-end gap-2"
                 label={t("fields.permissions.analytics")}
@@ -238,12 +247,14 @@ export function AddWorkspaceMemberForm({
                 required
               />
               <SwitchField
+                description={t("inboxWave3a.onlyAssignedHelp")}
                 formItemClassName="flex flex-row-reverse items-center justify-end gap-2"
                 label={t("fields.permissions.onlyAssignedContacts")}
                 name="permissions.onlyAssignedContacts"
                 required
               />
               <SwitchField
+                description={t("inboxWave3a.emailAndPhoneHelp")}
                 formItemClassName="flex flex-row-reverse items-center justify-end gap-2"
                 label={t("fields.permissions.emailAndPhone")}
                 name="permissions.emailAndPhone"

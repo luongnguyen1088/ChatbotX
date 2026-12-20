@@ -162,3 +162,6 @@ export type InboxOrderModel = typeof schema.inboxOrderModel.$inferSelect
 
 export type SmartSalesWebhookEventModel =
   typeof schema.smartSalesWebhookEventModel.$inferSelect
+
+export type WorkspaceMediaAssetModel =
+  typeof schema.workspaceMediaAssetModel.$inferSelect

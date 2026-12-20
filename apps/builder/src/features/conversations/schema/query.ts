@@ -17,6 +17,10 @@ export const listConversationsRequest = z.object({
   status: z.array(conversationStatuses).optional(),
   keyword: z.string().optional(),
   searchScope: z.enum(["all", "contact", "message"]).default("all").optional(),
+  tagMatchMode: z.enum(["any", "all"]).default("any").optional(),
+  excludeContactTagIds: z.array(zodBigintAsString()).optional(),
+  dateFrom: z.string().optional(),
+  dateTo: z.string().optional(),
   contactTagIds: z.array(zodBigintAsString()).optional(),
   kind: z.enum(["all", "message", "comment"]).optional(),
   hasPhone: z.enum(["all", "with_phone", "without_phone"]).optional(),
@@ -30,6 +34,7 @@ export const listConversationsRequest = z.object({
         "archived",
         "blocked",
         "reminderDue",
+        "pinned",
       ]),
     )
     .optional(),

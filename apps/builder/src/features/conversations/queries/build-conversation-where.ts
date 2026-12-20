@@ -1,13 +1,19 @@
+import type { MemberInboxScope } from "@chatbotx.io/business"
 import type { SQLWrapper } from "@chatbotx.io/database/client"
 import { sql } from "@chatbotx.io/database/client"
 import { applyContactFilter } from "@chatbotx.io/database/queries"
 import { parseBigIntId } from "@chatbotx.io/utils"
 import type { ListConversationsRequest } from "../schema/query"
-export type ConversationCursor = { lastActivityAt: Date | null; id: string }
+export type ConversationCursor = {
+  pinnedAt?: Date | null
+  lastActivityAt: Date | null
+  id: string
+}
 export function buildConversationWhere(
   workspaceId: string,
   input: Omit<ListConversationsRequest, "workspaceId">,
   cursor: ConversationCursor | null,
+  scope?: MemberInboxScope,
 ): Record<string, unknown> {
   const tags = input.tags ?? []
   const isArchiveView = tags.includes("archived")
@@ -26,21 +32,21 @@ export function buildConversationWhere(
 
   // ── Cursor condition ──────────────────────────────────────────────────────
   if (cursor) {
-    where.OR = cursor.lastActivityAt
+    const activityTail = cursor.lastActivityAt
       ? [
           { lastActivityAt: { lt: cursor.lastActivityAt } },
           { lastActivityAt: { isNull: true } },
-          {
-            lastActivityAt: cursor.lastActivityAt,
-            id: { lt: cursor.id },
-          },
+          { lastActivityAt: cursor.lastActivityAt, id: { lt: cursor.id } },
         ]
-      : [
-          {
-            lastActivityAt: { isNull: true },
-            id: { lt: cursor.id },
-          },
+      : [{ lastActivityAt: { isNull: true }, id: { lt: cursor.id } }]
+    // Lexicographic tail of (pin-null ASC, pin DESC, activity-null ASC, activity DESC, id DESC).
+    where.OR = cursor.pinnedAt
+      ? [
+          { pinnedAt: { isNull: true } },
+          { pinnedAt: { lt: cursor.pinnedAt } },
+          { pinnedAt: cursor.pinnedAt, OR: activityTail },
         ]
+      : activityTail.map((tail) => ({ pinnedAt: { isNull: true }, ...tail }))
   }
 
   // ── botCategory ──────────────────────────────────────────────────────────
@@ -82,6 +88,29 @@ export function buildConversationWhere(
   }
   if (input.inboxId) {
     contactInboxWhere.inboxId = input.inboxId
+  }
+  if (scope && !scope.isFullAccess && scope.allowedInboxIds !== null) {
+    const allowed = input.inboxId
+      ? scope.allowedInboxIds.filter((id) => id === input.inboxId)
+      : scope.allowedInboxIds
+    if (allowed.length) {
+      contactInboxWhere.inboxId = { in: allowed }
+    } else {
+      where.RAW = sql`false`
+    }
+  }
+  if (scope && !scope.isFullAccess && scope.onlyAssignedToUserId) {
+    where.AND = [
+      ...((where.AND as object[]) ?? []),
+      {
+        OR: [
+          { assignedUserId: scope.onlyAssignedToUserId },
+          ...(scope.allowedTeamIds.length
+            ? [{ assignedInboxTeamId: { in: scope.allowedTeamIds } }]
+            : []),
+        ],
+      },
+    ]
   }
   if (Object.keys(contactInboxWhere).length > 0) {
     where.contactInboxes = contactInboxWhere
@@ -197,7 +226,7 @@ export function buildConversationWhere(
         : { OR: [{ phoneNumber: { isNull: true } }, { phoneNumber: "" }] }
     where.contact = { AND: [where.contact ?? {}, phone] }
   }
-  if (input.contactTagIds?.length) {
+  if (input.contactTagIds?.length && input.tagMatchMode !== "all") {
     where.contact = {
       AND: [
         where.contact ?? {},
@@ -209,6 +238,41 @@ export function buildConversationWhere(
         },
       ],
     }
+  }
+  const and = (condition: object) => {
+    where.AND = [...((where.AND as object[]) ?? []), condition]
+  }
+  if (input.tagMatchMode === "all") {
+    for (const tagId of input.contactTagIds ?? []) {
+      and({
+        RAW: (table: { contactId: SQLWrapper }) =>
+          sql`EXISTS (SELECT 1 FROM "ContactToTag" ct INNER JOIN "Tag" t ON t.id = ct."tagId" WHERE ct."contactId" = ${table.contactId} AND ct."tagId" = ${tagId} AND t."workspaceId" = ${workspaceId} AND t."deletedAt" IS NULL)`,
+      })
+    }
+  }
+  const excludeTagIds = input.excludeContactTagIds
+  if (excludeTagIds?.length) {
+    and({
+      RAW: (table: { contactId: SQLWrapper }) =>
+        sql`NOT EXISTS (SELECT 1 FROM "ContactToTag" ct INNER JOIN "Tag" t ON t.id = ct."tagId" WHERE ct."contactId" = ${table.contactId} AND ct."tagId" IN (${sql.join(
+          excludeTagIds.map((id) => sql`${id}`),
+          sql`, `,
+        )}) AND t."workspaceId" = ${workspaceId} AND t."deletedAt" IS NULL)`,
+    })
+  }
+  for (const [raw, operator] of [
+    [input.dateFrom, "gte"],
+    [input.dateTo, "lte"],
+  ] as const) {
+    if (raw) {
+      const date = new Date(raw)
+      if (!Number.isNaN(date.getTime())) {
+        and({ lastActivityAt: { [operator]: date } })
+      }
+    }
+  }
+  if (tags.includes("pinned")) {
+    where.pinnedAt = { isNotNull: true }
   }
   return where
 }

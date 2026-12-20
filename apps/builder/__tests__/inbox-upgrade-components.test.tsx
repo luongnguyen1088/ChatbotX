@@ -275,6 +275,7 @@ test("horizontal rail labels and caps counts; utility actions persist sound pref
     inboxCounts: {
       all: 200,
       reminderDue: 0,
+      pinned: 0,
       unread: 120,
       noAdminReply: 4,
       mine: 3,
@@ -307,6 +308,7 @@ test("horizontal rail labels and caps counts; utility actions persist sound pref
   ).toEqual([
     "all",
     "reminderDue",
+    "pinned",
     "unread",
     "noAdminReply",
     "unassigned",

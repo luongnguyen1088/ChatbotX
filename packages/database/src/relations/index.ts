@@ -103,9 +103,11 @@ import { webhookRelations } from "./webhook"
 import { whatsappFlowRelations } from "./whatsapp-flow"
 import { whatsappMessageTemplateRelations } from "./whatsapp-message-template"
 import { workspaceRelations } from "./workspace"
+import { workspaceMediaAssetRelations } from "./workspace-media-asset"
 import { workspaceMemberRelations } from "./workspace-member"
 
 export const relations = {
+  ...workspaceMediaAssetRelations,
   ...inboxOrderRelations,
   ...integrationSmartSalesRelations,
   ...aiTriggerRelations,

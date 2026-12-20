@@ -14,6 +14,7 @@ import { client } from "@/lib/orpc/orpc"
 import { isInternalNote } from "../conversations/message-preview"
 import type { MessageResourceWithRelations } from "../messages/schema/resource"
 import { useTenantSettings } from "../tenant"
+import { useMemberPermissions } from "../workspace-members/member-permissions-context"
 import { heartbeatInboxPresenceAction } from "./actions/presence-heartbeat.action"
 import { useChatStore } from "./store/chat-store-provider"
 import { notifyDesktop } from "./utils/desktop-notifications"
@@ -22,6 +23,7 @@ import { playIncomingMessageSound } from "./utils/notification-sound"
 export function ChatRealtime() {
   const t = useTranslations("inboxWave2")
   const workspaceId = useWorkspaceId()
+  const memberPermissions = useMemberPermissions()
   const session = authClient.useSession()
   const { wsUrl } = useTenantSettings()
   const assignmentVersions = useRef(new Map<string, number>())
@@ -40,6 +42,7 @@ export function ChatRealtime() {
     updateContact,
     updateConversations,
     updateConversation,
+    deleteConversation,
   } = useChatStore((state) => state)
 
   const reminded = useRef(new Set<string>())
@@ -149,9 +152,41 @@ export function ChatRealtime() {
       const target = socketRef.current ?? (event.target as WebSocket)
       target.send(JSON.stringify({ type: "presence:view", ...view.current }))
     },
-    onMessage(e) {
+    async onMessage(e) {
       try {
         const { eventType, data } = JSON.parse(e.data) as RealtimeEventData
+        // Recheck access before notifications or state mutations; realtime rooms are workspace-wide.
+        if (memberPermissions && !memberPermissions.fullAccess) {
+          if (eventType === RealtimeEventType.messageCreated) {
+            const message = data as MessageResourceWithRelations
+            try {
+              await client.conversationsAPI.findConversationAuthenticatedAPI({
+                id: message.conversationId,
+                workspaceId,
+              })
+            } catch {
+              deleteConversation(message.conversationId)
+              return
+            }
+          }
+          if (eventType === RealtimeEventType.conversationAssigned) {
+            await Promise.all(
+              data.conversationIds.map(async (id) => {
+                try {
+                  const result =
+                    await client.conversationsAPI.findConversationAuthenticatedAPI(
+                      { id, workspaceId },
+                    )
+                  updateConversation(id, result.data)
+                } catch {
+                  deleteConversation(id)
+                }
+              }),
+            )
+            refreshCounts()
+            return
+          }
+        }
         switch (eventType) {
           case RealtimeEventType.presenceUpdated:
             setPresence(data)

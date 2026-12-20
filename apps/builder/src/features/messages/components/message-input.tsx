@@ -46,6 +46,7 @@ import {
 } from "@/features/conversations/utils/bot-state"
 import { InboxIcon } from "@/features/inboxes/components/inbox-icon"
 import { useInboxOptionsByChannel } from "@/features/inboxes/provider/inbox-hook"
+import { MediaLibraryPopover } from "@/features/media-library/media-library-popover"
 import { QuickRepliesPopover } from "@/features/saved-replies/quick-replies-popover"
 import { authClient } from "@/lib/auth/auth-client"
 import { useChatStore } from "../../chat/store/chat-store-provider"
@@ -54,6 +55,7 @@ import { createMessageRequest } from "../schema/mutation"
 import { FileUploadPreview } from "./file-upload"
 import { InputMenu } from "./input-menu"
 import { ProductQuickSend } from "./product-quick-send"
+import { SmartReplyPopover } from "./smart-reply-popover"
 
 const CHANNEL_WINDOW_SECONDS: Record<ChannelType, number> = {
   omnichannel: 0,
@@ -477,13 +479,24 @@ export const MessageInput = () => {
     if (!valid.length) {
       return
     }
+    const added = Math.min(
+      valid.length,
+      Math.max(0, 10 - (form.getValues("files") ?? []).length),
+    )
+    if (added > 0) {
+      toast.success(t("inboxWave3a.imagesAdded", { count: added }))
+    } else {
+      toast.error(t("inboxWave3a.fileLimit"))
+    }
     form.setValue(
       "files",
       [
         ...(form.getValues("files") ?? []),
-        ...valid.map((file) =>
-          Object.assign(file, { preview: URL.createObjectURL(file) }),
-        ),
+        ...valid
+          .slice(0, Math.max(0, 10 - (form.getValues("files") ?? []).length))
+          .map((file) =>
+            Object.assign(file, { preview: URL.createObjectURL(file) }),
+          ),
       ],
       { shouldValidate: true },
     )
@@ -692,15 +705,22 @@ export const MessageInput = () => {
                     {...field}
                     onKeyDown={onKeyDown}
                     onPaste={(event) => {
-                      if (isInstagramPostComment) {
+                      if (isInstagramPostComment || composerMode !== "reply") {
                         return
                       }
-                      const images = Array.from(event.clipboardData.items)
+                      const fromItems = Array.from(
+                        event.clipboardData.items ?? [],
+                      )
                         .filter((item) => item.type.startsWith("image/"))
                         .flatMap((item) => {
                           const file = item.getAsFile()
                           return file ? [file] : []
                         })
+                      const images = fromItems.length
+                        ? fromItems
+                        : Array.from(event.clipboardData.files ?? []).filter(
+                            (file) => file.type.startsWith("image/"),
+                          )
                       if (images.length && composerMode === "reply") {
                         event.preventDefault()
                         appendImages(images)
@@ -745,7 +765,7 @@ export const MessageInput = () => {
           )}
           {composerMode === "reply" && !isInstagramPostComment && (
             <div className="px-2">
-              <FileUploadPreview maxFiles={6} ref={fileUploadRef} />
+              <FileUploadPreview maxFiles={10} ref={fileUploadRef} />
             </div>
           )}
           <div className="flex w-full items-center pl-2.5">
@@ -776,7 +796,7 @@ export const MessageInput = () => {
               )}
             </div>
 
-            <div className="message-toolbar flex items-center gap-1">
+            <div className="message-toolbar flex min-w-0 flex-wrap items-center gap-1">
               <button
                 aria-label={t("inboxUpgrade.savedReplyShortcut")}
                 className="rounded px-2 py-1 text-muted-foreground text-xs"
@@ -789,6 +809,55 @@ export const MessageInput = () => {
               >
                 /
               </button>
+              <SmartReplyPopover
+                conversationId={activeConversationId}
+                disabled={composerMode !== "reply"}
+                key={`suggestions:${activeConversationId}`}
+                onInsert={(text) => {
+                  setContent(text)
+                  textareaRef.current?.focus()
+                }}
+                workspaceId={conversation?.workspaceId ?? ""}
+              />
+              <MediaLibraryPopover
+                disabled={composerMode !== "reply" || isInstagramPostComment}
+                key={`media:${activeConversationId}`}
+                onSendImages={(urls) => {
+                  let sending: Promise<boolean> | undefined
+                  collision.guard(() => {
+                    sending = (async () => {
+                      try {
+                        const result = await createMessageAction.bind(
+                          null,
+                          conversation?.workspaceId ?? "",
+                          activeConversationId,
+                        )({ externalAttachments: urls.map((url) => ({ url })) })
+                        if (!result?.data) {
+                          throw new Error("Send failed")
+                        }
+                        if (conversation && result.data.assignment) {
+                          updateConversation(
+                            conversation.id,
+                            result.data.assignment,
+                          )
+                        }
+                        if (
+                          conversation &&
+                          isConversationActive(conversation)
+                        ) {
+                          disableBot({ ids: [conversation.id] })
+                        }
+                        return true
+                      } catch {
+                        toast.error(t("inboxWave3a.error"))
+                        return false
+                      }
+                    })()
+                  })
+                  return sending ?? false
+                }}
+                workspaceId={conversation?.workspaceId ?? ""}
+              />
               <ProductQuickSend
                 disabled={
                   composerMode === "internal_note" || isInstagramPostComment

@@ -42,11 +42,15 @@ import { createId } from "@chatbotx.io/utils"
 import { BaseService } from "../base.service"
 import { notFoundException } from "../errors"
 import { broadcastToWorkspaceParty } from "../platform/realtime-broadcast"
+import type { MemberInboxScope } from "../workspace/permissions"
+
+import { memberInboxScopeSql } from "../workspace/permissions"
 import { mergeConversationAttribution } from "./attribution"
 
 const BOT_DISABLE_DURATION_MS = 24 * 60 * 60 * 1000
 
 export type InboxCounts = {
+  pinned: number
   all: number
   unread: number
   noAdminReply: number
@@ -123,12 +127,18 @@ class ConversationService extends BaseService {
   async getInboxCounts({
     workspaceId,
     userId,
+    scope,
   }: {
     workspaceId: string
     userId: string
+    scope?: Partial<MemberInboxScope>
   }): Promise<InboxCounts> {
     const [counts] = await db
       .select({
+        pinned:
+          sql<number>`count(*) filter (where ${conversationModel.pinnedAt} is not null)`.mapWith(
+            Number,
+          ),
         all: sql<number>`count(*)`.mapWith(Number),
         unread:
           sql<number>`count(*) filter (where ${conversationModel.contactRepliedAt} is not null and (${conversationModel.agentLastReadAt} is null or ${conversationModel.contactRepliedAt} > ${conversationModel.agentLastReadAt}))`.mapWith(
@@ -173,9 +183,89 @@ class ConversationService extends BaseService {
           eq(conversationModel.workspaceId, workspaceId),
           isNull(conversationModel.archivedAt),
           isNull(contactModel.blockedAt),
+          memberInboxScopeSql(scope),
         ),
       )
     return counts
+  }
+
+  findMessageConversation(workspaceId: string, conversationId: string) {
+    return db.query.conversationModel.findFirst({
+      where: { id: conversationId, workspaceId },
+      with: { contactInboxes: true },
+    })
+  }
+
+  findGuestContactInbox(sourceId: string) {
+    return db.query.contactInboxModel.findFirst({
+      where: { channel: "webchat", sourceId },
+      with: { conversation: true },
+    })
+  }
+
+  async toggleConversationPin(props: {
+    workspaceId: string
+    conversationId: string
+    pinned: boolean
+  }) {
+    const [updated] = await db
+      .update(conversationModel)
+      .set({ pinnedAt: props.pinned ? new Date() : null })
+      .where(
+        and(
+          eq(conversationModel.id, props.conversationId),
+          eq(conversationModel.workspaceId, props.workspaceId),
+        ),
+      )
+      .returning()
+    if (!updated) {
+      throw notFoundException("Conversation not found in workspace")
+    }
+    await this.invalidate({
+      workspaceId: props.workspaceId,
+      ids: [props.conversationId],
+    })
+    return updated
+  }
+
+  async persistOutgoingMessageActivity(props: {
+    workspaceId: string
+    conversationId: string
+    contactInboxId: string
+    at: Date
+    messageCreatedAt: Date
+  }) {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(conversationModel)
+        .set({
+          agentLastReadAt: props.at,
+          lastActivityAt: props.at,
+          adminRepliedAt: props.at,
+        })
+        .where(
+          and(
+            eq(conversationModel.id, props.conversationId),
+            eq(conversationModel.workspaceId, props.workspaceId),
+          ),
+        )
+      await tx
+        .update(contactInboxModel)
+        .set({ lastMessageAt: props.messageCreatedAt })
+        .where(
+          and(
+            eq(contactInboxModel.id, props.contactInboxId),
+            eq(
+              contactInboxModel.contactId,
+              sql`(SELECT "contactId" FROM "Conversation" WHERE id = ${props.conversationId} AND "workspaceId" = ${props.workspaceId})`,
+            ),
+          ),
+        )
+    })
+    await this.invalidate({
+      workspaceId: props.workspaceId,
+      ids: [props.conversationId],
+    })
   }
 
   async setConversationReminder(props: {
@@ -240,6 +330,7 @@ class ConversationService extends BaseService {
   async markAllConversationsRead(props: {
     workspaceId: string
     scope: "all" | "older_than_7d"
+    memberScope?: MemberInboxScope
     inboxId?: string
     tx?: DatabaseClient
   }) {
@@ -256,6 +347,7 @@ class ConversationService extends BaseService {
           isNull(conversationModel.archivedAt),
           sql`${conversationModel.contactRepliedAt} IS NOT NULL`,
           sql`(${conversationModel.agentLastReadAt} IS NULL OR ${conversationModel.contactRepliedAt} > ${conversationModel.agentLastReadAt})`,
+          memberInboxScopeSql(props.memberScope),
           scope === "older_than_7d"
             ? sql`${conversationModel.contactRepliedAt} < NOW() - INTERVAL '7 days'`
             : undefined,

@@ -3,6 +3,7 @@ import { z } from "zod"
 export const inviteWorkspaceMemberRequest = z.object({
   permissions: z
     .object({
+      allowedInboxIds: z.array(z.string()).nullable().optional(),
       superAdmin: z.boolean(),
       analytics: z.boolean(),
       flows: z.boolean(),

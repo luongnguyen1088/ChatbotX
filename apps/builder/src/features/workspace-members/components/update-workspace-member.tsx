@@ -25,6 +25,7 @@ import { isCommunity } from "@/env"
 import { updateWorkspaceMemberAction } from "../actions/update-workspace-member.action"
 import { updateWorkspaceMemberRequest } from "../schema/mutation"
 import type { WorkspaceMemberResource } from "../schema/resource"
+import { InboxPermissionFields } from "./inbox-permission-fields"
 
 export function UpdateWorkspaceMemberDialog({
   workspaceMember,
@@ -118,7 +119,8 @@ export function UpdateWorkspaceMemberForm({
               analytics: true,
               flows: true,
               contacts: true,
-              onlyAssignedContacts: true,
+              onlyAssignedContacts: false,
+              allowedInboxIds: null,
               emailAndPhone: true,
               broadcast: true,
               ecommerce: true,
@@ -150,7 +152,8 @@ export function UpdateWorkspaceMemberForm({
       setValue("permissions.analytics", true)
       setValue("permissions.flows", true)
       setValue("permissions.contacts", true)
-      setValue("permissions.onlyAssignedContacts", true)
+      setValue("permissions.onlyAssignedContacts", false)
+      setValue("permissions.allowedInboxIds", null)
       setValue("permissions.emailAndPhone", true)
       setValue("permissions.broadcast", true)
       setValue("permissions.ecommerce", true)
@@ -160,7 +163,29 @@ export function UpdateWorkspaceMemberForm({
   useEffect(() => {
     if (workspaceMember) {
       reset({
-        permissions: workspaceMember.permissions,
+        permissions: {
+          ...workspaceMember.permissions,
+          ...(workspaceMember.permissions.superAdmin
+            ? { onlyAssignedContacts: false, allowedInboxIds: null }
+            : {}),
+        },
+        notificationTypes:
+          updateWorkspaceMemberRequest.shape.notificationTypes.safeParse(
+            workspaceMember.notificationTypes,
+          ).data ?? {
+            notifyAdmin: false,
+            newMessageToHuman: false,
+            newOrder: false,
+          },
+        notificationChannels:
+          updateWorkspaceMemberRequest.shape.notificationChannels.safeParse(
+            workspaceMember.notificationChannels,
+          ).data ?? {
+            messenger: false,
+            email: false,
+            telegram: false,
+            browser: false,
+          },
         // notificationTypes: workspaceMember.notificationTypes,
         // notificationChannels: workspaceMember.notificationChannels,
       })
@@ -183,8 +208,14 @@ export function UpdateWorkspaceMemberForm({
               name="permissions.superAdmin"
               required
             />
+            {isSuperAdmin && (
+              <p className="text-slate-600 text-xs">
+                {t("inboxWave3a.superAdminHelp")}
+              </p>
+            )}
             {!isSuperAdmin && (
               <>
+                <InboxPermissionFields />
                 <SwitchField
                   formItemClassName="flex flex-row-reverse items-center justify-end gap-2"
                   label={t("fields.permissions.analytics")}
@@ -204,12 +235,14 @@ export function UpdateWorkspaceMemberForm({
                   required
                 />
                 <SwitchField
+                  description={t("inboxWave3a.onlyAssignedHelp")}
                   formItemClassName="flex flex-row-reverse items-center justify-end gap-2"
                   label={t("fields.permissions.onlyAssignedContacts")}
                   name="permissions.onlyAssignedContacts"
                   required
                 />
                 <SwitchField
+                  description={t("inboxWave3a.emailAndPhoneHelp")}
                   formItemClassName="flex flex-row-reverse items-center justify-end gap-2"
                   label={t("fields.permissions.emailAndPhone")}
                   name="permissions.emailAndPhone"

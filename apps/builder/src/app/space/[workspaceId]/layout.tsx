@@ -16,6 +16,7 @@ import { AppSidebar } from "@/components/app-sidebar"
 import type { QuotaSummary } from "@/components/nav-usage"
 import { isCloud } from "@/env"
 import { getTenantSettings } from "@/features/tenant/utils"
+import { MemberPermissionsProvider } from "@/features/workspace-members/member-permissions-context"
 import { enforcePasswordCurrent } from "@/lib/auth/require-password-current"
 import { getCurrentUser } from "@/lib/auth/utils"
 import { buildQuotaMetrics, resolveTrialEndsAt } from "@/lib/quota-metrics"
@@ -67,6 +68,24 @@ export default async function WorkspaceLayout({
     redirect("/trial-expired")
   }
 
+  const currentMember = allWorkspaceMembers.find(
+    (member) => member.workspace.id === workspaceId,
+  )
+  if (!currentMember) {
+    return notFound()
+  }
+  const fullAccess =
+    currentMember.role === "owner" ||
+    currentMember.permissions.superAdmin === true
+  const memberPermissions = {
+    fullAccess,
+    allowedInboxIds: fullAccess
+      ? null
+      : (currentMember.permissions.allowedInboxIds ?? null),
+    onlyAssignedContacts:
+      !fullAccess && currentMember.permissions.onlyAssignedContacts === true,
+  }
+
   const allWorkspaces = allWorkspaceMembers.map((workspaceMember) => ({
     ...workspaceMember.workspace,
     logo: workspaceMember.workspace.logo
@@ -87,19 +106,21 @@ export default async function WorkspaceLayout({
   const defaultOpen = cookieStore.get("sidebar_state")?.value === "true"
 
   return (
-    <SidebarProvider defaultOpen={defaultOpen}>
-      <AppSidebar
-        allWorkspaces={allWorkspaces}
-        isPlatformAdmin={platformAdmin}
-        quota={quotaSummary}
-        workspaceId={workspaceId}
-      />
-      <SidebarInset className="min-w-0 overflow-x-hidden">
-        <main className="flex min-w-0 flex-1 flex-col gap-4 p-6">
-          {children}
-        </main>
-        <SidebarTrigger className="absolute top-3 -left-2 z-10 border" />
-      </SidebarInset>
-    </SidebarProvider>
+    <MemberPermissionsProvider value={memberPermissions}>
+      <SidebarProvider defaultOpen={defaultOpen}>
+        <AppSidebar
+          allWorkspaces={allWorkspaces}
+          isPlatformAdmin={platformAdmin}
+          quota={quotaSummary}
+          workspaceId={workspaceId}
+        />
+        <SidebarInset className="min-w-0 overflow-x-hidden">
+          <main className="flex min-w-0 flex-1 flex-col gap-4 p-6">
+            {children}
+          </main>
+          <SidebarTrigger className="absolute top-3 -left-2 z-10 border" />
+        </SidebarInset>
+      </SidebarProvider>
+    </MemberPermissionsProvider>
   )
 }

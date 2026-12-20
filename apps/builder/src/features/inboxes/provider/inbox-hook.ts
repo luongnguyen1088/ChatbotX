@@ -1,6 +1,7 @@
 import { channelTypes } from "@chatbotx.io/database/partials"
 import type { SelectOption } from "@chatbotx.io/ui/components/form/select-field"
 import { useEffect, useMemo, useState } from "react"
+import { useMemberPermissions } from "@/features/workspace-members/member-permissions-context"
 import { useInboxStore } from "./inbox-store-context"
 
 export const allInboxConfigs = {
@@ -40,7 +41,17 @@ export const allInboxConfigs = {
 
 export const useConfiguredInboxTypeOptions = () => {
   const [inboxTypes, setInboxTypes] = useState<string[]>([])
-  const inboxes = useInboxStore((state) => state.inboxes)
+  const allInboxes = useInboxStore((state) => state.inboxes)
+  const permissions = useMemberPermissions()
+  const inboxes = useMemo(
+    () =>
+      allInboxes.filter(
+        (inbox) =>
+          permissions?.allowedInboxIds == null ||
+          permissions.allowedInboxIds.includes(inbox.id),
+      ),
+    [allInboxes, permissions],
+  )
 
   useEffect(() => {
     const setOfInboxTypes = new Set<string>(["omnichannel"])
@@ -69,7 +80,17 @@ export const useInboxOptionsByChannel = (
   channel?: string,
   excludeChannels: string[] = [channelTypes.enum.smtp],
 ): SelectOption[] => {
-  const inboxes = useInboxStore((state) => state.inboxes)
+  const allInboxes = useInboxStore((state) => state.inboxes)
+  const permissions = useMemberPermissions()
+  const inboxes = useMemo(
+    () =>
+      allInboxes.filter(
+        (inbox) =>
+          permissions?.allowedInboxIds == null ||
+          permissions.allowedInboxIds.includes(inbox.id),
+      ),
+    [allInboxes, permissions],
+  )
 
   return useMemo(
     () =>
@@ -88,7 +109,17 @@ export const useInboxOptionsByChannel = (
 }
 
 export const useWhatsappInboxOptions = (): SelectOption[] => {
-  const inboxes = useInboxStore((state) => state.inboxes)
+  const allInboxes = useInboxStore((state) => state.inboxes)
+  const permissions = useMemberPermissions()
+  const inboxes = useMemo(
+    () =>
+      allInboxes.filter(
+        (inbox) =>
+          permissions?.allowedInboxIds == null ||
+          permissions.allowedInboxIds.includes(inbox.id),
+      ),
+    [allInboxes, permissions],
+  )
 
   return useMemo(
     () =>
@@ -103,7 +134,17 @@ export const useWhatsappInboxOptions = (): SelectOption[] => {
 }
 
 export const useMessengerInboxOptions = (): SelectOption[] => {
-  const inboxes = useInboxStore((state) => state.inboxes)
+  const allInboxes = useInboxStore((state) => state.inboxes)
+  const permissions = useMemberPermissions()
+  const inboxes = useMemo(
+    () =>
+      allInboxes.filter(
+        (inbox) =>
+          permissions?.allowedInboxIds == null ||
+          permissions.allowedInboxIds.includes(inbox.id),
+      ),
+    [allInboxes, permissions],
+  )
 
   return useMemo(
     () =>
@@ -118,7 +159,17 @@ export const useMessengerInboxOptions = (): SelectOption[] => {
 }
 
 export const useSmtpInboxOptions = (): SelectOption[] => {
-  const inboxes = useInboxStore((state) => state.inboxes)
+  const allInboxes = useInboxStore((state) => state.inboxes)
+  const permissions = useMemberPermissions()
+  const inboxes = useMemo(
+    () =>
+      allInboxes.filter(
+        (inbox) =>
+          permissions?.allowedInboxIds == null ||
+          permissions.allowedInboxIds.includes(inbox.id),
+      ),
+    [allInboxes, permissions],
+  )
 
   return useMemo(
     () =>
@@ -136,7 +187,17 @@ export const useSmtpInboxOptions = (): SelectOption[] => {
 }
 
 export const useSmtpInboxFromAddressMap = (): Record<string, string> => {
-  const inboxes = useInboxStore((state) => state.inboxes)
+  const allInboxes = useInboxStore((state) => state.inboxes)
+  const permissions = useMemberPermissions()
+  const inboxes = useMemo(
+    () =>
+      allInboxes.filter(
+        (inbox) =>
+          permissions?.allowedInboxIds == null ||
+          permissions.allowedInboxIds.includes(inbox.id),
+      ),
+    [allInboxes, permissions],
+  )
 
   return useMemo(
     () =>

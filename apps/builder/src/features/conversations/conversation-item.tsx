@@ -18,6 +18,7 @@ import {
   MessageCircleIcon,
   MessageSquareIcon,
   PhoneIcon,
+  PinIcon,
   StarIcon,
   UsersRoundIcon,
 } from "lucide-react"
@@ -86,6 +87,7 @@ export default function ConversationItem({
 }: ConversationItemProps) {
   const { activeConversationId, readConversation, loadInboxCounts } =
     useChatStore((state) => state)
+  const wave3a = useTranslations("inboxWave3a")
   const wave2 = useTranslations("inboxWave2")
   const last = conversation.messages?.[0]
   const preview = messagePreview(last, wave2)
@@ -217,6 +219,12 @@ export default function ConversationItem({
               )}
             >
               {conversation.contact?.fullName}
+              {conversation.pinnedAt && (
+                <PinIcon
+                  aria-label={wave3a("pinned")}
+                  className="ml-1 inline size-3 shrink-0 text-amber-600"
+                />
+              )}
             </span>
             <time className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
               {conversation.lastActivityAt

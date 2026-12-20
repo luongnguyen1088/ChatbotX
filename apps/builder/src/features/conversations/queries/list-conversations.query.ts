@@ -1,6 +1,10 @@
 "use server"
 
-import { conversationService } from "@chatbotx.io/business"
+import {
+  canAccessConversation,
+  conversationService,
+  redactContactPii,
+} from "@chatbotx.io/business"
 import { notFoundException } from "@chatbotx.io/business/errors"
 import { createMessageRepository } from "@chatbotx.io/database/repositories"
 import { zodBigintAsString } from "@chatbotx.io/utils"
@@ -8,7 +12,6 @@ import { endOfHour } from "date-fns"
 import { groupBy } from "remeda"
 import z from "zod"
 import type { ListConversationsRequest } from "@/features/conversations/schema/query"
-import { assertCurrentUserCanAccessChatbot } from "@/lib/auth/utils"
 import { decodeCursor, encodeCursor } from "@/lib/pagination"
 import type {
   FindConversationRequest,
@@ -17,11 +20,13 @@ import type {
 } from "../schema/resource"
 import { buildConversationWhere } from "./build-conversation-where"
 import { resolveLastMessageSinceTime } from "./last-message-window"
+import { getCurrentMemberInboxScope } from "./member-inbox-scope"
 import { getUnreadCount } from "./unread-count"
 
 const DEFAULT_PER_PAGE = 20
 
 const conversationCursorSchema = z.object({
+  pinnedAt: z.coerce.date().nullable().default(null),
   lastActivityAt: z.coerce.date().nullable(),
   id: zodBigintAsString(),
 })
@@ -31,7 +36,7 @@ export const listConversations = async (
   data: ListConversationsRequest,
 ): Promise<ListConversationsResponse> => {
   const { workspaceId, ...input } = data
-  const { user } = await assertCurrentUserCanAccessChatbot(workspaceId)
+  const { user, scope } = await getCurrentMemberInboxScope(workspaceId)
   if (input.assignedId === "mine") {
     input.assignedId = `u_${user.id}`
   }
@@ -41,11 +46,13 @@ export const listConversations = async (
     ? decodeCursor(input.cursor, conversationCursorSchema)
     : null
 
-  const where = buildConversationWhere(workspaceId, input, cursor)
+  const where = buildConversationWhere(workspaceId, input, cursor, scope)
 
   const conversations = await conversationService.findManyQuery({
     where,
     orderBy: (table, { sql: orderSql, desc }) => [
+      orderSql`${table.pinnedAt} IS NULL`,
+      desc(table.pinnedAt),
       orderSql`${table.lastActivityAt} IS NULL`,
       desc(table.lastActivityAt),
       desc(table.id),
@@ -92,6 +99,7 @@ export const listConversations = async (
   const nextCursor =
     hasMore && lastItem
       ? encodeCursor({
+          pinnedAt: lastItem.pinnedAt,
           lastActivityAt: lastItem.lastActivityAt,
           id: lastItem.id,
         } satisfies ConversationCursor)
@@ -99,6 +107,7 @@ export const listConversations = async (
 
   const prevCursor = cursor
     ? encodeCursor({
+        pinnedAt: page[0]?.pinnedAt ?? null,
         lastActivityAt: page[0]?.lastActivityAt ?? new Date(),
         id: page[0]?.id ?? "0",
       } satisfies ConversationCursor)
@@ -109,7 +118,9 @@ export const listConversations = async (
       const lastMessage = lastMessagesByConversationId.get(c.id)
       return {
         ...c,
-        contact: c.contact ?? null,
+        contact: c.contact
+          ? redactContactPii(c.contact, scope.canViewContactPii)
+          : null,
         contactInboxes: c.contactInboxes,
         assignedUser: c.assignedUser ?? null,
         assignedInboxTeam: c.assignedInboxTeam ?? null,
@@ -130,12 +141,12 @@ export const listConversations = async (
 export const findConversation = async (
   input: FindConversationRequest,
 ): Promise<FindConversationResponse> => {
-  await assertCurrentUserCanAccessChatbot(input.workspaceId)
+  const { scope } = await getCurrentMemberInboxScope(input.workspaceId)
 
   const conversation = await conversationService.findWithFullRelations({
     where: input,
   })
-  if (!conversation) {
+  if (!(conversation && canAccessConversation(scope, conversation))) {
     throw notFoundException("Conversation not found")
   }
 
@@ -159,6 +170,9 @@ export const findConversation = async (
   return {
     data: {
       ...conversation,
+      contact: conversation.contact
+        ? redactContactPii(conversation.contact, scope.canViewContactPii)
+        : null,
       messages: lastMessages.length > 0 ? [lastMessages[0]] : [],
       unreadCount: getUnreadCount(conversation, lastMessages),
     },

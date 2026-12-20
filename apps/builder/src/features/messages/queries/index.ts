@@ -1,16 +1,20 @@
-"use server"
-
-import { resolveTenantSettings } from "@chatbotx.io/business"
+import {
+  conversationService,
+  redactContactPii,
+  resolveTenantSettings,
+} from "@chatbotx.io/business"
 import { notFoundException } from "@chatbotx.io/business/errors"
 import { getPublicFileUrl } from "@chatbotx.io/business/utils"
-import { db } from "@chatbotx.io/database/client"
 import {
   createMessageRepository,
   getSafeSinceTime,
 } from "@chatbotx.io/database/repositories"
 import { uploader } from "@chatbotx.io/filesystem"
 import { endOfHour } from "date-fns"
-import { assertCurrentUserCanAccessChatbot } from "@/lib/auth/utils"
+import {
+  assertCurrentMemberConversationAccess,
+  getCurrentMemberInboxScope,
+} from "@/features/conversations/queries/member-inbox-scope"
 import { decodeCursor, encodeCursor } from "@/lib/pagination/cursor-pagination"
 import type {
   FindMessageRequest,
@@ -51,7 +55,7 @@ const presignAttachments = async <T extends { originPath: string }>(
     })),
   )
 
-export const listMessages = async (
+export const listMessagesForTrustedCaller = async (
   input: ListMessagesRequest,
   options: { messageTypes?: ("incoming" | "outgoing" | "activity")[] } = {},
 ): Promise<ListMessagesResponse> => {
@@ -60,17 +64,18 @@ export const listMessages = async (
   })
 
   const conversation = input.conversationId
-    ? await db.query.conversationModel.findFirst({
-        where: { id: input.conversationId, workspaceId: input.workspaceId },
-      })
+    ? await conversationService.findMessageConversation(
+        input.workspaceId,
+        input.conversationId,
+      )
     : null
-
-  const contactInbox = conversation
-    ? await db.query.contactInboxModel.findFirst({
-        where: { contactId: conversation.contactId },
-        orderBy: { lastMessageAt: "desc" },
-      })
-    : null
+  if (input.conversationId && !conversation) {
+    throw notFoundException("Conversation not found")
+  }
+  const contactInbox = conversation?.contactInboxes.sort(
+    (a, b) =>
+      (b.lastMessageAt?.getTime() ?? 0) - (a.lastMessageAt?.getTime() ?? 0),
+  )[0]
 
   const repository = await createMessageRepository()
   const cursor = decodeCursor(input.cursor)
@@ -135,9 +140,10 @@ export const publicFindContactMessage = async ({
 }): Promise<MessageResourceWithRelations> => {
   const { storageUrl } = await resolveTenantSettings({ workspaceId })
   const repository = await createMessageRepository()
-  const conversation = await db.query.conversationModel.findFirst({
-    where: { id: conversationId, workspaceId },
-  })
+  const conversation = await conversationService.findMessageConversation(
+    workspaceId,
+    conversationId,
+  )
   if (!conversation) {
     throw notFoundException("Message not found")
   }
@@ -163,7 +169,7 @@ export const publicFindContactMessage = async ({
 export const findMessage = async (
   input: FindMessageRequest,
 ): Promise<MessageResourceWithRelations> => {
-  await assertCurrentUserCanAccessChatbot(input.workspaceId)
+  await getCurrentMemberInboxScope(input.workspaceId)
 
   const { storageUrl } = await resolveTenantSettings({
     workspaceId: input.workspaceId,
@@ -180,8 +186,43 @@ export const findMessage = async (
     throw new Error("Message not found")
   }
 
+  await assertCurrentMemberConversationAccess(
+    input.workspaceId,
+    message.conversationId,
+  )
   return {
     ...message,
     attachments: await presignAttachments(message.attachments, storageUrl),
   } as MessageResourceWithRelations
+}
+
+export const listMessages = async (
+  input: ListMessagesRequest,
+  options: { messageTypes?: ("incoming" | "outgoing" | "activity")[] } = {},
+): Promise<ListMessagesResponse> => {
+  const { scope } = input.conversationId
+    ? await assertCurrentMemberConversationAccess(
+        input.workspaceId,
+        input.conversationId,
+      )
+    : await getCurrentMemberInboxScope(input.workspaceId)
+  // Workspace-wide message reads cannot safely use conversation-specific assignment predicates.
+  if (
+    !(input.conversationId || scope.isFullAccess) &&
+    (scope.allowedInboxIds !== null || scope.onlyAssignedToUserId)
+  ) {
+    throw notFoundException("Conversation is required")
+  }
+  const result = await listMessagesForTrustedCaller(input, options)
+  return {
+    ...result,
+    data: result.data.map((message) => ({
+      ...message,
+      ...(message.contact
+        ? {
+            contact: redactContactPii(message.contact, scope.canViewContactPii),
+          }
+        : {}),
+    })),
+  }
 }

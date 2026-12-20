@@ -4,6 +4,7 @@ export const workspaceMemberRoles = z.enum(["owner", "agent"])
 export type WorkspaceMemberRole = z.infer<typeof workspaceMemberRoles>
 
 export const workspaceMemberPermissionsSchema = z.object({
+  allowedInboxIds: z.array(z.string()).nullable().optional(),
   superAdmin: z.boolean(),
   analytics: z.boolean(),
   flows: z.boolean(),

@@ -1,8 +1,7 @@
-import { db } from "@chatbotx.io/database/client"
-import { channelTypes } from "@chatbotx.io/database/partials"
+import { conversationService } from "@chatbotx.io/business"
 import { type NextRequest, NextResponse } from "next/server"
 import { handleCreateWebchatMessage } from "@/features/messages/actions/create-webchat-message.action"
-import { listMessages } from "@/features/messages/queries"
+import { listMessagesForTrustedCaller } from "@/features/messages/queries"
 import { createWebchatMessageRequest } from "@/features/messages/schema/mutation"
 import { listGuestMessagesRequest } from "@/features/messages/schema/query"
 import { serverErrorHandler } from "@/lib/errors/server-handler"
@@ -12,15 +11,9 @@ export async function GET(req: NextRequest) {
     const searchParams = Object.fromEntries(req.nextUrl.searchParams)
     const data = listGuestMessagesRequest.parse(searchParams)
 
-    const contactInbox = await db.query.contactInboxModel.findFirst({
-      where: {
-        channel: channelTypes.enum.webchat,
-        sourceId: data.guestConversationId,
-      },
-      with: {
-        conversation: true,
-      },
-    })
+    const contactInbox = await conversationService.findGuestContactInbox(
+      data.guestConversationId,
+    )
 
     if (!contactInbox?.conversation) {
       return NextResponse.json({
@@ -32,7 +25,7 @@ export async function GET(req: NextRequest) {
 
     const conversation = contactInbox.conversation
 
-    const result = await listMessages(
+    const result = await listMessagesForTrustedCaller(
       {
         ...data,
         workspaceId: conversation.workspaceId,

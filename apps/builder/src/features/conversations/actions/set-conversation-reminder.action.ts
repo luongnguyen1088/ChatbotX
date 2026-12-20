@@ -5,6 +5,8 @@ import { zodBigintAsString } from "@chatbotx.io/utils"
 import { z } from "zod"
 import { workspaceActionClient as workspaceAuthorizedActionClient } from "@/lib/safe-action"
 
+import { assertCurrentMemberConversationAccess } from "../queries/member-inbox-scope"
+
 export const setConversationReminderAction = workspaceAuthorizedActionClient
   .bindArgsSchemas([zodBigintAsString()])
   .inputSchema(
@@ -15,10 +17,13 @@ export const setConversationReminderAction = workspaceAuthorizedActionClient
       reminderUserId: zodBigintAsString().nullish(),
     }),
   )
-  .action(
-    async ({ bindArgsParsedInputs: [workspaceId], parsedInput }) =>
-      await conversationService.setConversationReminder({
-        ...parsedInput,
-        workspaceId,
-      }),
-  )
+  .action(async ({ bindArgsParsedInputs: [workspaceId], parsedInput }) => {
+    await assertCurrentMemberConversationAccess(
+      workspaceId,
+      parsedInput.conversationId,
+    )
+    return conversationService.setConversationReminder({
+      ...parsedInput,
+      workspaceId,
+    })
+  })

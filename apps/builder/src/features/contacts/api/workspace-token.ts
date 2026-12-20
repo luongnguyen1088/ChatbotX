@@ -11,7 +11,7 @@ import { zodBigintAsString } from "@chatbotx.io/utils"
 import { z } from "zod"
 import { createMessage } from "@/features/messages/actions/create-message.action"
 import {
-  listMessages,
+  listMessagesForTrustedCaller,
   publicFindContactMessage,
 } from "@/features/messages/queries"
 import { createMessageRequest } from "@/features/messages/schema/mutation"
@@ -474,7 +474,7 @@ export const workspaceTokenAuthAPIs = {
       if (!conversation) {
         throw notFoundException("Conversation not found")
       }
-      return await listMessages({
+      return await listMessagesForTrustedCaller({
         workspaceId: context.workspace.id,
         conversationId: conversation.id,
         perPage: input.perPage,

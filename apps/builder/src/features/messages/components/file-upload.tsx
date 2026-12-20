@@ -9,7 +9,7 @@ import { Controller, useFormContext } from "react-hook-form"
 
 export const FileUploadPreview = ({
   ref,
-  maxFiles = 1,
+  maxFiles = 10,
 }: {
   maxFiles?: number
 } & {
@@ -25,9 +25,15 @@ export const FileUploadPreview = ({
     multiple: maxFiles > 1,
     noKeyboard: true,
     onDrop: (acceptedFiles) => {
-      const incoming = acceptedFiles.map((file) =>
-        Object.assign(file, { preview: URL.createObjectURL(file) }),
+      const remaining = Math.max(
+        0,
+        maxFiles - (getValues("files") ?? []).length,
       )
+      const incoming = acceptedFiles
+        .slice(0, remaining)
+        .map((file) =>
+          Object.assign(file, { preview: URL.createObjectURL(file) }),
+        )
       setValue(
         "files",
         maxFiles > 1 ? [...(getValues("files") ?? []), ...incoming] : incoming,
@@ -97,6 +103,11 @@ export const FileUploadPreview = ({
         )}
       />
       <aside className="flex min-w-0 flex-wrap items-center gap-2">
+        {thumbs.length > 1 && (
+          <span className="text-slate-600 text-xs tabular-nums">
+            {t("inboxWave3a.selectedFiles", { count: thumbs.length })}
+          </span>
+        )}
         {thumbs}
       </aside>
     </section>

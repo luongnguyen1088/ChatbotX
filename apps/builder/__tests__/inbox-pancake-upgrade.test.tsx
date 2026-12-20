@@ -422,3 +422,8 @@ test("one click captures phone and address into an order without waiting for con
   expect(store.getState().rightPanelTab).toBe("create")
   expect(mocks.updatePhone).not.toHaveBeenCalled()
 })
+
+vi.mock(
+  "../src/features/conversations/actions/pin-conversation.action",
+  () => ({ pinConversationAction: vi.fn() }),
+)

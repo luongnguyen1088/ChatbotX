@@ -23,14 +23,20 @@ import {
 } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { useState } from "react"
+import { useFormContext } from "react-hook-form"
+import type { ConversationFilters } from "../chat/store/chat-store"
 import { useChatStore } from "../chat/store/chat-store-provider"
 import { ContactFilterDialog } from "../contacts/components/contact-filter-dialog"
 import { useConfiguredInboxTypeOptions } from "../inboxes/provider/inbox-hook"
+import { useTagSelectOptions } from "../tags/provider/tag-hook"
 import { useContactAssigneeOptions } from "../users/provider/user-hook"
 import { ConversationInboxFilter } from "./conversation-inbox-filter"
 
 export function ConversationFilter() {
   const t = useTranslations()
+  const wave3a = useTranslations("inboxWave3a")
+  const form = useFormContext<ConversationFilters>()
+  const tagOptions = useTagSelectOptions()
   const [open, setOpen] = useState(false)
   const { filters } = useChatStore((state) => state)
 
@@ -39,6 +45,9 @@ export function ConversationFilter() {
   const hasFilter = Boolean(
     (filters.botCategory && filters.botCategory !== "all") ||
       Boolean(filters.contactTagIds?.length) ||
+      Boolean(filters.excludeContactTagIds?.length) ||
+      filters.dateFrom ||
+      filters.dateTo ||
       (filters.inboxId && filters.inboxId !== "all") ||
       (filters.channel && filters.channel !== "omnichannel") ||
       (filters.assignedId &&
@@ -97,7 +106,7 @@ export function ConversationFilter() {
           <FilterIcon className={hasFilter ? "text-primary" : ""} />
         </Button>
       </PopoverTrigger>
-      <PopoverContent>
+      <PopoverContent className="max-h-[min(80dvh,44rem)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto border-slate-200 bg-white sm:w-96">
         <div className="flex flex-col gap-4">
           <SelectField
             name="botCategory"
@@ -157,7 +166,106 @@ export function ConversationFilter() {
             required
           />
 
+          <MultiSelectField
+            label={t("fields.tags.label")}
+            name="contactTagIds"
+            options={tagOptions}
+          />
+          <fieldset aria-label={wave3a("tagMatchMode")} className="flex gap-2">
+            {(["any", "all"] as const).map((mode) => (
+              <Button
+                aria-pressed={(filters.tagMatchMode ?? "any") === mode}
+                key={mode}
+                onClick={() => form.setValue("tagMatchMode", mode)}
+                size="sm"
+                type="button"
+                variant={
+                  (filters.tagMatchMode ?? "any") === mode
+                    ? "default"
+                    : "outline"
+                }
+              >
+                {wave3a(mode)}
+              </Button>
+            ))}
+          </fieldset>
+          <MultiSelectField
+            label={wave3a("excludeTags")}
+            name="excludeContactTagIds"
+            options={tagOptions}
+          />
+          <fieldset className="space-y-2">
+            <legend className="font-medium text-sm">
+              {wave3a("dateRange")}
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {([1, 7, 30] as const).map((days) => (
+                <Button
+                  key={days}
+                  onClick={() => {
+                    const to = new Date()
+                    const from = new Date(to)
+                    from.setDate(from.getDate() - days + 1)
+                    const date = (value: Date) =>
+                      `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`
+                    form.setValue("dateFrom", date(from))
+                    form.setValue("dateTo", date(to))
+                  }}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                >
+                  {wave3a(
+                    ({ 1: "today", 7: "days7", 30: "days30" } as const)[days],
+                  )}
+                </Button>
+              ))}
+            </div>
+            <div className="grid min-w-0 grid-cols-2 gap-2">
+              <label className="min-w-0 text-xs">
+                {wave3a("dateFrom")}
+                <input
+                  className="mt-1 w-full min-w-0 rounded border border-slate-200 p-2"
+                  type="date"
+                  {...form.register("dateFrom")}
+                />
+              </label>
+              <label className="min-w-0 text-xs">
+                {wave3a("dateTo")}
+                <input
+                  className="mt-1 w-full min-w-0 rounded border border-slate-200 p-2"
+                  type="date"
+                  {...form.register("dateTo")}
+                />
+              </label>
+            </div>
+          </fieldset>
           <ContactFilterDialog />
+          <Button
+            onClick={() =>
+              form.reset({
+                channel: "omnichannel",
+                inboxId: "all",
+                assignedId: "all",
+                botCategory: "all",
+                kind: "all",
+                hasPhone: "all",
+                tags: [],
+                contactTagIds: [],
+                excludeContactTagIds: [],
+                tagMatchMode: "any",
+                dateFrom: "",
+                dateTo: "",
+                searchScope: "all",
+                keyword: "",
+                contactFilter: { operator: "and", conditions: [] },
+              })
+            }
+            type="button"
+            variant="outline"
+          >
+            {wave3a("clearFilters")}
+          </Button>
         </div>
       </PopoverContent>
     </Popover>

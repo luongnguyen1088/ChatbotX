@@ -20,6 +20,7 @@ import { useChatStore } from "../chat/store/chat-store-provider"
 import { ContactNotesManage } from "../contact-notes/contact-notes-manage"
 import type { ContactOnSequenceWithRelations } from "../contact-sequences/schema"
 import UpdateContactSequenceField from "../contact-sequences/update-contact-sequence-field"
+import { DuplicatePhoneAlert } from "../conversations/components/duplicate-phone-alert"
 import { InboxOrdersPanel } from "../inbox-orders/components/orders-panel"
 import { SourceAttributionCard } from "../messages/components/source-attribution-card"
 import { SequenceStoreProvider } from "../sequences/provider/sequence-store-context"
@@ -153,6 +154,11 @@ export const ContactInboxPanel = ({
     totalSpend: number
   }) => (
     <div className="flex w-full flex-col gap-2">
+      <DuplicatePhoneAlert
+        conversationId={activeConversationId}
+        phoneNumber={storeContact.phoneNumber}
+        workspaceId={workspaceId}
+      />
       <SourceAttributionCard
         conversation={conversations.find((c) => c.id === activeConversationId)}
       />

@@ -93,7 +93,11 @@ describe("Pancake conversation metadata", () => {
       { id: "5", lastActivityAt: null },
     )
     expect(where.OR).toEqual([
-      { lastActivityAt: { isNull: true }, id: { lt: "5" } },
+      {
+        pinnedAt: { isNull: true },
+        lastActivityAt: { isNull: true },
+        id: { lt: "5" },
+      },
     ])
     expect(where.AND).toHaveLength(2)
     expect(where.AND).toContainEqual({

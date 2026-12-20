@@ -411,3 +411,27 @@ test("product quick-send passes through the same assignment collision guard", as
     externalAttachments: [{ url: "https://example.com/tea.png" }],
   })
 })
+
+vi.mock("../src/features/messages/actions/suggest-replies.action", () => ({
+  suggestRepliesAction: vi.fn(),
+}))
+
+vi.mock(
+  "../src/features/media-library/actions/list-media-assets.action",
+  () => ({ listMediaAssetsAction: vi.fn() }),
+)
+
+vi.mock(
+  "../src/features/media-library/actions/create-media-asset.action",
+  () => ({ createMediaAssetAction: vi.fn() }),
+)
+
+vi.mock(
+  "../src/features/media-library/actions/delete-media-asset.action",
+  () => ({ deleteMediaAssetAction: vi.fn() }),
+)
+
+vi.mock(
+  "../src/features/media-library/actions/upload-media-image.action",
+  () => ({ uploadMediaImageAction: vi.fn() }),
+)

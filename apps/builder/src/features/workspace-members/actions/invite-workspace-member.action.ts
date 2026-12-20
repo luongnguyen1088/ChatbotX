@@ -1,12 +1,11 @@
 "use server"
 
 import {
+  createWorkspaceInvitationWithValidation,
   quotaEnforcementService,
   workspaceService,
 } from "@chatbotx.io/business"
 import { ChatbotXException } from "@chatbotx.io/business/errors"
-import { db } from "@chatbotx.io/database/client"
-import { invitationModel } from "@chatbotx.io/database/schema"
 import { createId, SymbolicSnowflakeIDs } from "@chatbotx.io/utils"
 import { addDays } from "date-fns"
 import { workspaceIdrequestParams } from "@/features/common/schemas"
@@ -31,16 +30,12 @@ export const inviteWorkspaceMemberAction = workspaceActionClient
       )
     }
 
-    return await db
-      .insert(invitationModel)
-      .values({
-        id: createId(),
-        code: SymbolicSnowflakeIDs.generate(),
-        permissions: parsedInput.permissions,
-        expiresAt: addDays(new Date(), 1),
-        workspaceId,
-        invitedBy: ctx.user.id,
-      })
-      .returning()
-      .then((result) => result[0])
+    return await createWorkspaceInvitationWithValidation({
+      id: createId(),
+      code: SymbolicSnowflakeIDs.generate(),
+      permissions: parsedInput.permissions,
+      expiresAt: addDays(new Date(), 1),
+      workspaceId,
+      invitedBy: ctx.user.id,
+    })
   })

@@ -26,6 +26,8 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { CheckCircle2Icon, MoreHorizontalIcon, XCircleIcon } from "lucide-react"
 import { useTranslations } from "next-intl"
 import { use, useMemo, useState } from "react"
+import { useWorkspaceId } from "@/hooks/routing"
+import { InboxStoreProvider } from "../inboxes/provider/inbox-store-context"
 import { DeleteWorkspaceMemberDialog } from "./components/delete-workspace-member"
 import { InviteWorkspaceMemberDialog } from "./components/invite-workspace-member"
 import { UpdateWorkspaceMemberDialog } from "./components/update-workspace-member"
@@ -41,6 +43,7 @@ export function WorkspaceMembersTable({
   promises,
   teamMembersAtLimit = false,
 }: WorkspaceMembersTableProps) {
+  const workspaceId = useWorkspaceId()
   const [{ data, pageCount }] = use(promises)
   const t = useTranslations()
 
@@ -194,7 +197,7 @@ export function WorkspaceMembersTable({
   })
 
   return (
-    <>
+    <InboxStoreProvider workspaceId={workspaceId}>
       <DataTable table={table}>
         <DataTableToolbar table={table}>
           <InviteWorkspaceMemberDialog atLimit={teamMembersAtLimit} />
@@ -212,6 +215,6 @@ export function WorkspaceMembersTable({
         open={rowAction?.variant === "update"}
         workspaceMember={rowAction?.row.original || null}
       />
-    </>
+    </InboxStoreProvider>
   )
 }

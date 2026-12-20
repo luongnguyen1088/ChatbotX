@@ -1,6 +1,7 @@
 "use server"
 
 import {
+  assertInboxAllowed,
   broadcastToWorkspaceParty,
   conversationService,
   resolveTenantSettings,
@@ -8,12 +9,7 @@ import {
 } from "@chatbotx.io/business"
 import { ChatbotXException } from "@chatbotx.io/business/errors"
 import { getPublicFileUrl } from "@chatbotx.io/business/utils"
-import { db, eq, findOrFail } from "@chatbotx.io/database/client"
 import { createMessageRepository } from "@chatbotx.io/database/repositories"
-import {
-  contactInboxModel,
-  conversationModel,
-} from "@chatbotx.io/database/schema"
 import type {
   ContactInboxModel,
   ConversationModel,
@@ -28,6 +24,7 @@ import {
   IntegrationJobAction,
   integrationQueue,
 } from "@chatbotx.io/worker-config"
+import { assertCurrentMemberConversationAccess } from "@/features/conversations/queries/member-inbox-scope"
 import { workspaceActionClient } from "@/lib/safe-action"
 import {
   type CreateMessageRequest,
@@ -44,24 +41,25 @@ export const createMessageAction = workspaceActionClient
       ctx,
     } = props
 
-    const conversation = await findOrFail({
-      table: conversationModel,
-      where: {
-        id: conversationId,
-        workspaceId,
-      },
-      message: "Conversation not found",
-    })
-
-    const contactInbox = await db.query.contactInboxModel.findFirst({
-      where: {
-        contactId: conversation.contactId,
-        inboxId: parsedInput.inboxId ? parsedInput.inboxId : undefined,
-      },
-      orderBy: {
-        lastMessageAt: "desc",
-      },
-    })
+    const { conversation, scope } = await assertCurrentMemberConversationAccess(
+      workspaceId,
+      conversationId,
+    )
+    if (parsedInput.inboxId) {
+      assertInboxAllowed(scope, parsedInput.inboxId)
+    }
+    const contactInbox = [...conversation.contactInboxes]
+      .filter(
+        (inbox) =>
+          (!parsedInput.inboxId || inbox.inboxId === parsedInput.inboxId) &&
+          (scope.isFullAccess ||
+            scope.allowedInboxIds === null ||
+            scope.allowedInboxIds.includes(inbox.inboxId)),
+      )
+      .sort(
+        (a, b) =>
+          (b.lastMessageAt?.getTime() ?? 0) - (a.lastMessageAt?.getTime() ?? 0),
+      )[0]
     if (!contactInbox) {
       throw new ChatbotXException("Inbox not found")
     }
@@ -180,19 +178,13 @@ export const createMessage = async (props: {
       ? await repository.createWithAttachments(messageInput, attachmentInputs)
       : await repository.create(messageInput)
 
-  await db
-    .update(conversationModel)
-    .set({
-      agentLastReadAt: now,
-      lastActivityAt: now,
-      adminRepliedAt: now,
-    })
-    .where(eq(conversationModel.id, conversation.id))
-
-  await db
-    .update(contactInboxModel)
-    .set({ lastMessageAt: message.createdAt })
-    .where(eq(contactInboxModel.id, contactInbox.id))
+  await conversationService.persistOutgoingMessageActivity({
+    workspaceId: conversation.workspaceId,
+    conversationId: conversation.id,
+    contactInboxId: contactInbox.id,
+    at: now,
+    messageCreatedAt: message.createdAt,
+  })
 
   const attachments =
     "attachments" in message && Array.isArray(message.attachments)

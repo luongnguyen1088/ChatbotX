@@ -57,6 +57,7 @@ export const findConversationResponse = z.object({
 export type FindConversationResponse = z.infer<typeof findConversationResponse>
 
 export const getConversationCountsResponse = z.object({
+  pinned: z.number().int().nonnegative(),
   reminderDue: z.number().int().nonnegative(),
   all: z.number().int().nonnegative(),
   unread: z.number().int().nonnegative(),
