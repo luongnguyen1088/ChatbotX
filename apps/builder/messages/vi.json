@@ -2584,9 +2584,9 @@
   "trigger": {
     "when": "Khi điều này xảy ra",
     "conditions": {
-      "smartSalesOrderCreated": "??n Smart Sales ???c t?o",
-      "smartSalesOrderUpdated": "??n Smart Sales ???c c?p nh?t",
-      "smartSalesOrderCancelled": "??n Smart Sales b? h?y",
+      "smartSalesOrderCreated": "Đơn Smart Sales được tạo",
+      "smartSalesOrderUpdated": "Đơn Smart Sales được cập nhật",
+      "smartSalesOrderCancelled": "Đơn Smart Sales bị hủy",
       "tagApplied": "Thẻ được áp dụng",
       "tagRemoved": "Thẻ bị xóa",
       "dateTimeBasedTrigger": "Kích hoạt tự động dựa trên ngày giờ",
