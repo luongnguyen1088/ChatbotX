@@ -3046,11 +3046,12 @@
   },
   "smartSales": {
     "webhookReceiver": "Webhook Receiver",
-    "webhookInstruction": "Paste this URL and secret into Sales Manager. Rotating the secret requires updating Sales Manager. Workspace owners can reveal or rotate it.",
+    "webhookInstruction": "Paste this URL and secret into Sales Manager. Rotating the secret requires updating Sales Manager.",
     "webhookUrl": "Webhook URL",
     "webhookSecret": "Webhook Secret",
     "reveal": "Reveal",
     "hide": "Hide",
+    "copy": "Copy",
     "rotate": "Rotate",
     "ordersTab": "Orders",
     "orderCount": "Order count",

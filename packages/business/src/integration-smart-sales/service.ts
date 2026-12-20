@@ -61,8 +61,8 @@ export class IntegrationSmartSalesService extends BaseService {
     const member = await db.query.workspaceMemberModel.findFirst({
       where: { workspaceId, userId },
     })
-    if (member?.role !== "owner") {
-      throw new Error("Workspace administrator required")
+    if (!member) {
+      throw new Error("Workspace access required")
     }
   }
   async webhookSecret(workspaceId: string) {

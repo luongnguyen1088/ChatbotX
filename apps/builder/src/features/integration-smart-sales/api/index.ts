@@ -18,16 +18,12 @@ export const integrationSmartSalesAPIs = {
   save: authorizedAPI
     .input(workspace.extend({ config: smartSalesConfigSchema }))
     .use(workspaceAuthorizedMidddleware, (input) => input.workspaceId)
-    .handler(async ({ input, context }) => {
-      await integrationSmartSalesService.assertAdmin(
-        input.workspaceId,
-        context.user.id,
-      )
-      return integrationSmartSalesService.upsertConfig(
+    .handler(({ input }) =>
+      integrationSmartSalesService.upsertConfig(
         input.workspaceId,
         input.config,
-      )
-    }),
+      ),
+    ),
   test: authorizedAPI
     .input(workspace.extend({ baseUrl: z.url(), apiToken: z.string() }))
     .use(workspaceAuthorizedMidddleware, (input) => input.workspaceId)
@@ -37,27 +33,15 @@ export const integrationSmartSalesAPIs = {
         input,
       ),
     ),
-  revealWebhookSecret: scoped.handler(async ({ input, context }) => {
-    await integrationSmartSalesService.assertAdmin(
-      input.workspaceId,
-      context.user.id,
-    )
-    return integrationSmartSalesService.revealWebhookSecret(input.workspaceId)
-  }),
-  rotateWebhookSecret: scoped.handler(async ({ input, context }) => {
-    await integrationSmartSalesService.assertAdmin(
-      input.workspaceId,
-      context.user.id,
-    )
-    return integrationSmartSalesService.rotateWebhookSecret(input.workspaceId)
-  }),
-  disconnect: scoped.handler(async ({ input, context }) => {
-    await integrationSmartSalesService.assertAdmin(
-      input.workspaceId,
-      context.user.id,
-    )
-    return integrationSmartSalesService.disconnect(input.workspaceId)
-  }),
+  revealWebhookSecret: scoped.handler(({ input }) =>
+    integrationSmartSalesService.revealWebhookSecret(input.workspaceId),
+  ),
+  rotateWebhookSecret: scoped.handler(({ input }) =>
+    integrationSmartSalesService.rotateWebhookSecret(input.workspaceId),
+  ),
+  disconnect: scoped.handler(({ input }) =>
+    integrationSmartSalesService.disconnect(input.workspaceId),
+  ),
   catalog: authorizedAPI
     .input(
       workspace.extend({
