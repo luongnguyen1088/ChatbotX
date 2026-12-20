@@ -64,7 +64,15 @@ export async function POST(
     return NextResponse.json(
       await smartSalesWebhookService.receive(workspaceId, result.data),
     )
-  } catch {
+  } catch (error) {
+    const pgError = error as { code?: string; cause?: { code?: string } }
+    const code = pgError?.code ?? pgError?.cause?.code
+    console.error("Smart Sales webhook processing failed", {
+      workspaceId,
+      eventId: result.data.eventId,
+      event: result.data.event,
+      code,
+    })
     return NextResponse.json(
       { ok: false, error: "Smart Sales webhook processing failed" },
       { status: 500 },

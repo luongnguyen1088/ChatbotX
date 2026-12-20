@@ -211,13 +211,16 @@ export class SmartSalesWebhookService extends BaseService {
       externalSource: "smart_sales",
       externalProductId: input.productId,
     }
-    let existing = await tx.query.productModel.findFirst({ where })
+    let existing = await tx.query.productModel.findFirst({
+      where,
+      columns: { id: true },
+    })
     if (!(existing || input.product)) {
       return
     }
     if (!existing && input.product?.sku) {
       const matches = await tx
-        .select()
+        .select({ id: productModel.id })
         .from(productModel)
         .where(
           and(
