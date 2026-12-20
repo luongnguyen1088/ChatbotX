@@ -11,6 +11,7 @@ import {
   BrainIcon,
   ChartPieIcon,
   ChevronsRight,
+  ClockIcon,
   LightbulbIcon,
   MessageCircleMoreIcon,
   RadioIcon,
@@ -88,6 +89,11 @@ export function AppSidebar({
         title: t("broadcasts.title"),
         url: `/space/${workspaceId}/broadcasts`,
         icon: RadioIcon,
+      },
+      {
+        title: t("tagFollowups.sidebarTitle"),
+        url: `/space/${workspaceId}/followups`,
+        icon: ClockIcon,
       },
       {
         title: t("sequences.title"),

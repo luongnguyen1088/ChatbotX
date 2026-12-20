@@ -17,6 +17,7 @@ import { finalizeBroadcasts } from "./handlers/finalize-broadcasts"
 import { maintainMacPartitions } from "./handlers/maintain-mac-partitions"
 import { prepareBroadcast } from "./handlers/prepare-broadcast"
 import { processBroadcastContacts } from "./handlers/process-broadcast-contacts"
+import { processQuickBroadcast } from "./handlers/process-quick-broadcast"
 import { purgeCoexistStaging } from "./handlers/purge-coexist-staging"
 import { reconcileBroadcasts } from "./handlers/reconcile-broadcasts"
 import { reconcileTenants } from "./handlers/reconcile-tenants"
@@ -24,6 +25,7 @@ import { refreshZaloTokens } from "./handlers/refresh-zalo-tokens"
 import { registerSchedules } from "./handlers/register-schedules"
 import { scanCoexistRuns } from "./handlers/scan-coexist-runs"
 import { scanSmartDelay } from "./handlers/scan-smart-delay"
+import { scanTagFollowups } from "./handlers/scan-tag-followups"
 import { syncUserQuota } from "./handlers/sync-user-quota"
 
 async function startScheduleWorker() {
@@ -49,6 +51,13 @@ async function startScheduleWorker() {
     queueNames.enum.schedule,
     async (job: Job<ScheduleJobData>) => {
       switch (job.data.type) {
+        case ScheduleJobData.scanTagFollowups:
+          await scanTagFollowups()
+          return
+        case ScheduleJobData.processQuickBroadcast:
+          await processQuickBroadcast(job.data.data.quickBroadcastId)
+          return
+
         case ScheduleJobData.enqueueBroadcast:
           await enqueueBroadcast()
           return

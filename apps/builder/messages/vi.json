@@ -3423,5 +3423,139 @@
     "imagesAdded": "Đã thêm {count} ảnh",
     "fileLimit": "Bạn có thể đính kèm tối đa 10 tệp.",
     "selectedFiles": "Đã chọn {count} tệp"
+  },
+  "tagFollowups": {
+    "sidebarTitle": "Nhắc khách tự động",
+    "title": "Nhắc khách tự động",
+    "create": "Tạo lời nhắc",
+    "edit": "Sửa lời nhắc",
+    "delete": "Xóa lời nhắc",
+    "deleteConfirm": "Xóa lời nhắc này? Các tin nhắc tiếp theo sẽ dừng lại.",
+    "safeWindow": "Cửa sổ an toàn 24 giờ",
+    "safeDescription": "Chỉ gửi trong 24 giờ kể từ tin nhắn của khách theo quy định Meta. Tự dừng khi khách trả lời hoặc đổi nhãn. Bật dừng khi có đơn để ngừng nhắc sau khi khách mua hàng.",
+    "name": "Tên lời nhắc",
+    "tag": "Nhãn khách hàng",
+    "chooseTag": "Chọn nhãn",
+    "inboxes": "Trang bán hàng",
+    "allPermitted": "Để trống để chọn tất cả trang bạn được phép quản lý.",
+    "allInboxes": "Tất cả trang",
+    "inboxCount": "{count} trang",
+    "delay": "Thời gian chờ gửi",
+    "hours": "{count} giờ",
+    "minutes": "Số phút tùy chọn (30–1380)",
+    "delayValue": "Sau {count} phút",
+    "message": "Nội dung tin nhắn",
+    "insertName": "Chèn tên khách",
+    "image": "Ảnh (không bắt buộc)",
+    "chooseImage": "Chọn ảnh từ thư viện",
+    "upload": "Tải ảnh lên",
+    "remove": "Bỏ ảnh",
+    "stopOnOrder": "Dừng khi có đơn hàng",
+    "enabled": "Đang bật",
+    "save": "Lưu lời nhắc",
+    "sent": "Đã gửi {count} tin",
+    "rules": "Lời nhắc",
+    "deliveries": "Tin đã gửi gần đây",
+    "refresh": "Làm mới",
+    "empty": "Chưa có dữ liệu.",
+    "error": "Chưa thực hiện được. Bạn hãy kiểm tra nội dung và quyền truy cập rồi thử lại.",
+    "status": {
+      "queued": "Chờ gửi",
+      "sent": "Đã gửi",
+      "skipped": "Đã bỏ qua",
+      "failed": "Gửi lỗi"
+    },
+    "templates": {
+      "0": {
+        "title": "Hỏi thăm sau báo giá",
+        "tag": "Đã báo giá",
+        "message": "Chào {customerName}, bạn đã xem báo giá chưa ạ? Shop sẵn sàng tư vấn thêm nếu bạn cần nhé!"
+      },
+      "1": {
+        "title": "Hỏi thăm khách còn phân vân",
+        "tag": "Phân vân",
+        "message": "Chào {customerName}, bạn còn băn khoăn điều gì về sản phẩm không ạ? Shop hỗ trợ bạn chọn món phù hợp nhé!"
+      },
+      "2": {
+        "title": "Nhắc nhẹ trước khi hết 24 giờ",
+        "tag": "Quan tâm",
+        "message": "Chào {customerName}, shop nhắn hỏi thêm xem bạn có cần hỗ trợ đặt hàng không ạ? Bạn cứ trả lời khi tiện nhé!"
+      }
+    }
+  },
+  "quickBroadcast": {
+    "title": "Gửi tin nhanh",
+    "name": "Tên đợt gửi",
+    "inboxes": "Trang bán hàng",
+    "selectAll": "Chọn tất cả",
+    "clear": "Bỏ chọn",
+    "allPermitted": "Không chọn trang nghĩa là gửi trên tất cả trang bạn được phép quản lý.",
+    "includeTagIds": "Gửi cho khách có nhãn",
+    "excludeTagIds": "Bỏ qua khách có nhãn",
+    "excludeHint": "Ví dụ: bỏ qua nhãn tuyển dụng khi gửi tin bán hàng.",
+    "message": "Nội dung tin nhắn",
+    "insertName": "Chèn tên khách",
+    "characters": "{count} / 2000",
+    "preview": "Khách sẽ nhận tin",
+    "safeWindow": "Cửa sổ an toàn 24 giờ",
+    "eligible": "Cuộc trò chuyện đủ điều kiện trong 24 giờ",
+    "loading": "Đang tính…",
+    "messagePreview": "Xem trước tin nhắn",
+    "sampleName": "bạn",
+    "image": "Ảnh trong tin nhắn",
+    "send": "Gửi tin nhanh",
+    "confirmTitle": "Xác nhận gửi tin",
+    "confirmDescription": "Hiện có {count} người nhận đủ điều kiện. Hệ thống sẽ kiểm tra lại trước khi gửi.",
+    "confirmSend": "Xác nhận và gửi",
+    "history": "Các đợt gửi gần đây",
+    "refresh": "Làm mới",
+    "statusLabel": "Trạng thái",
+    "progress": "Tiến độ",
+    "failed": "Gửi lỗi",
+    "createdAt": "Thời gian tạo",
+    "empty": "Chưa có đợt gửi nào.",
+    "error": "Chưa thực hiện được. Bạn hãy kiểm tra nội dung rồi thử lại.",
+    "success": "Đã xếp lịch gửi tin của bạn.",
+    "status": {
+      "queued": "Chờ gửi",
+      "sending": "Đang gửi",
+      "completed": "Hoàn tất",
+      "failed": "Gửi lỗi"
+    }
+  },
+  "channelSetupCenter": {
+    "title": "Trung tâm kết nối kênh",
+    "overview": "Đã kết nối {total} kênh · {messenger} trang Messenger đang hoạt động",
+    "connected": "Đã kết nối",
+    "ready": "Sẵn sàng kết nối",
+    "setupNeeded": "Cần thiết lập",
+    "copyEmbed": "Sao chép mã gắn website",
+    "openWebchat": "Mở cài đặt chat website",
+    "openConnection": "Mở kết nối",
+    "webchat": {
+      "title": "Chat trên website",
+      "step1": "Tạo hộp chat cho website ở phần bên dưới.",
+      "step2": "Sao chép mã và gửi cho người quản lý website.",
+      "step3": "Mở website rồi gửi thử một tin nhắn."
+    },
+    "zalo": {
+      "title": "Zalo OA",
+      "step1": "Chuẩn bị tài khoản Zalo OA chính thức của shop.",
+      "step2": "Mở kết nối và đăng nhập tài khoản quản lý OA.",
+      "step3": "Chọn OA của shop và cho phép nhận tin nhắn.",
+      "note": "Kết nối dành cho Zalo OA chính thức, không phải tài khoản Zalo cá nhân."
+    },
+    "instagram": {
+      "title": "Instagram",
+      "step1": "Chuẩn bị tài khoản Instagram chuyên nghiệp của shop.",
+      "step2": "Mở kết nối và đăng nhập Instagram.",
+      "step3": "Cho phép truy cập tin nhắn rồi gửi thử một tin."
+    },
+    "tiktok": {
+      "title": "TikTok",
+      "step1": "Chuẩn bị tài khoản TikTok doanh nghiệp của shop.",
+      "step2": "Mở kết nối và đăng nhập TikTok.",
+      "step3": "Đồng ý kết nối rồi kiểm tra tin nhắn mới."
+    }
   }
 }

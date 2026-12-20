@@ -7,6 +7,8 @@ import {
 import { queueNames } from "../../lib/types"
 
 export const ScheduleJobData = {
+  scanTagFollowups: "scanTagFollowups",
+  processQuickBroadcast: "processQuickBroadcast",
   enqueueBroadcast: "enqueueBroadcast",
   prepareBroadcast: "prepareBroadcast",
   sendBroadcast: "sendBroadcast",
@@ -108,7 +110,18 @@ export type ScheduleJobRefreshZaloTokens = {
   data: Record<string, never>
 }
 
+export type ScheduleJobScanTagFollowups = {
+  type: typeof ScheduleJobData.scanTagFollowups
+  data: Record<string, never>
+}
+export type ScheduleJobProcessQuickBroadcast = {
+  type: typeof ScheduleJobData.processQuickBroadcast
+  data: { quickBroadcastId: string }
+}
+
 export type ScheduleJobData =
+  | ScheduleJobScanTagFollowups
+  | ScheduleJobProcessQuickBroadcast
   | ScheduleJobBroadcast
   | ScheduleJobEnqueueBroadcast
   | ScheduleJobPrepareBroadcast

@@ -165,3 +165,14 @@ export type SmartSalesWebhookEventModel =
 
 export type WorkspaceMediaAssetModel =
   typeof schema.workspaceMediaAssetModel.$inferSelect
+
+export type TagFollowupRuleModel =
+  typeof schema.tagFollowupRuleModel.$inferSelect
+
+export type TagFollowupDeliveryModel =
+  typeof schema.tagFollowupDeliveryModel.$inferSelect
+
+export type QuickBroadcastModel = typeof schema.quickBroadcastModel.$inferSelect
+
+export type QuickBroadcastRecipientModel =
+  typeof schema.quickBroadcastRecipientModel.$inferSelect

@@ -83,6 +83,7 @@ import { magicLinkRelations } from "./magic-link"
 import { messageRelations } from "./message"
 import { messengerMessageTemplateRelations } from "./messenger-message-template"
 import { productRelations } from "./product"
+import { quickBroadcastRelations } from "./quick-broadcast"
 import { reflinkRelations } from "./reflink"
 import { savedReplyRelations } from "./save-reply"
 import { sequenceRelations } from "./sequence"
@@ -92,6 +93,7 @@ import { smartSalesWebhookEventRelations } from "./smart-sales-webhook-event"
 import { spreadsheetRelations } from "./spreadsheet"
 import { tagRelations } from "./tag"
 import { tagChannelRelations } from "./tag-channel"
+import { tagFollowupRelations } from "./tag-followup"
 import { triggerRelations } from "./trigger"
 import { conditionRelations } from "./trigger-condition"
 import { triggerContactHistoryRelations } from "./trigger-contact-history"
@@ -212,4 +214,6 @@ export const relations = {
   ...smartSalesWebhookEventRelations,
   ...coexistSyncRunRelations,
   ...userPersistentMenuRelations,
+  ...tagFollowupRelations,
+  ...quickBroadcastRelations,
 }

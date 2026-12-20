@@ -8,6 +8,15 @@ export const registerSchedules = async () => {
   }
 
   await scheduleQueue.upsertJobScheduler(
+    ScheduleJobData.scanTagFollowups,
+    { pattern: "*/5 * * * *" },
+    {
+      name: ScheduleJobData.scanTagFollowups,
+      data: { type: ScheduleJobData.scanTagFollowups, data: {} },
+    },
+  )
+
+  await scheduleQueue.upsertJobScheduler(
     ScheduleJobData.enqueueBroadcast,
     {
       pattern: "* * * * *",

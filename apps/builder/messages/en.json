@@ -3423,5 +3423,139 @@
     "imagesAdded": "Added {count} images",
     "fileLimit": "You can attach up to 10 files.",
     "selectedFiles": "{count} files selected"
+  },
+  "tagFollowups": {
+    "sidebarTitle": "Auto follow-ups",
+    "title": "Auto follow-ups",
+    "create": "Create rule",
+    "edit": "Edit rule",
+    "delete": "Delete rule",
+    "deleteConfirm": "Delete this rule? Future follow-ups will stop.",
+    "safeWindow": "24-hour safe window",
+    "safeDescription": "Messages stay within Meta’s 24-hour reply window. Follow-ups stop when the customer replies or the tag changes. Turn on stop on order to stop after a purchase.",
+    "name": "Rule name",
+    "tag": "Customer tag",
+    "chooseTag": "Choose a tag",
+    "inboxes": "Fanpages",
+    "allPermitted": "Leave blank to use all Fanpages you can access.",
+    "allInboxes": "All Fanpages",
+    "inboxCount": "{count} Fanpages",
+    "delay": "Wait before sending",
+    "hours": "{count}h",
+    "minutes": "Custom minutes (30–1380)",
+    "delayValue": "After {count} minutes",
+    "message": "Message",
+    "insertName": "Insert customer name",
+    "image": "Image (optional)",
+    "chooseImage": "Choose from library",
+    "upload": "Upload image",
+    "remove": "Remove",
+    "stopOnOrder": "Stop when an order is created",
+    "enabled": "Enabled",
+    "save": "Save rule",
+    "sent": "{count} sent",
+    "rules": "Rules",
+    "deliveries": "Recent deliveries",
+    "refresh": "Refresh",
+    "empty": "No items yet.",
+    "error": "Could not complete this request. Check your entries and access, then try again.",
+    "status": {
+      "queued": "Queued",
+      "sent": "Sent",
+      "skipped": "Skipped",
+      "failed": "Failed"
+    },
+    "templates": {
+      "0": {
+        "title": "Follow up after a quote",
+        "tag": "Quoted",
+        "message": "Hi {customerName}, have you had a chance to review our quote? We’re here if you need any help."
+      },
+      "1": {
+        "title": "Help an undecided customer",
+        "tag": "Undecided",
+        "message": "Hi {customerName}, is there anything you’d like to know before choosing? We’re happy to help."
+      },
+      "2": {
+        "title": "One last check-in",
+        "tag": "Interested",
+        "message": "Hi {customerName}, just checking whether you still need help with your order. Reply whenever you’re ready."
+      }
+    }
+  },
+  "quickBroadcast": {
+    "title": "Quick broadcast",
+    "name": "Campaign name",
+    "inboxes": "Fanpages",
+    "selectAll": "Select all",
+    "clear": "Clear",
+    "allPermitted": "No selection means all Fanpages you can access.",
+    "includeTagIds": "Include customers with tags",
+    "excludeTagIds": "Exclude customers with tags",
+    "excludeHint": "For example, exclude recruitment enquiries from sales messages.",
+    "message": "Message",
+    "insertName": "Insert customer name",
+    "characters": "{count} / 2000",
+    "preview": "Audience preview",
+    "safeWindow": "24-hour safe window",
+    "eligible": "Eligible conversations within the safe window",
+    "loading": "Calculating…",
+    "messagePreview": "Message preview",
+    "sampleName": "customer",
+    "image": "Message image",
+    "send": "Send quick broadcast",
+    "confirmTitle": "Confirm broadcast",
+    "confirmDescription": "The current preview includes {count} recipients. Eligibility is checked again when sending.",
+    "confirmSend": "Confirm and send",
+    "history": "Recent quick broadcasts",
+    "refresh": "Refresh",
+    "statusLabel": "Status",
+    "progress": "Progress",
+    "failed": "Failed",
+    "createdAt": "Created",
+    "empty": "No broadcasts yet.",
+    "error": "Could not complete this request. Please check your entries and try again.",
+    "success": "Your broadcast has been queued.",
+    "status": {
+      "queued": "Queued",
+      "sending": "Sending",
+      "completed": "Completed",
+      "failed": "Failed"
+    }
+  },
+  "channelSetupCenter": {
+    "title": "Channel setup center",
+    "overview": "{total} connected channels · {messenger} active Messenger pages",
+    "connected": "Connected",
+    "ready": "Ready to connect",
+    "setupNeeded": "Setup needed",
+    "copyEmbed": "Copy embed code",
+    "openWebchat": "Open Webchat settings",
+    "openConnection": "Open connection",
+    "webchat": {
+      "title": "Website Chat",
+      "step1": "Create a chat box for your website below.",
+      "step2": "Copy the code and send it to your website manager.",
+      "step3": "Visit your website and send a test message."
+    },
+    "zalo": {
+      "title": "Zalo OA",
+      "step1": "Prepare your shop’s official Zalo OA account.",
+      "step2": "Open connection and sign in as the OA manager.",
+      "step3": "Choose your OA and allow message access.",
+      "note": "This connects an official Zalo OA, not a personal Zalo account."
+    },
+    "instagram": {
+      "title": "Instagram",
+      "step1": "Prepare your shop’s professional Instagram account.",
+      "step2": "Open connection and sign in to Instagram.",
+      "step3": "Allow message access and send a test message."
+    },
+    "tiktok": {
+      "title": "TikTok",
+      "step1": "Prepare your shop’s TikTok business account.",
+      "step2": "Open connection and sign in to TikTok.",
+      "step3": "Approve the connection and check for new messages."
+    }
   }
 }

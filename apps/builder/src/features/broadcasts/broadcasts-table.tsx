@@ -319,8 +319,13 @@ export function BroadcastsTable({ promises }: BroadcastsTableProps) {
     >
       <DataTable table={table}>
         <DataTableToolbar table={table}>
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button asChild size="sm">
+              <Link href={`/space/${workspaceId}/broadcasts/quick`}>
+                {t("quickBroadcast.title")}
+              </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
               <Link href={`/space/${workspaceId}/broadcasts/create`}>
                 <PlusIcon />
                 {t("actions.createFeature", {
