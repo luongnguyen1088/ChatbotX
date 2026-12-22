@@ -9,9 +9,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@chatbotx.io/ui/components/ui/card"
+import { Skeleton } from "@chatbotx.io/ui/components/ui/skeleton"
 import { useDataTable } from "@chatbotx.io/ui/hooks/use-data-table"
 import type { ColumnDef } from "@chatbotx.io/ui/types/data-table"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
 import { useMemo } from "react"
 import { useAnalysisStore } from "../../provider/analysis-store-context"
 
@@ -19,6 +20,8 @@ type AdminsAnalysisData = HumanAgentStats
 
 export function AdminsAnalysis() {
   const t = useTranslations()
+  const locale = useLocale()
+  const loading = useAnalysisStore((state) => state.loading)
   const humanAgentStats = useAnalysisStore((state) => state.humanAgentStats)
 
   const data = useMemo(() => humanAgentStats, [humanAgentStats])
@@ -29,7 +32,10 @@ export function AdminsAnalysis() {
         id: "name",
         accessorKey: "userName",
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Name" />
+          <DataTableColumnHeader
+            column={column}
+            title={t("fields.name.label")}
+          />
         ),
         cell: ({ row }) => (
           <div>
@@ -44,8 +50,16 @@ export function AdminsAnalysis() {
       {
         id: "messagesSent",
         accessorKey: "messagesSent",
+        cell: ({ row }) => (
+          <span className="tabular-nums">
+            {row.original.messagesSent.toLocaleString(locale)}
+          </span>
+        ),
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Messages Sent" />
+          <DataTableColumnHeader
+            column={column}
+            title={t("analytics.messagesSent")}
+          />
         ),
         enableSorting: true,
         enableHiding: false,
@@ -53,8 +67,16 @@ export function AdminsAnalysis() {
       {
         id: "uniqueContacts",
         accessorKey: "uniqueContacts",
+        cell: ({ row }) => (
+          <span className="tabular-nums">
+            {row.original.uniqueContacts.toLocaleString(locale)}
+          </span>
+        ),
         header: ({ column }) => (
-          <DataTableColumnHeader column={column} title="Contacts" />
+          <DataTableColumnHeader
+            column={column}
+            title={t("analytics.contacts")}
+          />
         ),
         enableSorting: true,
         enableHiding: false,
@@ -86,17 +108,22 @@ export function AdminsAnalysis() {
       {
         id: "assignedConversations",
         accessorKey: "assignedConversations",
+        cell: ({ row }) => (
+          <span className="tabular-nums">
+            {row.original.assignedConversations.toLocaleString(locale)}
+          </span>
+        ),
         header: ({ column }) => (
           <DataTableColumnHeader
             column={column}
-            title="Assigned Conversations"
+            title={t("analytics.assignedConversations.title")}
           />
         ),
         enableSorting: true,
         enableHiding: false,
       },
     ],
-    [],
+    [t, locale],
   )
 
   const { table } = useDataTable({
@@ -113,12 +140,20 @@ export function AdminsAnalysis() {
   })
 
   return (
-    <Card className="col-span-2 w-full">
+    <Card className="w-full min-w-0 lg:col-span-2">
       <CardHeader>
         <CardTitle>{t("analytics.admins")}</CardTitle>
       </CardHeader>
-      <CardContent>
-        <DataTable table={table} />
+      <CardContent aria-busy={loading} className="overflow-x-auto">
+        {loading && data.length === 0 ? (
+          <div className="space-y-3">
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+            <Skeleton className="h-8 w-full" />
+          </div>
+        ) : (
+          <DataTable table={table} />
+        )}
       </CardContent>
     </Card>
   )

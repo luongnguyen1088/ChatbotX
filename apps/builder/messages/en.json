@@ -163,6 +163,22 @@
     }
   },
   "analytics": {
+    "dashboardDescription": "Track contacts, conversations, and team performance.",
+    "refresh": "Refresh",
+    "dateRange": "Date range",
+    "selectRange": "Select range",
+    "connectedChannels": "Connected channels",
+    "partialLoadError": "Some analytics could not be loaded.",
+    "retry": "Retry",
+    "activeRate": "Active rate",
+    "ofTotal": "of total contacts",
+    "messagesSent": "Messages sent",
+    "tabs": {
+      "overview": "Overview",
+      "contacts": "Contacts",
+      "conversations": "Conversations",
+      "team": "Team"
+    },
     "contacts": "Contacts",
     "newContacts": "New Contacts",
     "activeContacts": "Active Contacts",

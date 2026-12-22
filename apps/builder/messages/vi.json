@@ -163,6 +163,22 @@
     }
   },
   "analytics": {
+    "dashboardDescription": "Theo dõi liên hệ, hội thoại và hiệu suất đội ngũ.",
+    "refresh": "Làm mới",
+    "dateRange": "Khoảng thời gian",
+    "selectRange": "Chọn khoảng thời gian",
+    "connectedChannels": "Kênh đã kết nối",
+    "partialLoadError": "Không thể tải một số dữ liệu báo cáo.",
+    "retry": "Thử lại",
+    "activeRate": "Tỷ lệ hoạt động",
+    "ofTotal": "tổng số liên hệ",
+    "messagesSent": "Tin nhắn đã gửi",
+    "tabs": {
+      "overview": "Tổng quan",
+      "contacts": "Liên hệ",
+      "conversations": "Hội thoại",
+      "team": "Đội ngũ"
+    },
     "contacts": "Khách hàng",
     "newContacts": "Khách hàng mới",
     "activeContacts": "Khách hàng hoạt động",

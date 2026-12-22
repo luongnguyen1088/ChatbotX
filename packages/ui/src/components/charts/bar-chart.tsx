@@ -24,10 +24,16 @@ type DataItem = {
 type BarChartProps = {
   title: string
   data: DataItem[]
+  emptyText?: string
   helpText?: string
 }
 
-export default function BarChart({ title, data, helpText }: BarChartProps) {
+export default function BarChart({
+  title,
+  data,
+  helpText,
+  emptyText = "\u2014",
+}: BarChartProps) {
   const barLabels = Array.from(
     new Set(data.flatMap((item) => item.value.map((v) => v.label))),
   )
@@ -40,28 +46,51 @@ export default function BarChart({ title, data, helpText }: BarChartProps) {
   })
 
   return (
-    <Card className="flex-1">
+    <Card className="h-full min-w-0 flex-1">
       <ChartHeader helpText={helpText} title={title} />
 
       <CardContent>
-        <ChartContainer
-          config={Object.fromEntries(barLabels.map((l) => [l, { label: l }]))}
-        >
-          <BC data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="name" />
-            <YAxis width="auto" />
-            {barLabels.map((label, index) => (
-              <Bar
-                dataKey={label}
-                fill={COLORS[index % COLORS.length]}
-                key={label}
+        {data.length === 0 ? (
+          <div className="flex h-[260px] items-center justify-center text-muted-foreground text-sm">
+            {emptyText}
+          </div>
+        ) : (
+          <ChartContainer
+            className="aspect-auto h-[260px] w-full"
+            config={Object.fromEntries(barLabels.map((l) => [l, { label: l }]))}
+          >
+            <BC data={chartData}>
+              <CartesianGrid
+                className="stroke-border/60"
+                strokeDasharray="3 3"
+                vertical={false}
               />
-            ))}
-            <ChartTooltip content={<ChartTooltipContent />} />
-            {data[0]?.value.length > 1 && <ChartLegend />}
-          </BC>
-        </ChartContainer>
+              <XAxis
+                axisLine={false}
+                className="text-xs"
+                dataKey="name"
+                tickLine={false}
+                tickMargin={8}
+              />
+              <YAxis
+                axisLine={false}
+                className="text-xs"
+                tickLine={false}
+                tickMargin={8}
+                width="auto"
+              />
+              {barLabels.map((label, index) => (
+                <Bar
+                  dataKey={label}
+                  fill={COLORS[index % COLORS.length]}
+                  key={label}
+                />
+              ))}
+              <ChartTooltip content={<ChartTooltipContent />} />
+              {data[0]?.value.length > 1 && <ChartLegend />}
+            </BC>
+          </ChartContainer>
+        )}
       </CardContent>
     </Card>
   )

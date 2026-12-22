@@ -18,6 +18,11 @@ import {
   DropdownMenuTrigger,
 } from "@chatbotx.io/ui/components/ui/dropdown-menu"
 import { Form } from "@chatbotx.io/ui/components/ui/form"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@chatbotx.io/ui/components/ui/tooltip"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
   endOfDay,
@@ -27,8 +32,8 @@ import {
   subDays,
   subMonths,
 } from "date-fns"
-import { Calendar1Icon, RotateCwIcon } from "lucide-react"
-import { useTranslations } from "next-intl"
+import { Calendar1Icon, CheckIcon, RotateCwIcon } from "lucide-react"
+import { useLocale, useTranslations } from "next-intl"
 import { useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 import { useAnalysisStore } from "../provider/analysis-store-context"
@@ -44,6 +49,9 @@ type DateRangeResult = {
 }
 
 export type AnalysisFilterFormProps = {
+  showHeader?: boolean
+  title?: string
+  description?: string
   initialFrom?: number
   initialTo?: number
   defaultPreset?: PresetOption
@@ -108,6 +116,9 @@ function getLifeTimeRange(workspaceCreatedAt?: Date): DateRangeResult {
 }
 
 export default function AnalysisFilterForm({
+  showHeader = false,
+  title,
+  description,
   initialFrom,
   initialTo,
   defaultPreset = "today",
@@ -115,8 +126,15 @@ export default function AnalysisFilterForm({
   onChange,
 }: AnalysisFilterFormProps) {
   const t = useTranslations()
+  const locale = useLocale()
 
-  const { setRange: setAnalysisRange } = useAnalysisStore((state) => state)
+  const {
+    setRange: setAnalysisRange,
+    loadAnalysisData,
+    loading,
+    from,
+    to,
+  } = useAnalysisStore((state) => state)
 
   const form = useForm<AnalysisFilterSchema>({
     resolver: zodResolver(analysisFilterSchema),
@@ -128,9 +146,9 @@ export default function AnalysisFilterForm({
 
   const [preset, setPreset] = useState<PresetOption>(defaultPreset)
   const [dialogOpen, setDialogOpen] = useState<boolean>(false)
-  const [customRange, setCustomRange] = useState<DateRangeResult | undefined>(
-    undefined,
-  )
+  const [customRange, setCustomRange] = useState<
+    { from: Date | undefined; to?: Date } | undefined
+  >(undefined)
 
   const initialRange: DateRangeResult | null = useMemo(() => {
     if (typeof initialFrom === "number" && typeof initialTo === "number") {
@@ -160,7 +178,7 @@ export default function AnalysisFilterForm({
 
   const rangeText = useMemo(() => {
     if (!range) {
-      return "Select range"
+      return t("analytics.selectRange")
     }
     const fromDate = new Date(range.from)
     const toDate = new Date(range.to)
@@ -170,13 +188,13 @@ export default function AnalysisFilterForm({
       year: "numeric",
     }
     if (fromDate.toDateString() === toDate.toDateString()) {
-      return fromDate.toLocaleDateString(undefined, options)
+      return fromDate.toLocaleDateString(locale, options)
     }
     return `${fromDate.toLocaleDateString(
-      undefined,
+      locale,
       options,
-    )} - ${toDate.toLocaleDateString(undefined, options)}`
-  }, [range])
+    )} - ${toDate.toLocaleDateString(locale, options)}`
+  }, [range, locale, t])
 
   const applyRange = (r: DateRangeResult) => {
     setRange(r)
@@ -187,11 +205,12 @@ export default function AnalysisFilterForm({
   }
 
   const handlePresetChange = (value: PresetOption) => {
-    setPreset(value)
     if (value === "custom") {
+      setCustomRange(range ?? undefined)
       setDialogOpen(true)
       return
     }
+    setPreset(value)
     if (value === "today") {
       applyRange(getTodayRange())
       return
@@ -221,7 +240,6 @@ export default function AnalysisFilterForm({
   const canApplyCustom = !!(customRange?.from && customRange?.to)
 
   const clearRange = () => {
-    setRange(null)
     setCustomRange(undefined)
     // form.setValue("from", , { shouldDirty: true })
     // form.setValue("to", "", { shouldDirty: true })
@@ -229,68 +247,162 @@ export default function AnalysisFilterForm({
 
   return (
     <Form {...form}>
-      <form className="flex items-end justify-end gap-3">
-        <Button
-          onClick={() => handlePresetChange("last7")}
-          type="button"
-          variant="outline"
-        >
-          <RotateCwIcon />
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              aria-label="Date filter preset"
-              id="date-range-preset"
-              onClick={(e) => {
-                if (preset === "custom") {
-                  e.preventDefault()
-                  setDialogOpen(true)
-                }
-              }}
-              type="button"
-              variant="outline"
-            >
-              <Calendar1Icon />
-              {preset === "today" && t("fields.today.label")}
-              {preset === "yesterday" && t("fields.yesterday.label")}
-              {preset === "last7" && t("fields.last7days.label")}
-              {preset === "last30" && t("fields.last30days.label")}
-              {preset === "thisMonth" && t("fields.thisMonth.label")}
-              {preset === "lastMonth" && t("fields.lastMonth.label")}
-              {preset === "lifeTime" && t("fields.lifeTime.label")}
-              {preset === "custom" && rangeText}
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => handlePresetChange("today")}>
-                {t("fields.today.label")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handlePresetChange("yesterday")}>
-                {t("fields.yesterday.label")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handlePresetChange("last7")}>
-                {t("fields.last7days.label")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handlePresetChange("last30")}>
-                {t("fields.last30days.label")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handlePresetChange("thisMonth")}>
-                {t("fields.thisMonth.label")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handlePresetChange("lastMonth")}>
-                {t("fields.lastMonth.label")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handlePresetChange("lifeTime")}>
-                {t("fields.lifeTime.label")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handlePresetChange("custom")}>
-                {t("fields.customRange.label")}
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+      <form
+        className={
+          showHeader
+            ? "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+            : "flex items-end justify-end gap-3"
+        }
+        onSubmit={(event) => event.preventDefault()}
+      >
+        {showHeader && (
+          <div className="min-w-0 space-y-1">
+            <h1 className="font-semibold text-xl tracking-tight">
+              {title ?? t("fields.analytics.label")}
+            </h1>
+            <p className="text-muted-foreground text-sm">
+              {description ?? t("analytics.dashboardDescription")}
+            </p>
+            <p className="text-muted-foreground text-xs tabular-nums">
+              {from.toLocaleDateString(locale)} -{" "}
+              {to.toLocaleDateString(locale)}
+            </p>
+          </div>
+        )}
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                aria-label={t("analytics.refresh")}
+                disabled={loading}
+                onClick={() => loadAnalysisData()}
+                size="icon"
+                type="button"
+                variant="outline"
+              >
+                <RotateCwIcon
+                  className={loading ? "animate-spin" : undefined}
+                />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{t("analytics.refresh")}</TooltipContent>
+          </Tooltip>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                aria-label={t("analytics.dateRange")}
+                className="max-w-full [&>svg]:shrink-0"
+                id="date-range-preset"
+                type="button"
+                variant="outline"
+              >
+                <Calendar1Icon />
+                {preset === "today" && t("fields.today.label")}
+                {preset === "yesterday" && t("fields.yesterday.label")}
+                {preset === "last7" && t("fields.last7days.label")}
+                {preset === "last30" && t("fields.last30days.label")}
+                {preset === "thisMonth" && t("fields.thisMonth.label")}
+                {preset === "lastMonth" && t("fields.lastMonth.label")}
+                {preset === "lifeTime" && t("fields.lifeTime.label")}
+                {preset === "custom" && (
+                  <span className="truncate">{rangeText}</span>
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuGroup>
+                <DropdownMenuItem
+                  className={preset === "today" ? "bg-accent" : undefined}
+                  onClick={() => handlePresetChange("today")}
+                >
+                  <CheckIcon
+                    className={
+                      preset === "today" ? "size-4" : "invisible size-4"
+                    }
+                  />
+                  {t("fields.today.label")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={preset === "yesterday" ? "bg-accent" : undefined}
+                  onClick={() => handlePresetChange("yesterday")}
+                >
+                  <CheckIcon
+                    className={
+                      preset === "yesterday" ? "size-4" : "invisible size-4"
+                    }
+                  />
+                  {t("fields.yesterday.label")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={preset === "last7" ? "bg-accent" : undefined}
+                  onClick={() => handlePresetChange("last7")}
+                >
+                  <CheckIcon
+                    className={
+                      preset === "last7" ? "size-4" : "invisible size-4"
+                    }
+                  />
+                  {t("fields.last7days.label")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={preset === "last30" ? "bg-accent" : undefined}
+                  onClick={() => handlePresetChange("last30")}
+                >
+                  <CheckIcon
+                    className={
+                      preset === "last30" ? "size-4" : "invisible size-4"
+                    }
+                  />
+                  {t("fields.last30days.label")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={preset === "thisMonth" ? "bg-accent" : undefined}
+                  onClick={() => handlePresetChange("thisMonth")}
+                >
+                  <CheckIcon
+                    className={
+                      preset === "thisMonth" ? "size-4" : "invisible size-4"
+                    }
+                  />
+                  {t("fields.thisMonth.label")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={preset === "lastMonth" ? "bg-accent" : undefined}
+                  onClick={() => handlePresetChange("lastMonth")}
+                >
+                  <CheckIcon
+                    className={
+                      preset === "lastMonth" ? "size-4" : "invisible size-4"
+                    }
+                  />
+                  {t("fields.lastMonth.label")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={preset === "lifeTime" ? "bg-accent" : undefined}
+                  onClick={() => handlePresetChange("lifeTime")}
+                >
+                  <CheckIcon
+                    className={
+                      preset === "lifeTime" ? "size-4" : "invisible size-4"
+                    }
+                  />
+                  {t("fields.lifeTime.label")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className={preset === "custom" ? "bg-accent" : undefined}
+                  onClick={() => handlePresetChange("custom")}
+                >
+                  <CheckIcon
+                    className={
+                      preset === "custom" ? "size-4" : "invisible size-4"
+                    }
+                  />
+                  {t("fields.customRange.label")}
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
 
         {/* Hidden fields bound to form for consumers; numbers as requested */}
         <InputField formItemClassName="hidden" name="from" type="hidden" />
@@ -307,13 +419,8 @@ export default function AnalysisFilterForm({
                 className="w-full"
                 disabled={{ after: new Date() }}
                 mode="range"
-                onSelect={(r) => {
-                  if (!(r?.from && r?.to)) {
-                    setCustomRange(undefined)
-                    return
-                  }
-                  setCustomRange({ from: r.from, to: r.to })
-                }}
+                numberOfMonths={1}
+                onSelect={setCustomRange}
                 selected={customRange}
                 showOutsideDays
               />
@@ -337,6 +444,7 @@ export default function AnalysisFilterForm({
                     from: startOfDay(fromDate),
                     to: endOfDay(toDate),
                   }
+                  setPreset("custom")
                   applyRange(r)
                   setDialogOpen(false)
                 }}

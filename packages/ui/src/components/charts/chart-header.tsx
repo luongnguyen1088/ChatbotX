@@ -17,13 +17,19 @@ export default function ChartHeader({ title, helpText }: ChartHeaderProps) {
   return (
     <CardHeader>
       <div className="flex items-center gap-2">
-        <CardTitle>{title}</CardTitle>
+        <CardTitle className="font-semibold text-sm">{title}</CardTitle>
         {helpText && (
           <Tooltip>
             <TooltipTrigger asChild>
-              <InfoIcon size={18} />
+              <button
+                aria-label={helpText}
+                className="inline-flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                type="button"
+              >
+                <InfoIcon className="size-3.5" />
+              </button>
             </TooltipTrigger>
-            <TooltipContent>
+            <TooltipContent className="max-w-xs text-xs leading-relaxed">
               <p>{helpText}</p>
             </TooltipContent>
           </Tooltip>

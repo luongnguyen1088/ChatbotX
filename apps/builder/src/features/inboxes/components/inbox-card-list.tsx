@@ -24,7 +24,7 @@ export function InboxCardList({
   inboxes,
 }: InboxCardListProps) {
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {inboxes.map((inbox) => (
         <BaseInboxCard inbox={inbox} key={inbox.id} />
       ))}
@@ -48,17 +48,24 @@ const BaseInboxCard = memo(function BaseInboxCard({
   }
 
   return (
-    <Card className="py-3">
-      <CardContent className="flex flex-wrap items-center justify-between gap-2 px-4">
-        <InboxIcon channel={inbox.channel as ChannelType} label={inbox.name} />
-
-        <ScanQRCodeDialog
-          link={link}
-          title={t("actions.connectFeature", {
-            feature: inbox.name,
-          })}
-          triggerName={t("actions.testNow")}
+    <Card className="min-h-14 min-w-0 justify-center py-2 transition-colors hover:border-foreground/20">
+      <CardContent className="flex min-w-0 items-center justify-between gap-2 px-3">
+        <InboxIcon
+          channel={inbox.channel as ChannelType}
+          iconClassName="shrink-0"
+          label={inbox.name}
+          wrapperClassName="min-w-0 flex-1"
         />
+
+        <div className="shrink-0">
+          <ScanQRCodeDialog
+            link={link}
+            title={t("actions.connectFeature", {
+              feature: inbox.name,
+            })}
+            triggerName={t("actions.testNow")}
+          />
+        </div>
       </CardContent>
     </Card>
   )
